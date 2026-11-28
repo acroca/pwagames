@@ -1629,7 +1629,7 @@ const RAW: Record<string, RawGuide> = {
         'Nadie está en una casilla que tenga un objeto.',
         'Todas las declaraciones son ciertas.',
         '«Junto a» un objeto significa en una casilla que comparte un lado con él, dentro de la misma habitación. «Tocar en diagonal» significa que las dos casillas se tocan por una esquina, haya o no paredes.',
-        '«En una fila por encima» significa en cualquier fila más alta del tablero, en cualquier columna. Por debajo, izquierda y derecha funcionan igual.',
+        '«Más arriba» significa en cualquier fila más alta del tablero, no solo la inmediatamente superior, y en cualquier columna. Más abajo, a la izquierda y a la derecha funcionan igual.',
         'En la habitación de la víctima había exactamente un sospechoso: el culpable. En cualquier otra habitación puede haber varias personas, o ninguna.',
       ],
     },
@@ -1679,7 +1679,7 @@ const RAW: Record<string, RawGuide> = {
       es: [
         'Empieza por las declaraciones que dejan menos casillas: una habitación con nombre, o un objeto que solo aparece una o dos veces.',
         'Cada persona tiene sus propias ✕. Ve declaración por declaración y tacha lo que descarta cada una.',
-        'Las declaraciones sobre dos personas sirven en ambos sentidos: si Ana estaba en una fila por encima de Bruno, Ana no puede estar en la última fila ni Bruno en la primera.',
+        'Las declaraciones sobre dos personas sirven en ambos sentidos: si Ana estaba más arriba que Bruno, Ana no puede estar en la última fila ni Bruno en la primera.',
         'Si alguien solo puede estar en una fila o columna, nadie más puede usarla.',
         'Ten presente la habitación de la víctima: en cuanto la conozcas, en ella cabe exactamente un sospechoso y todos los demás están fuera.',
       ],
