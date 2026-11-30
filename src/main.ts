@@ -7,9 +7,11 @@ import { el, formatTime } from './core/util';
 import { GAMES } from './games/registry';
 import { initInstall, initShare } from './core/install';
 import { trackGame } from './core/analytics';
+import { blockEdgeSwipe } from './core/edgeswipe';
 import './style.css';
 
 registerSW({ immediate: true });
+blockEdgeSwipe();
 
 const menuScreen = document.querySelector<HTMLElement>('#menu-screen')!;
 const list = document.querySelector<HTMLElement>('#game-list')!;
