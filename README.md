@@ -427,7 +427,7 @@ npm run icons    # regenerate PWA icons in public/
 
 No accounts, no cookies, no ads. Progress and best times stay in your browser's local storage.
 Anonymous usage counts (page views, which game was opened, new puzzles started) are collected
-with [GoatCounter](https://www.goatcounter.com/), which stores no personal data.
+with [Umami](https://umami.is/), which stores no personal data.
 
 ## Contributing
 
