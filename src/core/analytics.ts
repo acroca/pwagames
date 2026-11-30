@@ -1,28 +1,28 @@
-// Anonymous, cookieless usage counts via GoatCounter (script tag in index.html).
-// Everything here is fire-and-forget: if the script is blocked or the device is
-// offline, nothing is sent and the app carries on.
+// Anonymous, cookieless usage counts via Umami (script tag in index.html, which only
+// reports from the live domain). Everything here is fire-and-forget: if the script is
+// blocked or the device is offline, nothing is sent and the app carries on.
 
-type GoatCounter = { count?: (vars: { path: string; title?: string; event?: boolean }) => void };
+type Umami = { track?: (event: string, data?: Record<string, string>) => void };
 
-function track(path: string, title: string) {
+function track(event: string, game: string) {
   const send = () => {
     try {
-      (window as { goatcounter?: GoatCounter }).goatcounter?.count?.({ path, title, event: true });
+      (window as { umami?: Umami }).umami?.track?.(event, { game });
     } catch {
       // Analytics must never affect the game.
     }
   };
-  if ((window as { goatcounter?: GoatCounter }).goatcounter?.count) send();
-  // Opened via a deep link before the async script arrived: send once it loads.
-  else document.querySelector('script[data-goatcounter]')?.addEventListener('load', send, { once: true });
+  if ((window as { umami?: Umami }).umami?.track) send();
+  // Opened via a deep link before the deferred script arrived: send once it loads.
+  else document.querySelector('script[data-website-id]')?.addEventListener('load', send, { once: true });
 }
 
 /** Count one "game opened" event. */
 export function trackGame(id: string) {
-  track(`game/${id}`, id);
+  track('game-open', id);
 }
 
-/** Count one "new puzzle started" event (not restarts or resumed puzzles). */
+/** Count one "new puzzle started" event (not restarts or resumed puzzles). Every one is counted. */
 export function trackPlay(id: string) {
-  track(`play/${id}`, id);
+  track('play', id);
 }
