@@ -1,8 +1,36 @@
-// Anonymous, cookieless usage counts via Umami (script tag in index.html, which only
-// reports from the live domain). Everything here is fire-and-forget: if the script is
-// blocked or the device is offline, nothing is sent and the app carries on.
+// Cookieless usage counts via Umami (script tag in index.html, which only reports from the
+// live domain). Everything here is fire-and-forget: if the script is blocked or the device
+// is offline, nothing is sent and the app carries on.
 
-type Umami = { track?: (event: string, data?: Record<string, string>) => void };
+import { isInstalled } from './install';
+import { load, save } from './storage';
+
+type Umami = { track?: (event: string, data?: Record<string, string>) => void; identify?: (id: string) => void };
+
+const ID_KEY = 'analytics-id';
+
+/**
+ * Give the installed app a random ID, kept in local storage, so Umami counts its visits as
+ * one returning user instead of a new one each time. Browser tabs stay unidentified.
+ * Call before the Umami script runs, so that even the first page view carries the ID.
+ */
+export function identifyInstall() {
+  if (!isInstalled()) return;
+  try {
+    let id = load<string>(ID_KEY);
+    if (!id) {
+      id = crypto.randomUUID();
+      save(ID_KEY, id);
+      // Without working storage every launch would look like a new user; stay anonymous.
+      if (load<string>(ID_KEY) !== id) return;
+    }
+    const umami = (window as { umami?: Umami }).umami;
+    if (umami?.identify) umami.identify(id);
+    else document.querySelector('script[data-website-id]')?.setAttribute('data-distinct-id', id);
+  } catch {
+    // Analytics must never affect the game.
+  }
+}
 
 function track(event: string, game: string) {
   const send = () => {

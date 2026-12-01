@@ -9,7 +9,8 @@ interface InstallPromptEvent extends Event {
 
 let deferred: InstallPromptEvent | null = null;
 
-function isInstalled(): boolean {
+/** Running as an installed app (home screen icon) rather than in a browser tab. */
+export function isInstalled(): boolean {
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
     window.matchMedia('(display-mode: fullscreen)').matches ||

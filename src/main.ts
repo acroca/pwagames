@@ -6,10 +6,11 @@ import { load, loadRaw, save } from './core/storage';
 import { el, formatTime } from './core/util';
 import { GAMES } from './games/registry';
 import { initInstall, initShare } from './core/install';
-import { trackGame } from './core/analytics';
+import { identifyInstall, trackGame } from './core/analytics';
 import { blockEdgeSwipe } from './core/edgeswipe';
 import './style.css';
 
+identifyInstall();
 registerSW({ immediate: true });
 blockEdgeSwipe();
 

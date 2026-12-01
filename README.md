@@ -426,8 +426,10 @@ npm run icons    # regenerate PWA icons in public/
 ## Privacy
 
 No accounts, no cookies, no ads. Progress and best times stay in your browser's local storage.
-Anonymous usage counts (page views, which game was opened, new puzzles started) are collected
-with [Umami](https://umami.is/), which stores no personal data.
+Usage counts (page views, which game was opened, new puzzles started) are collected with
+[Umami](https://umami.is/), which stores no personal data. The installed app also sends a
+random ID kept in local storage, so its visits count as one returning user; it is tied to
+nothing else, and clearing the app's data resets it.
 
 ## Contributing
 
