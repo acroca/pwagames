@@ -3,7 +3,7 @@ import { GameScreen, bestTimes, loadSession, sessionKey, type Saved } from './co
 import { openGuide } from './core/guide';
 import { LANGS, applyStatic, lang, onLangChange, setLang, t } from './core/i18n';
 import { load, loadRaw, save } from './core/storage';
-import { el, formatTime } from './core/util';
+import { el, formatResult, formatTime } from './core/util';
 import { GAMES } from './games/registry';
 import { initInstall, initShare } from './core/install';
 import { identifyInstall, trackGame } from './core/analytics';
@@ -67,7 +67,7 @@ function renderMenu() {
     } else {
       const times = game.variants
         .filter((v) => `${game.id}:${v.id}` in best)
-        .map((v) => `${game.variants.length > 1 ? `${t(v.label)} ` : ''}${formatTime(best[`${game.id}:${v.id}`])}`);
+        .map((v) => `${game.variants.length > 1 ? `${t(v.label)} ` : ''}${formatResult(best[`${game.id}:${v.id}`])}`);
       if (times.length) meta = `★ ${times[0]}`;
     }
     card.append(icon, el('span', 'card-title', t(game.title)), el('span', 'card-blurb', t(game.blurb)));

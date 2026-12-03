@@ -5,7 +5,7 @@ import { t } from './i18n';
 import { randomSeed } from './rng';
 import { load, save } from './storage';
 import type { BasePuzzle, GameContext, GameModule, GameView } from './types';
-import { el, formatTime } from './util';
+import { el, formatResult, formatTime } from './util';
 
 const MAX_HISTORY = 300;
 /** Only show the spinner if generation is noticeably slow. */
@@ -303,8 +303,8 @@ export class GameScreen {
     if (!game || !session) return;
     const best = bestTimes()[`${game.id}:${session.variant}`];
     const suffix =
-      best !== undefined && best >= session.elapsed ? t(' · New best!') : best ? t(' · Best {time}', { time: formatTime(best) }) : '';
-    this.setStatus(t('Solved in {time} 🎉', { time: formatTime(session.elapsed) }) + suffix, 'win');
+      best !== undefined && best >= session.elapsed ? t(' · New best!') : best ? t(' · Best {time}', { time: formatResult(best) }) : '';
+    this.setStatus(t('Solved in {time} 🎉', { time: formatResult(session.elapsed) }) + suffix, 'win');
     this.addStatusAction(t('Next puzzle'), () => void this.newPuzzle(session.variant), true);
   }
 

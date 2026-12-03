@@ -7,6 +7,14 @@ export function formatTime(ms: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
+/**
+ * Formats a finished time. Under a minute it shows tenths of a second, as in `6.3s`, since whole
+ * seconds are too coarse to tell quick solves apart. It rounds down, like `formatTime`.
+ */
+export function formatResult(ms: number): string {
+  return ms < 60_000 ? `${(Math.floor(ms / 100) / 10).toFixed(1)}s` : formatTime(ms);
+}
+
 export function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
