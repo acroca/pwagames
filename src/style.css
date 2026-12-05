@@ -2468,6 +2468,27 @@ button.primary {
   font-size: calc(var(--cell) * 0.56);
   line-height: 1;
 }
+/* A room's name, written in its top-left corner as on a floor plan. */
+.alibi-label {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  padding: calc(var(--cell) * 0.06) 0 0 calc(var(--cell) * 0.09);
+  overflow: hidden;
+  font-size: min(calc(var(--cell) * 0.21), 0.72rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(15, 23, 42, 0.75);
+  text-shadow: 0 0 2px rgba(255, 255, 255, 0.9), 0 0 2px rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+}
+.board-alibi .cell.lettered > * {
+  translate: 0 calc(var(--cell) * 0.1);
+  scale: 0.88;
+}
 .alibi-token {
   display: inline-flex;
   align-items: center;
