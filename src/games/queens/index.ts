@@ -104,7 +104,8 @@ export const queens: GameModule<QueensPuzzle, QueensState> = {
     };
 
     // A tap cycles the cell; a drag paints ✕ (or erases ✕ when it starts on one) and never touches queens.
-    let stroke: { start: number; erase: boolean; dirty: boolean } | null = null;
+    // A drag stays in the row or column of the cell it starts on, so a wandering finger can't mark the line next to it.
+    let stroke: { start: number; erase: boolean; dirty: boolean; axis: 'row' | 'col' | null } | null = null;
     const set = (i: number, v: number) => {
       if (ctx.state.cells[i] === v) return;
       if (!stroke!.dirty) ctx.checkpoint();
@@ -115,20 +116,27 @@ export const queens: GameModule<QueensPuzzle, QueensState> = {
       const v = ctx.state.cells[i];
       if (v === QUEEN) return;
       set(i, stroke!.erase ? EMPTY : MARK);
-      render();
     };
     const stop = trackStrokes(board, {
       start(i) {
         if (ctx.finished) return false;
         const shown = ctx.state.cells[i] !== QUEEN && shownMarks().has(i);
-        stroke = { start: i, erase: shown, dirty: false };
+        stroke = { start: i, erase: shown, dirty: false, axis: null };
         if (ctx.state.cells[i] === EMPTY && !shown) paint(i);
+        render();
         return true;
       },
       enter(i) {
         if (!stroke) return;
-        paint(stroke.start);
-        paint(i);
+        const dr = Math.floor(i / n) - Math.floor(stroke.start / n);
+        const dc = (i % n) - (stroke.start % n);
+        // The first move that is clearly sideways or clearly up/down picks the line; an exact diagonal waits.
+        if (!stroke.axis && Math.abs(dr) !== Math.abs(dc)) stroke.axis = Math.abs(dc) > Math.abs(dr) ? 'row' : 'col';
+        if (!stroke.axis) return;
+        // Paint from the start to the finger's position along that line, ignoring how far it strayed off it.
+        const [d, step] = stroke.axis === 'row' ? [dc, 1] : [dr, n];
+        for (let k = 0; k <= Math.abs(d); k++) paint(stroke.start + Math.sign(d) * k * step);
+        render();
       },
       end(moved) {
         if (!stroke) return;
