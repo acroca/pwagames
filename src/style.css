@@ -958,8 +958,8 @@ button.primary {
 .board-queens .cell[data-v='mark']::after {
   content: '';
   position: absolute;
-  width: 34%;
-  height: 2.5px;
+  width: 64%;
+  height: 3.5px;
   background: currentColor;
   border-radius: 2px;
   transform: rotate(45deg);
@@ -969,7 +969,7 @@ button.primary {
 }
 .board-queens .cell.auto::before,
 .board-queens .cell.auto::after {
-  opacity: 0.45;
+  opacity: 0.7;
 }
 .board-queens .cell.clash {
   color: var(--bad);
