@@ -185,14 +185,14 @@ const RAW: Record<string, RawGuide> = {
     controls: {
       en: [
         'Tap a square to cycle: ✕ (no queen here) → queen → empty.',
-        'Drag to put ✕ on several squares; a drag that starts on a ✕ erases them instead.',
+        'Drag to put ✕ on several squares. Dragging never erases a ✕ or moves a queen.',
         'When you place a queen, the app adds a fainter ✕ on every square it rules out. Tapping one of those places a queen straight away. Settings can switch this off (“Auto-✕ cells ruled out by queens”).',
         'Queens that break a rule turn red.',
         'If the colors are hard to tell apart, turn on “Region patterns” in Settings.',
       ],
       es: [
         'Toca una casilla para alternar: ✕ (aquí no hay reina) → reina → vacía.',
-        'Arrastra para poner ✕ en varias casillas; si empiezas sobre una ✕, las borra.',
+        'Arrastra para poner ✕ en varias casillas. Arrastrar nunca borra una ✕ ni mueve una reina.',
         'Al colocar una reina, la app pone una ✕ más tenue en cada casilla que descarta. Si tocas una de esas, pone una reina directamente. Puedes desactivarlo en Ajustes («Poner ✕ automático en casillas descartadas por reinas»).',
         'Las reinas que incumplen una regla se ponen rojas.',
         'Si te cuesta distinguir los colores, activa «Patrones de región» en Ajustes.',

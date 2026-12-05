@@ -103,8 +103,8 @@ export const queens: GameModule<QueensPuzzle, QueensState> = {
       });
     };
 
-    // A tap cycles the cell; a drag paints ✕ (or erases ✕ when it starts on one) and never touches queens.
-    let stroke: { start: number; erase: boolean; dirty: boolean } | null = null;
+    // A tap cycles the cell; a drag only ever paints ✕ and never touches queens.
+    let stroke: { start: number; dirty: boolean } | null = null;
     const set = (i: number, v: number) => {
       if (ctx.state.cells[i] === v) return;
       if (!stroke!.dirty) ctx.checkpoint();
@@ -112,17 +112,15 @@ export const queens: GameModule<QueensPuzzle, QueensState> = {
       ctx.state.cells[i] = v;
     };
     const paint = (i: number) => {
-      const v = ctx.state.cells[i];
-      if (v === QUEEN) return;
-      set(i, stroke!.erase ? EMPTY : MARK);
+      if (ctx.state.cells[i] === QUEEN) return;
+      set(i, MARK);
       render();
     };
     const stop = trackStrokes(board, {
       start(i) {
         if (ctx.finished) return false;
-        const shown = ctx.state.cells[i] !== QUEEN && shownMarks().has(i);
-        stroke = { start: i, erase: shown, dirty: false };
-        if (ctx.state.cells[i] === EMPTY && !shown) paint(i);
+        stroke = { start: i, dirty: false };
+        if (ctx.state.cells[i] === EMPTY && !shownMarks().has(i)) paint(i);
         return true;
       },
       enter(i) {
