@@ -1,5 +1,5 @@
 import type { GameModule } from '../../core/types';
-import { el } from '../../core/util';
+import { el, TEXT_DY } from '../../core/util';
 import { DEFAULT_VARIANT, VARIANTS, type SlitherlinkPuzzle } from './logic';
 import { t } from '../../core/i18n';
 
@@ -107,7 +107,7 @@ export const slitherlink: GameModule<SlitherlinkPuzzle, SlitherlinkState> = {
       return [c, r, c, r + 1];
     };
     const clueText = clues.map((v, i) =>
-      v < 0 ? null : make('text', { x: (i % n) + 0.5, y: Math.floor(i / n) + 0.5, class: 'clue' }),
+      v < 0 ? null : make('text', { x: (i % n) + 0.5, y: Math.floor(i / n) + 0.5, dy: TEXT_DY, class: 'clue' }),
     );
     clueText.forEach((t, i) => t && (t.textContent = String(clues[i])));
     const edgeEls = Array.from({ length: edgeCount(n) }, (_, e) => {

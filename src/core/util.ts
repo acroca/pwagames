@@ -30,3 +30,10 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   if (text !== undefined) node.textContent = text;
   return node;
 }
+
+/**
+ * `dy` that centres a line of SVG text on its `y`. Digits are about 0.7em tall, so half of that below the baseline.
+ * `dominant-baseline: central` would say the same, but iOS Safari ignores it at the sub-pixel font sizes our boards
+ * use (they are drawn in cell units), which left the text sitting above the centre.
+ */
+export const TEXT_DY = '0.35em';

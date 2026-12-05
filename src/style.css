@@ -1198,7 +1198,6 @@ button.primary {
   font-size: 0.6px;
   font-weight: 600;
   text-anchor: middle;
-  dominant-baseline: central;
   fill: var(--fg);
 }
 .board-slitherlink .clue.done {
@@ -1561,7 +1560,6 @@ button.primary {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-anchor: middle;
-  dominant-baseline: central;
 }
 
 .ex-text.ex-emoji {
@@ -1961,7 +1959,6 @@ button.primary {
   font-size: 0.46px;
   font-weight: 700;
   text-anchor: middle;
-  dominant-baseline: central;
   fill: var(--fg);
 }
 .board-bridges .island.done circle {

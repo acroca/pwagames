@@ -1,6 +1,6 @@
 import { t } from '../../core/i18n';
 import type { GameModule } from '../../core/types';
-import { el } from '../../core/util';
+import { el, TEXT_DY } from '../../core/util';
 import { crosses, DEFAULT_VARIANT, VARIANTS, type BridgesPuzzle } from './logic';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -63,7 +63,7 @@ export const bridges: GameModule<BridgesPuzzle, BridgesState> = {
     const islandEls = pos.map(({ x, y }, k) => {
       const g = make('g', { class: 'island' });
       make('circle', { cx: x, cy: y, r: RADIUS }, g);
-      const label = make('text', { x, y }, g);
+      const label = make('text', { x, y, dy: TEXT_DY }, g);
       label.textContent = String(numbers[k]);
       return g;
     });
