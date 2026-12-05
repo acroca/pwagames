@@ -958,8 +958,8 @@ button.primary {
 .board-queens .cell[data-v='mark']::after {
   content: '';
   position: absolute;
-  width: 34%;
-  height: 2.5px;
+  width: 64%;
+  height: 3.5px;
   background: currentColor;
   border-radius: 2px;
   transform: rotate(45deg);
@@ -969,7 +969,7 @@ button.primary {
 }
 .board-queens .cell.auto::before,
 .board-queens .cell.auto::after {
-  opacity: 0.45;
+  opacity: 0.7;
 }
 .board-queens .cell.clash {
   color: var(--bad);
@@ -1198,7 +1198,6 @@ button.primary {
   font-size: 0.6px;
   font-weight: 600;
   text-anchor: middle;
-  dominant-baseline: central;
   fill: var(--fg);
 }
 .board-slitherlink .clue.done {
@@ -1561,7 +1560,6 @@ button.primary {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-anchor: middle;
-  dominant-baseline: central;
 }
 
 .ex-text.ex-emoji {
@@ -1961,7 +1959,6 @@ button.primary {
   font-size: 0.46px;
   font-weight: 700;
   text-anchor: middle;
-  dominant-baseline: central;
   fill: var(--fg);
 }
 .board-bridges .island.done circle {

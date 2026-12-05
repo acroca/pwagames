@@ -1,5 +1,6 @@
 import type { Example, LineStyle } from './guides';
 import { REGION_HUES } from './regions';
+import { TEXT_DY } from './util';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -8,6 +9,7 @@ type Attrs = Record<string, string | number>;
 function svg(tag: string, cls = '', attrs: Attrs = {}, text?: string): SVGElement {
   const node = document.createElementNS(NS, tag);
   if (cls) node.setAttribute('class', cls);
+  if (tag === 'text') node.setAttribute('dy', TEXT_DY);
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
   if (text !== undefined) node.textContent = text;
   return node;
