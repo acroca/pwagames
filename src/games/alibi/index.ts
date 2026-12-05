@@ -3,7 +3,17 @@ import { trackStrokes } from '../../core/pointer';
 import { regionWalls } from '../../core/regions';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, NAMES, OBJECTS, ROOM_NAMES, VARIANTS, VICTIM, type AlibiPuzzle, type Clue } from './logic';
+import {
+  DEFAULT_VARIANT,
+  NAMES,
+  OBJECTS,
+  ROOMS,
+  VARIANTS,
+  VICTIM,
+  VICTIM_NAMES,
+  type AlibiPuzzle,
+  type Clue,
+} from './logic';
 
 export interface AlibiState {
   /** Per person: the cell they are placed on, or -1. */
@@ -12,9 +22,11 @@ export interface AlibiState {
   marks: number[][];
 }
 
-const initial = (who: number): string => (who === VICTIM ? '☠' : NAMES[who - 1][0]);
-const nameOf = (who: number, start = false): string =>
-  who === VICTIM ? t(start ? 'The victim' : 'the victim') : NAMES[who - 1];
+const SKULL = '☠';
+const initial = (who: number): string => (who === VICTIM ? SKULL : NAMES[who - 1][0]);
+const nameOf = (p: AlibiPuzzle, who: number): string =>
+  who === VICTIM ? t(VICTIM_NAMES[p.victimName]) : NAMES[who - 1];
+const roomOf = (p: AlibiPuzzle, room: number) => ROOMS[p.roomNames[room]];
 
 function token(who: number): HTMLElement {
   const node = el('span', `alibi-token tok-${who}`, initial(who));
@@ -28,13 +40,17 @@ function phrase(p: AlibiPuzzle, clue: Clue): (string | HTMLElement)[] {
     const o = OBJECTS[(clue as { object: number }).object];
     return `${t(o.name)} ${o.icon}`;
   };
-  const other = () => nameOf((clue as { other: number }).other);
+  // The victim's name comes with the skull of their token, the one token without an initial.
+  const other = () => {
+    const who = (clue as { other: number }).other;
+    return who === VICTIM ? `${nameOf(p, who)} ${SKULL}` : nameOf(p, who);
+  };
   switch (clue.kind) {
     case 'room': {
       const [before, after] = t('was in {room}', { room: '\u0001' }).split('\u0001');
       const chip = el('span', `alibi-swatch rg-${clue.room}`);
       const name = el('span', 'alibi-room');
-      name.append(chip, t(ROOM_NAMES[p.roomNames[clue.room]]));
+      name.append(chip, t(roomOf(p, clue.room).name));
       return [before, name, after];
     }
     case 'beside':
@@ -94,6 +110,7 @@ export const alibi: GameModule<AlibiPuzzle, AlibiState> = {
     }),
   hasProgress: (_, s) => s.pos.some((i) => i >= 0) || s.marks.some((row) => row.some(Boolean)),
   isValidSave: (p, s) =>
+    VICTIM_NAMES[p.victimName] !== undefined &&
     s.pos.length === p.size && s.marks.length === p.size && s.marks.every((row) => row.length === p.size * p.size),
 
   mount(ctx) {
@@ -115,6 +132,19 @@ export const alibi: GameModule<AlibiPuzzle, AlibiState> = {
       return cell;
     });
     board.append(regionWalls(n, p.rooms));
+    // Each room has its name written in its top-left corner, as on a floor plan.
+    p.roomNames.forEach((_, g) => {
+      const first = p.rooms.indexOf(g);
+      const width = p.rooms.lastIndexOf(g) % n - (first % n) + 1;
+      const label = el('span', 'alibi-label', t(roomOf(p, g).label));
+      label.setAttribute('aria-hidden', 'true');
+      label.style.left = `calc(var(--cell) * ${first % n})`;
+      label.style.top = `calc(var(--cell) * ${Math.floor(first / n)})`;
+      label.style.maxWidth = `calc(var(--cell) * ${width})`;
+      board.append(label);
+      // Whatever stands under the lettering moves down a little to leave it clear.
+      for (let k = 0; k < Math.min(width, 2); k++) cells[first + k].classList.add('lettered');
+    });
     ctx.fit(n, n);
 
     const verdict = el('p', 'alibi-verdict');
@@ -123,7 +153,7 @@ export const alibi: GameModule<AlibiPuzzle, AlibiState> = {
       const row = el('button', 'alibi-clue');
       row.type = 'button';
       const text = el('span', 'alibi-text');
-      text.append(el('strong', '', nameOf(who, true)), ' ');
+      text.append(el('strong', '', nameOf(p, who)), ' ');
       clues.forEach((clue, k) => {
         if (k) text.append(t(' and '));
         text.append(...phrase(p, clue));
@@ -180,13 +210,13 @@ export const alibi: GameModule<AlibiPuzzle, AlibiState> = {
         cell.classList.toggle('culprit', done && who === p.culprit);
         cell.classList.remove('wrong');
         const content =
-          object >= 0 ? t(OBJECTS[object].name) : who >= 0 ? nameOf(who) : t(view === 'mark' ? 'mark' : 'empty');
+          object >= 0 ? t(OBJECTS[object].name) : who >= 0 ? nameOf(p, who) : t(view === 'mark' ? 'mark' : 'empty');
         cell.setAttribute(
           'aria-label',
           t('Row {r}, column {c}, {room}: {v}', {
             r: Math.floor(i / n) + 1,
             c: (i % n) + 1,
-            room: t(ROOM_NAMES[p.roomNames[p.rooms[i]]]),
+            room: t(roomOf(p, p.rooms[i]).name),
             v: content,
           }),
         );
@@ -200,9 +230,10 @@ export const alibi: GameModule<AlibiPuzzle, AlibiState> = {
       verdict.hidden = !done;
       hint.hidden = done;
       verdict.textContent = done
-        ? t('{name} did it: the only one in {room} with the victim.', {
-            name: nameOf(p.culprit),
-            room: t(ROOM_NAMES[p.roomNames[p.rooms[p.solution[VICTIM]]]]),
+        ? t('{name} did it: the only one in {room} with {victim}.', {
+            name: nameOf(p, p.culprit),
+            room: t(roomOf(p, p.rooms[p.solution[VICTIM]]).name),
+            victim: nameOf(p, VICTIM),
           })
         : '';
     };

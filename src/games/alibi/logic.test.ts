@@ -4,9 +4,10 @@ import {
   NAMES,
   OBJECTS,
   PLAIN,
-  ROOM_NAMES,
+  ROOMS,
   VARIANTS,
   VICTIM,
+  VICTIM_NAMES,
   countSolutions,
   generate,
   solveLogic,
@@ -27,6 +28,7 @@ const tiny = (clues: Clue[][]): AlibiPuzzle => ({
   clues,
   solution: [1, 5, 6],
   culprit: 1,
+  victimName: 0,
   variant: '3',
   seed: 0,
 });
@@ -68,8 +70,15 @@ describe('generate', () => {
     const largest = Math.max(...VARIANTS.map((v) => Number(v.id)));
     expect(NAMES.length).toBeGreaterThanOrEqual(largest - 1);
     expect(new Set(NAMES.map((name) => name[0])).size).toBe(NAMES.length);
-    expect(ROOM_NAMES.length).toBeGreaterThanOrEqual(largest);
-    expect(OBJECTS.length).toBeGreaterThanOrEqual(4);
+    expect(ROOMS.length).toBeGreaterThanOrEqual(largest);
+    // The victim's initial is nobody else's.
+    for (const name of VICTIM_NAMES) expect(NAMES.map((other) => other[0])).not.toContain(name[0]);
+  });
+
+  it('has something to put in every room', () => {
+    ROOMS.forEach((_, room) => {
+      expect(OBJECTS.filter((o) => o.rooms.includes(room)).length).toBeGreaterThanOrEqual(4);
+    });
   });
 
   for (const { id } of VARIANTS) {
@@ -88,6 +97,24 @@ describe('generate', () => {
           expect(roomCount).toBeGreaterThanOrEqual(4);
           expect(roomCount).toBeLessThanOrEqual(10);
           expect(new Set(p.roomNames).size).toBe(roomCount);
+          expect(VICTIM_NAMES[p.victimName]).toBeDefined();
+          // A roomier kind of room never gets less floor than a smaller kind.
+          const area = p.roomNames.map((_, g) => p.rooms.filter((h) => h === g).length);
+          p.roomNames.forEach((a, g) => {
+            p.roomNames.forEach((b, h) => {
+              if (ROOMS[a].size < ROOMS[b].size) expect(area[g]).toBeLessThanOrEqual(area[h]);
+            });
+          });
+          // Every object suits its room, and a room has no two of the ones that come singly.
+          const seen = new Set<string>();
+          p.objects.forEach((o, i) => {
+            if (o < 0) return;
+            expect(OBJECTS[o].rooms).toContain(p.roomNames[p.rooms[i]]);
+            if (OBJECTS[o].once) {
+              expect(seen.has(`${p.rooms[i]}:${o}`)).toBe(false);
+              seen.add(`${p.rooms[i]}:${o}`);
+            }
+          });
           // Everyone says something, never more than two things.
           expect(p.clues).toHaveLength(n);
           for (const list of p.clues) {

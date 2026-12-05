@@ -1617,7 +1617,7 @@ const RAW: Record<string, RawGuide> = {
     },
     rules: {
       en: [
-        'Everyone, the victim (☠) included, stands on a different square: exactly one person in each row and exactly one in each column.',
+        'Everyone, the victim (☠, whose name starts with a V) included, stands on a different square: exactly one person in each row and exactly one in each column.',
         'Nobody stands on a square that holds an object.',
         'Every statement is true.',
         '“Next to” an object means on a square that shares a side with it, in the same room. “Touching diagonally” means the two squares meet at a corner, whatever the walls.',
@@ -1625,7 +1625,7 @@ const RAW: Record<string, RawGuide> = {
         'Exactly one suspect was in the victim’s room: the culprit. Any other room can hold several people, or nobody.',
       ],
       es: [
-        'Cada persona, incluida la víctima (☠), ocupa una casilla distinta: exactamente una persona en cada fila y exactamente una en cada columna.',
+        'Cada persona, incluida la víctima (☠, con un nombre que empieza por V), ocupa una casilla distinta: exactamente una persona en cada fila y exactamente una en cada columna.',
         'Nadie está en una casilla que tenga un objeto.',
         'Todas las declaraciones son ciertas.',
         '«Junto a» un objeto significa en una casilla que comparte un lado con él, dentro de la misma habitación. «Tocar en diagonal» significa que las dos casillas se tocan por una esquina, haya o no paredes.',
@@ -1639,7 +1639,7 @@ const RAW: Record<string, RawGuide> = {
         'Tap a square to cycle: ✕ (this person wasn’t here) → place the person → empty. Drag to put ✕ on several squares; a drag that starts on a ✕ erases them instead.',
         'Tap someone on the board to pick them, and tap them again to take them off.',
         'When you place someone, the app adds a fainter ✕ along their row and column for everybody else. Tapping one of those places the person straight away. Settings can switch this off.',
-        'People who share a row or column get a red ring. A room named in the picked person’s statement is shown lighter.',
+        'People who share a row or column get a red ring. Every room has its name in its top-left corner, and a room named in the picked person’s statement is shown lighter.',
         'The puzzle is solved when everyone is on the right square. The culprit is then named.',
       ],
       es: [
@@ -1647,7 +1647,7 @@ const RAW: Record<string, RawGuide> = {
         'Toca una casilla para alternar: ✕ (esta persona no estaba aquí) → colocar a la persona → vacía. Arrastra para poner ✕ en varias casillas; si empiezas sobre una ✕, las borra.',
         'Toca a alguien en el tablero para elegirlo, y vuelve a tocarlo para quitarlo.',
         'Al colocar a alguien, la app pone una ✕ más tenue en su fila y su columna para todos los demás. Si tocas una de esas, coloca a la persona directamente. Puedes desactivarlo en Ajustes.',
-        'Las personas que comparten fila o columna llevan un aro rojo. La habitación nombrada en la declaración de la persona elegida se ve más clara.',
+        'Las personas que comparten fila o columna llevan un aro rojo. Cada habitación lleva su nombre en la esquina superior izquierda, y la nombrada en la declaración de la persona elegida se ve más clara.',
         'El caso está resuelto cuando todos están en su casilla. Entonces se nombra al culpable.',
       ],
     },
