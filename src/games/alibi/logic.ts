@@ -23,7 +23,7 @@ export interface AlibiPuzzle {
   size: number;
   /** Row-major, length size²: room id per cell. Rooms are rectangles. */
   rooms: number[];
-  /** Per room: index into `ROOM_NAMES`. */
+  /** Per room: index into `ROOMS`. */
   roomNames: number[];
   /** Row-major: -1, or an index into `OBJECTS` for a square nobody can stand on. */
   objects: number[];
@@ -33,6 +33,8 @@ export interface AlibiPuzzle {
   solution: number[];
   /** The only suspect in the victim's room. */
   culprit: number;
+  /** Index into `VICTIM_NAMES`. */
+  victimName: number;
   variant: string;
   seed: number;
 }
@@ -49,30 +51,57 @@ export const DEFAULT_VARIANT = '6';
 export const VICTIM = 0;
 /** Suspect names: person i is `NAMES[i - 1]`. Their initials are all different. */
 export const NAMES = ['Ana', 'Bruno', 'Carla', 'Dani', 'Elsa', 'Fidel', 'Gala', 'Hugo'];
-/** English room names (translated when shown). */
-export const ROOM_NAMES = [
-  'the kitchen',
-  'the lounge',
-  'the library',
-  'the study',
-  'the bedroom',
-  'the bathroom',
-  'the hall',
-  'the garage',
-  'the pantry',
-  'the dining room',
-  'the cellar',
-  'the attic',
+/** Names for the victim (translated when shown). They start with a V, which no suspect does. */
+export const VICTIM_NAMES = ['Victor', 'Vera', 'Vicente', 'Valeria'];
+
+const [KITCHEN, LOUNGE, LIBRARY, STUDY, BEDROOM, BATHROOM, HALL, GARAGE, PANTRY, DINING, CELLAR, ATTIC] = [
+  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
 ];
-export const OBJECTS: { name: string; icon: string }[] = [
-  { name: 'a plant', icon: '🌿' },
-  { name: 'a TV', icon: '📺' },
-  { name: 'a piano', icon: '🎹' },
-  { name: 'a bookcase', icon: '📚' },
-  { name: 'a bathtub', icon: '🛁' },
-  { name: 'a fireplace', icon: '🔥' },
-  { name: 'a vase', icon: '🏺' },
-  { name: 'a clock', icon: '⏰' },
+/**
+ * The rooms a house can have, in English (translated when shown): `name` as it reads in a statement, `label` as
+ * written on the floor plan. A room of a bigger `size` class is never given less floor than one of a smaller class.
+ */
+export const ROOMS: { name: string; label: string; size: number }[] = [
+  { name: 'the kitchen', label: 'Kitchen', size: 2 },
+  { name: 'the lounge', label: 'Lounge', size: 3 },
+  { name: 'the library', label: 'Library', size: 2 },
+  { name: 'the study', label: 'Study', size: 2 },
+  { name: 'the bedroom', label: 'Bedroom', size: 2 },
+  { name: 'the bathroom', label: 'Bathroom', size: 1 },
+  { name: 'the hall', label: 'Hall', size: 1 },
+  { name: 'the garage', label: 'Garage', size: 3 },
+  { name: 'the pantry', label: 'Pantry', size: 1 },
+  { name: 'the dining room', label: 'Dining room', size: 3 },
+  { name: 'the cellar', label: 'Cellar', size: 2 },
+  { name: 'the attic', label: 'Attic', size: 2 },
+];
+const LIVING = [LOUNGE, LIBRARY, STUDY, BEDROOM, HALL, DINING];
+/**
+ * What can stand in a house. `rooms` lists the rooms (indices into `ROOMS`) an object suits; `once` marks the ones
+ * a room has at most one of. New objects go at the end: saved puzzles refer to them by index.
+ */
+export const OBJECTS: { name: string; icon: string; rooms: number[]; once?: boolean }[] = [
+  { name: 'a plant', icon: '🌿', rooms: [...LIVING, KITCHEN, BATHROOM] },
+  { name: 'a TV', icon: '📺', rooms: [LOUNGE, BEDROOM, STUDY], once: true },
+  { name: 'a piano', icon: '🎹', rooms: [LOUNGE, LIBRARY, DINING, HALL], once: true },
+  { name: 'a bookcase', icon: '📚', rooms: [LIBRARY, STUDY, LOUNGE, BEDROOM, HALL] },
+  { name: 'a bathtub', icon: '🛁', rooms: [BATHROOM], once: true },
+  { name: 'a fireplace', icon: '🔥', rooms: [LOUNGE, LIBRARY, DINING, STUDY, BEDROOM], once: true },
+  { name: 'a vase', icon: '🏺', rooms: LIVING },
+  { name: 'a clock', icon: '⏰', rooms: [...LIVING, KITCHEN] },
+  { name: 'a bed', icon: '🛏️', rooms: [BEDROOM, ATTIC], once: true },
+  { name: 'a sofa', icon: '🛋️', rooms: [LOUNGE, LIBRARY, STUDY] },
+  { name: 'a toilet', icon: '🚽', rooms: [BATHROOM], once: true },
+  { name: 'a stove', icon: '🍳', rooms: [KITCHEN], once: true },
+  { name: 'a car', icon: '🚗', rooms: [GARAGE], once: true },
+  { name: 'a bicycle', icon: '🚲', rooms: [GARAGE, HALL, CELLAR] },
+  { name: 'a box', icon: '📦', rooms: [GARAGE, PANTRY, CELLAR, ATTIC] },
+  { name: 'a barrel', icon: '🛢️', rooms: [CELLAR, PANTRY, GARAGE] },
+  { name: 'a suitcase', icon: '🧳', rooms: [ATTIC, BEDROOM, CELLAR, GARAGE, HALL] },
+  { name: 'a lamp', icon: '💡', rooms: [...LIVING, ATTIC, CELLAR, GARAGE] },
+  { name: 'a basket', icon: '🧺', rooms: [BATHROOM, BEDROOM, PANTRY, KITCHEN] },
+  { name: 'a wine rack', icon: '🍷', rooms: [CELLAR, PANTRY, DINING, KITCHEN] },
+  { name: 'a chair', icon: '🪑', rooms: [...LIVING, KITCHEN, ATTIC] },
 ];
 
 /** Technique levels reported by `solveLogic`. */
@@ -524,21 +553,95 @@ function makeRooms(n: number, rng: Rng): number[] {
   return rooms;
 }
 
-/** Scatters objects of a few types, never more than two in a line so every row and column keeps room to stand. */
-function makeObjects(n: number, rng: Rng): number[] {
-  const types = shuffle(rng, OBJECTS.map((_, i) => i)).slice(0, n <= 6 ? 3 : 4);
+/** Hands each room a name: the names are drawn at random, then the roomier kinds go to the bigger rooms. */
+function nameRooms(rooms: number[], rng: Rng): number[] {
+  const count = Math.max(...rooms) + 1;
+  const area = new Array<number>(count).fill(0);
+  for (const g of rooms) area[g]++;
+  // Both lists are shuffled first and the sorts are stable, so ties fall at random.
+  const names = shuffle(rng, ROOMS.map((_, i) => i)).slice(0, count).sort((a, b) => ROOMS[a].size - ROOMS[b].size);
+  const bySize = shuffle(rng, area.map((_, g) => g)).sort((a, b) => area[a] - area[b]);
+  const out = new Array<number>(count);
+  bySize.forEach((g, k) => (out[g] = names[k]));
+  return out;
+}
+
+/**
+ * Picks kinds of object for the given squares so that each one suits its room. A try draws `pieces` kinds that
+ * come singly (a bathtub, a bed…) and then `kinds` more, covering the rooms that still need one; every square
+ * takes a fitting piece not yet placed, or else the fitting kind used least so far, new to its room if possible.
+ * Of several tries, the one that repeats an object within a room least is kept, then the one whose commonest kind
+ * is rarest, so that no single kind fills the house.
+ */
+function furnish(
+  spots: number[],
+  rooms: number[],
+  roomNames: number[],
+  kinds: number,
+  pieces: number,
+  rng: Rng,
+): number[] | null {
+  const kindOf = (cell: number) => roomNames[rooms[cell]];
+  const fits = (o: number, room: number) => OBJECTS[o].rooms.includes(room);
+  const needed = [...new Set(spots.map(kindOf))];
+  const usable = OBJECTS.flatMap((o, i) => (needed.some((room) => o.rooms.includes(room)) ? [i] : []));
+  let best: number[] | null = null;
+  let bestScore = Infinity;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const types = shuffle(rng, usable.filter((o) => OBJECTS[o].once)).slice(0, pieces);
+    const total = types.length + kinds;
+    while (types.length < total) {
+      const bare = needed.filter((room) => !types.some((o) => fits(o, room)));
+      const last = types.length === total - 1;
+      const options = usable.filter((o) => {
+        if (types.includes(o)) return false;
+        const covers = bare.filter((room) => fits(o, room)).length;
+        return last ? covers === bare.length : covers > 0 || !bare.length;
+      });
+      if (!options.length) break;
+      types.push(options[randInt(rng, options.length)]);
+    }
+    if (types.length < total) continue;
+    const used = new Map<number, number>(types.map((o) => [o, 0]));
+    const inRoom = new Set<string>();
+    const out: number[] = [];
+    let repeats = 0;
+    for (const cell of spots) {
+      const rank = (o: number) =>
+        inRoom.has(`${rooms[cell]}:${o}`) ? 1000 : OBJECTS[o].once && !used.get(o) ? -1 : used.get(o)!;
+      const pick = shuffle(rng, types.filter((o) => fits(o, kindOf(cell)))).sort((a, b) => rank(a) - rank(b))[0];
+      if (inRoom.has(`${rooms[cell]}:${pick}`)) repeats += OBJECTS[pick].once ? Infinity : 1;
+      inRoom.add(`${rooms[cell]}:${pick}`);
+      used.set(pick, used.get(pick)! + 1);
+      out.push(pick);
+    }
+    const counts = [...used.values()];
+    const score = repeats * spots.length + Math.max(...counts);
+    if (score < bestScore && counts.every(Boolean)) [best, bestScore] = [out, score];
+  }
+  return best;
+}
+
+/**
+ * Scatters objects of a few kinds, never more than two in a line so every row and column keeps room to stand.
+ * Null when the squares picked can't be furnished sensibly.
+ */
+function makeObjects(n: number, rooms: number[], roomNames: number[], rng: Rng): number[] | null {
   const objects = new Array<number>(n * n).fill(-1);
   const perLine = new Array<number>(2 * n).fill(0);
-  let placed = 0;
+  const spots: number[] = [];
   for (const cell of shuffle(rng, objects.map((_, i) => i))) {
-    if (placed >= Math.round(n * 1.4)) break;
+    if (spots.length >= Math.round(n * 1.4)) break;
     const r = Math.floor(cell / n);
     const c = cell % n;
     if (perLine[r] >= 2 || perLine[n + c] >= 2) continue;
     perLine[r]++;
     perLine[n + c]++;
-    objects[cell] = types[placed++ % types.length];
+    spots.push(cell);
   }
+  const types = furnish(spots, rooms, roomNames, n <= 6 ? 3 : 4, n <= 6 ? 1 : 2, rng);
+  if (!types) return null;
+  spots.forEach((cell, k) => (objects[cell] = types[k]));
   return objects;
 }
 
@@ -689,18 +792,21 @@ export function generate(variant: string, seed: number): AlibiPuzzle {
   const rng = mulberry32(seed);
   for (;;) {
     const rooms = makeRooms(n, rng);
-    const roomCount = Math.max(...rooms) + 1;
-    const layout: Layout = { size: n, rooms, objects: makeObjects(n, rng) };
+    const roomNames = nameRooms(rooms, rng);
+    const objects = makeObjects(n, rooms, roomNames, rng);
+    if (!objects) continue;
+    const layout: Layout = { size: n, rooms, objects };
     const placed = makeSolution(layout, rng);
     if (!placed) continue;
     const clues = chooseClues(layout, placed.solution, rng);
     if (!clues) continue;
     return {
       ...layout,
-      roomNames: shuffle(rng, ROOM_NAMES.map((_, i) => i)).slice(0, roomCount),
+      roomNames,
       clues,
       solution: placed.solution,
       culprit: placed.culprit,
+      victimName: randInt(rng, VICTIM_NAMES.length),
       variant: id,
       seed,
     };

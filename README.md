@@ -382,7 +382,9 @@ solver and an independent rule checker.
   squares with a clear line between them at each step (preferring pairs that only open up once others are gone) and
   only then deciding their two digits, favouring digits that add few ready-made pairs to the starting sheet. The
   moves are stored with the puzzle, and tests replay them against the rules to confirm the sheet empties.
-- **Alibi**: the house is cut into rectangular rooms and a few kinds of objects are scattered over it; people are
+- **Alibi**: the house is cut into rectangular rooms, which are named so that the roomier kinds (a lounge, a
+  garage) get the bigger ones, and objects are scattered over it: a few kinds that repeat plus one or two single
+  pieces, each in a room it suits (a bathtub only in the bathroom, a car only in the garage). People are
   placed one per row and column, and a room holding exactly two of them becomes the scene (victim and culprit).
   Everyone gets one true statement, drawn at random from all that hold for them (rooms and neighbouring objects
   are favoured); statements of whoever the solver can't place are then swapped or given a second one, keeping a
