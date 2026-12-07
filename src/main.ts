@@ -133,6 +133,17 @@ function renderLangSelect() {
 }
 
 document.querySelector('#rules-btn')!.addEventListener('click', () => openGuide());
+
+// Tapping outside a sheet closes it. The press must start outside too, so that a drag which
+// begins in the sheet and ends on the backdrop does not.
+for (const sheet of document.querySelectorAll<HTMLDialogElement>('dialog.sheet')) {
+  let pressedOutside = false;
+  sheet.addEventListener('pointerdown', (e) => (pressedOutside = e.target === sheet));
+  sheet.addEventListener('click', (e) => {
+    if (pressedOutside && e.target === sheet) sheet.close();
+  });
+}
+
 onLangChange(() => {
   renderLangSelect();
   if (!menuScreen.hidden) {
