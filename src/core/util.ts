@@ -1,3 +1,5 @@
+import type { VariantAxis } from './types';
+
 /** Formats a duration as m:ss (or h:mm:ss). */
 export function formatTime(ms: number): string {
   const total = Math.floor(ms / 1000);
@@ -13,6 +15,19 @@ export function formatTime(ms: number): string {
  */
 export function formatResult(ms: number): string {
   return ms < 60_000 ? `${(Math.floor(ms / 100) / 10).toFixed(1)}s` : formatTime(ms);
+}
+
+/** The option chosen on each axis for a variant id (the first options if the id matches no combination). */
+export function axisPicks(axes: VariantAxis[], variant: string): string[] {
+  const find = (a: number, rest: string): string[] | null => {
+    if (a === axes.length) return rest ? null : [];
+    for (const { id } of axes[a].options) {
+      const tail = rest.startsWith(id) ? find(a + 1, rest.slice(id.length)) : null;
+      if (tail) return [id, ...tail];
+    }
+    return null;
+  };
+  return find(0, variant) ?? axes.map((axis) => axis.options[0].id);
 }
 
 export function plural(n: number, word: string): string {

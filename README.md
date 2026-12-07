@@ -51,7 +51,7 @@ Fill the grid with 0s and 1s. Every row and column holds as many 0s as 1s, never
 
 Place one queen in every row, every column and every colored region. No two queens may touch, not even diagonally.
 
-**Sizes:** 7×7 – 10×10
+**Sizes:** 7×7 – 10×10, each in Easy, Medium and Hard
 
 <img src="docs/queens.png" width="240" alt="Queens (Star Battle)" />
 
@@ -300,7 +300,9 @@ solver and an independent rule checker.
   balance, unique lines) can still solve it, down to about 30% of the cells.
 - **Queens**: regions are grown around a random queen placement, then reshaped by hill-climbing
   until a solver using singles, region/line confinement and one-step lookahead solves it;
-  puzzles that need only singles are rejected as too easy.
+  puzzles that need only singles are rejected as too easy. The difficulty follows what the
+  solver needed: Easy stops at regions that fit a single line, Medium needs more, and Hard has
+  no regions under three cells and is reshaped further until the solver gets stuck many times.
 - **Sudoku**: clues are removed from a random grid while the solution stays unique and a human-
   style solver still finishes it at the chosen level: singles (easy); locked candidates and
   pairs (medium, singles alone must fail); triples, X-Wing, Swordfish and XY-Wing (hard,
