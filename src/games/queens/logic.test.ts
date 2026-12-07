@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_VARIANT,
+  DIFFICULTIES,
+  HARD_EFFORT,
   LOOKAHEAD,
+  SIZES,
   VARIANTS,
   countSolutions,
+  effort,
   generate,
   ruledOut,
   solveLogic,
@@ -88,22 +92,31 @@ describe('generate', () => {
   });
 
   it('falls back to the default variant', () => {
-    expect(generate('nope', 5).size).toBe(Number(DEFAULT_VARIANT));
+    expect(generate('nope', 5).variant).toBe(DEFAULT_VARIANT);
+  });
+
+  it('offers every size at every difficulty, Medium under the bare size', () => {
+    expect(VARIANTS).toHaveLength(SIZES.length * DIFFICULTIES.length);
+    expect(VARIANTS.map((v) => v.id)).toContain('8');
+    expect(VARIANTS.find((v) => v.id === '10h')?.label).toBe('10×10 Hard');
+    expect(generate('9h', 3).variant).toBe('9h');
   });
 
   for (const { id } of VARIANTS) {
     it(
-      `produces unique, logic-solvable ${id}×${id} puzzles`,
+      `produces unique, logic-solvable ${id} puzzles of the right difficulty`,
       () => {
+        const n = parseInt(id, 10);
+        const hard = id.endsWith('h');
         for (let seed = 1; seed <= 10; seed++) {
           const p = generate(id, seed * 7919);
-          const n = Number(id);
           expect(p.size).toBe(n);
           expect(p.variant).toBe(id);
           expect(p.regions).toHaveLength(n * n);
           const sizes = Array.from({ length: n }, (_, g) => p.regions.filter((h) => h === g).length);
           expect(sizes.every((s) => s > 0)).toBe(true);
-          expect(sizes.filter((s) => s === 1).length).toBeLessThanOrEqual(1);
+          if (hard) expect(Math.min(...sizes)).toBeGreaterThanOrEqual(3);
+          else expect(sizes.filter((s) => s === 1).length).toBeLessThanOrEqual(1);
           for (let g = 0; g < n; g++) expect(connected(p, g)).toBe(true);
           expect(validate(p, p.solution)).toBe(true);
           expect(countSolutions(p)).toBe(1);
@@ -111,6 +124,10 @@ describe('generate', () => {
           expect(res.solved).toBe(true);
           expect(res.queens).toEqual(p.solution);
           expect(res.level).toBeGreaterThan(0);
+          // Easy never needs more than one-unit confinement, Medium does, Hard takes a lot of it.
+          if (id.endsWith('e')) expect(res.level).toBe(1);
+          else expect(res.level).toBeGreaterThan(1);
+          if (hard) expect(effort(res.steps)).toBeGreaterThanOrEqual(HARD_EFFORT[n]);
         }
       },
       60_000,
@@ -180,6 +197,8 @@ describe('solveLogic', () => {
       expect(res.solved).toBe(true);
       expect(res.queens).toEqual(puzzle.solution);
       expect(res.level).toBe(level);
+      expect(res.steps[level]).toBeGreaterThan(0);
+      expect(res.steps.slice(level + 1).every((count) => count === 0)).toBe(true);
       const weaker = solveLogic(puzzle, level - 1);
       expect(weaker.solved).toBe(false);
       weaker.queens.forEach((c, r) => c >= 0 && expect(c).toBe(puzzle.solution[r]));
@@ -190,7 +209,7 @@ describe('solveLogic', () => {
     // Region A is the single cell (0,1); the rest follows by singles.
     const p = fromRows(['CABB', 'CCBB', 'CCDB', 'DDDD'], [1, 3, 0, 2]);
     const res = solveLogic(p);
-    expect(res).toEqual({ solved: true, queens: [1, 3, 0, 2], level: 0 });
+    expect(res).toEqual({ solved: true, queens: [1, 3, 0, 2], level: 0, steps: [0, 0, 0, 0, 0, 0] });
   });
 });
 

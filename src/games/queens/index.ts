@@ -2,7 +2,7 @@ import { trackStrokes } from '../../core/pointer';
 import { regionWalls } from '../../core/regions';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, VARIANTS, ruledOut, type QueensPuzzle } from './logic';
+import { DEFAULT_VARIANT, DIFFICULTIES, SIZES, VARIANTS, ruledOut, type QueensPuzzle } from './logic';
 import { t } from '../../core/i18n';
 
 const EMPTY = 0;
@@ -40,6 +40,10 @@ export const queens: GameModule<QueensPuzzle, QueensState> = {
   icon: `<svg viewBox="0 0 30 30"><rect x="2" y="2" width="13" height="13" rx="2" fill="#f4a6a6"/><rect x="15" y="2" width="13" height="13" rx="2" fill="#9fd8e6"/><rect x="2" y="15" width="13" height="13" rx="2" fill="#b8e0a8"/><rect x="15" y="15" width="13" height="13" rx="2" fill="#f9d38c"/><path fill="#1e293b" d="M17 7l2.5 2.2L21.5 4.5l2 4.7L26 7l-1.2 6.5h-6.6z"/><path stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" d="M5.5 18.5l6 6m0-6l-6 6"/></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: [
+    { label: 'Size', options: SIZES },
+    { label: 'Difficulty', options: DIFFICULTIES },
+  ],
   settings: [
     { id: 'autoMark', label: 'Auto-✕ cells ruled out by queens', default: true },
     { id: 'patterns', label: 'Region patterns (color-blind help)', default: false },

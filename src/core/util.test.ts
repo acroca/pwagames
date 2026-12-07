@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatResult, formatTime } from './util';
+import { axisPicks, formatResult, formatTime } from './util';
 
 describe('formatResult', () => {
   it('shows tenths of a second under a minute', () => {
@@ -16,5 +16,23 @@ describe('formatResult', () => {
     expect(formatResult(60_000)).toBe('1:00');
     expect(formatResult(83_400)).toBe(formatTime(83_400));
     expect(formatResult(3_725_000)).toBe('1:02:05');
+  });
+});
+
+describe('axisPicks', () => {
+  const opts = (...ids: string[]) => ids.map((id) => ({ id, label: id }));
+  const axes = [
+    { label: 'Size', options: opts('7', '8', '10') },
+    { label: 'Difficulty', options: opts('e', '', 'h') },
+  ];
+
+  it('splits a variant id into one option per axis', () => {
+    expect(axisPicks(axes, '8h')).toEqual(['8', 'h']);
+    expect(axisPicks(axes, '10e')).toEqual(['10', 'e']);
+    expect(axisPicks(axes, '7')).toEqual(['7', '']);
+  });
+
+  it('falls back to the first options for an unknown id', () => {
+    expect(axisPicks(axes, '9x')).toEqual(['7', 'e']);
   });
 });

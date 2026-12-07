@@ -5,7 +5,7 @@ import { t } from './i18n';
 import { randomSeed } from './rng';
 import { load, save } from './storage';
 import type { BasePuzzle, GameContext, GameModule, GameView } from './types';
-import { el, formatResult, formatTime } from './util';
+import { axisPicks, el, formatResult, formatTime } from './util';
 
 const MAX_HISTORY = 300;
 /** Only show the spinner if generation is noticeably slow. */
@@ -389,22 +389,28 @@ export class GameScreen {
     body.method = 'dialog';
 
     body.append(el('h2', '', t(game.title)));
+    // One row of chips per choice: the variants themselves, or each of the game's axes.
+    const axes = game.variantAxes ?? [{ label: 'Puzzle type', options: game.variants }];
+    const picks = axisPicks(axes, variant);
     if (game.variants.length > 1) {
-      const chips = el('div', 'chips');
-      chips.setAttribute('role', 'radiogroup');
-      chips.setAttribute('aria-label', t('Puzzle type'));
-      for (const v of game.variants) {
-        const chip = el('button', 'chip', t(v.label));
-        chip.type = 'button';
-        chip.setAttribute('role', 'radio');
-        chip.setAttribute('aria-checked', String(v.id === variant));
-        chip.addEventListener('click', () => {
-          variant = v.id;
-          chips.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-checked', String(c === chip)));
-        });
-        chips.append(chip);
-      }
-      body.append(chips);
+      axes.forEach((axis, a) => {
+        const chips = el('div', 'chips');
+        chips.setAttribute('role', 'radiogroup');
+        chips.setAttribute('aria-label', t(axis.label));
+        for (const v of axis.options) {
+          const chip = el('button', 'chip', t(v.label));
+          chip.type = 'button';
+          chip.setAttribute('role', 'radio');
+          chip.setAttribute('aria-checked', String(v.id === picks[a]));
+          chip.addEventListener('click', () => {
+            picks[a] = v.id;
+            variant = picks.join('');
+            chips.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-checked', String(c === chip)));
+          });
+          chips.append(chip);
+        }
+        body.append(chips);
+      });
     }
 
     const newBtn = el('button', 'primary wide', t('New puzzle'));

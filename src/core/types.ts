@@ -3,6 +3,11 @@ export interface Variant {
   label: string;
 }
 
+export interface VariantAxis {
+  label: string;
+  options: Variant[];
+}
+
 export interface Setting {
   id: string;
   label: string;
@@ -29,6 +34,11 @@ export interface GameModule<P extends BasePuzzle = any, S = any> {
   icon: string;
   variants: Variant[];
   defaultVariant: string;
+  /**
+   * Splits the variants into independent choices (e.g. size and difficulty), each shown as its own row when
+   * starting a puzzle. A variant's id is the ids of its options joined together, one per axis in order.
+   */
+  variantAxes?: VariantAxis[];
   settings?: Setting[];
   /** Hide the Check button (the game reports mistakes itself). */
   noCheck?: boolean;

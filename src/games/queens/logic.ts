@@ -10,12 +10,22 @@ export interface QueensPuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '7', label: '7×7' },
   { id: '8', label: '8×8' },
   { id: '9', label: '9×9' },
   { id: '10', label: '10×10' },
 ];
+/** Medium has no suffix: it is what the sizes meant before there were difficulties, so old saves and best times fit. */
+export const DIFFICULTIES: { id: string; label: string }[] = [
+  { id: 'e', label: 'Easy' },
+  { id: '', label: 'Medium' },
+  { id: 'h', label: 'Hard' },
+];
+/** Every size at every difficulty; the id is the size followed by the difficulty's suffix, as in `9h`. */
+export const VARIANTS: { id: string; label: string }[] = SIZES.flatMap((size) =>
+  DIFFICULTIES.map((d) => ({ id: size.id + d.id, label: `${size.label} ${d.label}` })),
+);
 export const DEFAULT_VARIANT = '8';
 
 /** Technique levels reported by `solveLogic`: 0 = singles, 1..4 = confinement of k units, 5 = lookahead. */
@@ -271,17 +281,20 @@ const lookahead = (s: State): boolean => {
  */
 const deduce = (n: number, regions: ArrayLike<number>, maxLevel: number) => {
   const s = initState(n, regions);
+  // steps[level] = how many times that technique was needed because nothing simpler applied.
+  const steps = new Array<number>(LOOKAHEAD + 1).fill(0);
   let level = SINGLES;
   for (;;) {
-    if (singles(s) < 0) return { s, level, ok: false };
+    if (singles(s) < 0) return { s, level, steps, ok: false };
     if (s.queens.every((c) => c >= 0)) break;
     let used = -1;
     for (let k = 1; k <= Math.min(MAX_CONFINEMENT, maxLevel) && used < 0; k++) if (confinement(s, k)) used = k;
     if (used < 0 && maxLevel >= LOOKAHEAD && lookahead(s)) used = LOOKAHEAD;
     if (used < 0) break;
+    steps[used]++;
     level = Math.max(level, used);
   }
-  return { s, level, ok: true };
+  return { s, level, steps, ok: true };
 };
 
 /**
@@ -293,10 +306,10 @@ const deduce = (n: number, regions: ArrayLike<number>, maxLevel: number) => {
 export function solveLogic(
   puzzle: QueensPuzzle,
   maxLevel = LOOKAHEAD,
-): { solved: boolean; queens: number[]; level: number } {
-  const { s, level, ok } = deduce(puzzle.size, puzzle.regions, maxLevel);
+): { solved: boolean; queens: number[]; level: number; steps: number[] } {
+  const { s, level, steps, ok } = deduce(puzzle.size, puzzle.regions, maxLevel);
   const queens = Array.from(s.queens);
-  return { solved: ok && queens.every((c) => c >= 0) && validate(puzzle, queens), queens, level };
+  return { solved: ok && queens.every((c) => c >= 0) && validate(puzzle, queens), queens, level, steps };
 }
 
 /** Counts solutions (up to `limit`) by single-candidate propagation and branching on the tightest unit. */
@@ -367,11 +380,11 @@ const neighbours = (n: number, i: number): number[] => {
   return out;
 };
 
-/** Grows one region per queen by randomized flood fill; random per-region weights make sizes vary. */
-const growRegions = (rng: Rng, n: number, queens: number[]): number[] => {
+/** Grows one region per queen by randomized flood fill; random per-region weights make sizes vary, more so with a larger `spread`. */
+const growRegions = (rng: Rng, n: number, queens: number[], spread: number): number[] => {
   const regions = new Array<number>(n * n).fill(-1);
   queens.forEach((c, r) => (regions[r * n + c] = r));
-  const weights = queens.map(() => 0.4 + rng() * rng() * 3);
+  const weights = queens.map(() => 0.4 + rng() * rng() * spread);
   for (let left = n * n - n; left > 0; left--) {
     const frontier: number[][] = queens.map(() => []);
     for (let i = 0; i < n * n; i++) {
@@ -415,41 +428,111 @@ const cost = (n: number, regions: number[]): number => {
   return ok ? s.rows.reduce((sum, m) => sum + popcount(m), 0) : Infinity;
 };
 
+/**
+ * How much work a solve is, from the `steps` of `solveLogic`: every time the solver ran out of single candidates
+ * counts, and the rarer the technique that got it going again, the more.
+ */
+export const effort = (steps: number[]): number =>
+  steps[1] + 3 * steps[2] + 5 * steps[3] + 7 * steps[4] + 4 * steps[LOOKAHEAD];
+
+/** Effort of the regions' solve, or -1 if logic alone doesn't solve them. */
+const effortOf = (n: number, regions: number[]): number => {
+  const { s, steps, ok } = deduce(n, regions, LOOKAHEAD);
+  return ok && s.queens.every((c) => c >= 0) ? effort(steps) : -1;
+};
+
 const MUTATIONS = 1500;
+
+/**
+ * Moves a random border cell to a neighbouring region, keeping every region connected and at least `minRegion`
+ * cells and the queens where they are. Returns the cell and its old region to undo the move, or null if the
+ * cell picked can't move.
+ */
+const mutate = (
+  rng: Rng,
+  n: number,
+  regions: number[],
+  solution: number[],
+  minRegion: number,
+): [number, number] | null => {
+  const i = randInt(rng, n * n);
+  const from = regions[i];
+  const targets = neighbours(n, i).filter((j) => regions[j] !== from);
+  if (solution[Math.floor(i / n)] === i % n || !targets.length) return null;
+  if (regionSizes(n, regions)[from] <= minRegion || !connectedWithout(n, regions, from, i)) return null;
+  regions[i] = regions[pick(rng, targets)];
+  return [i, from];
+};
+
+/** Effort a Hard puzzle of each size must reach: about twice what a typical Medium one takes. */
+export const HARD_EFFORT: Record<number, number> = { 7: 20, 8: 24, 9: 28, 10: 32 };
+const HARDEN_MUTATIONS = 4000;
+
+interface Level {
+  /** Smallest region allowed (Easy and Medium also allow one single-cell region). */
+  minRegion: number;
+  /** How uneven the region sizes start out; see `growRegions`. */
+  spread: number;
+  /** Effort to reshape the puzzle up to before accepting it. */
+  minEffort: (n: number) => number;
+  accept: (steps: number[]) => boolean;
+}
+
+/**
+ * What each difficulty (by variant suffix) asks of a puzzle. Easy needs nothing beyond regions that fit a single
+ * line and lines that fit a single region; Medium needs more than that at least once. Hard has no tiny regions to
+ * start from and is reshaped until its effort reaches `HARD_EFFORT`.
+ */
+const LEVELS: Record<string, Level> = {
+  e: { minRegion: 2, spread: 3, minEffort: () => 0, accept: (steps) => steps.slice(2).every((count) => !count) },
+  '': { minRegion: 2, spread: 3, minEffort: () => 0, accept: (steps) => steps.slice(2).some((count) => count > 0) },
+  h: { minRegion: 3, spread: 1.5, minEffort: (n) => HARD_EFFORT[n], accept: () => true },
+};
 
 /**
  * Generates a puzzle with a unique solution that `solveLogic` solves without guessing: places queens, grows
  * regions around them, then hill-climbs on region shapes (moving a border cell to a neighbouring region while
- * keeping regions connected and the queens in place) until the logic solver succeeds. Puzzles solvable with
- * singles only are rejected as trivial; at most one region has a single cell.
+ * keeping regions connected and the queens in place) until the logic solver succeeds. Hard puzzles keep climbing
+ * towards a higher effort. Puzzles solvable with singles only are rejected as trivial. The variant is a size
+ * followed by a difficulty suffix (see `VARIANTS`).
  */
 export function generate(variant: string, seed: number): QueensPuzzle {
-  const n = Number(VARIANTS.some((v) => v.id === variant) ? variant : DEFAULT_VARIANT);
+  const id = VARIANTS.some((v) => v.id === variant) ? variant : DEFAULT_VARIANT;
+  const n = parseInt(id, 10);
+  const level = LEVELS[id.slice(String(n).length)];
   const rng = mulberry32(seed);
   for (;;) {
     const solution = placeQueens(rng, n);
-    const regions = growRegions(rng, n, solution);
-    if (regionSizes(n, regions).filter((size) => size === 1).length > 1) continue;
+    // Grown regions are numbered by their queen's row; shuffle the ids so colors don't always run top to bottom.
+    // This comes before any solving because the order the solver tries regions in, and so the effort, follows the ids.
+    const ids = shuffle(rng, Array.from({ length: n }, (_, i) => i));
+    const regions = growRegions(rng, n, solution, level.spread).map((g) => ids[g]);
+    const sizes = regionSizes(n, regions);
+    if (sizes.filter((size) => size === 1).length > 1) continue;
+    if (level.minRegion > 2 && sizes.some((size) => size < level.minRegion)) continue;
     let current = cost(n, regions);
     for (let step = 0; step < MUTATIONS && current > 0; step++) {
-      const i = randInt(rng, n * n);
-      const from = regions[i];
-      const targets = neighbours(n, i).filter((j) => regions[j] !== from);
-      if (solution[Math.floor(i / n)] === i % n || !targets.length) continue;
-      const sizes = regionSizes(n, regions);
-      if (sizes[from] === 2 || !connectedWithout(n, regions, from, i)) continue;
-      regions[i] = regions[pick(rng, targets)];
+      const undo = mutate(rng, n, regions, solution, level.minRegion);
+      if (!undo) continue;
       const next = cost(n, regions);
       if (next <= current) current = next;
-      else regions[i] = from;
+      else regions[undo[0]] = undo[1];
     }
     if (current > 0) continue;
-    const puzzle: QueensPuzzle = { size: n, regions, solution, variant: String(n), seed };
-    const { solved, queens, level } = solveLogic(puzzle);
-    if (!solved || level === SINGLES || queens.some((c, r) => c !== solution[r])) continue;
-    // Region ids follow the queens' rows so far; shuffle them so colors don't always run top to bottom.
-    const ids = shuffle(rng, Array.from({ length: n }, (_, i) => i));
-    puzzle.regions = regions.map((g) => ids[g]);
+    // Harden: keep reshaping while logic still solves it, never letting the effort drop.
+    const target = level.minEffort(n);
+    let reached = effortOf(n, regions);
+    for (let step = 0; step < HARDEN_MUTATIONS && reached < target; step++) {
+      const undo = mutate(rng, n, regions, solution, level.minRegion);
+      if (!undo) continue;
+      const next = effortOf(n, regions);
+      if (next >= reached) reached = next;
+      else regions[undo[0]] = undo[1];
+    }
+    if (reached < target) continue;
+    const puzzle: QueensPuzzle = { size: n, regions, solution, variant: id, seed };
+    const { solved, queens, level: hardest, steps } = solveLogic(puzzle);
+    if (!solved || hardest === SINGLES || !level.accept(steps) || queens.some((c, r) => c !== solution[r])) continue;
     return puzzle;
   }
 }
