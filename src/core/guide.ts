@@ -28,23 +28,31 @@ function list(items: string[]): HTMLElement {
 }
 
 let shownGame: string | null = null;
+/** Whether the game's rules were reached from the list, so that there is a list to go back to. */
+let cameFromList = false;
+
+function gameIcon(svg: string): HTMLElement {
+  const icon = el('span', 'guide-icon');
+  icon.innerHTML = svg;
+  icon.setAttribute('aria-hidden', 'true');
+  return icon;
+}
 
 function render() {
+  const head = el('header', 'sheet-head');
   const body = el('div', 'sheet-body guide');
   const game = GAMES.find((g) => g.id === shownGame);
   const guide = game ? guideFor(game.id, lang()) : null;
 
   if (game && guide) {
-    const back = el('button', 'guide-back', `‹ ${t('All rules')}`);
-    back.type = 'button';
-    back.addEventListener('click', () => open(null));
-    const title = el('h2', '', t(game.title));
-    const icon = el('span', 'guide-icon');
-    icon.innerHTML = game.icon;
-    icon.setAttribute('aria-hidden', 'true');
-    const head = el('div', 'guide-head');
-    head.append(icon, title);
-    body.append(back, head);
+    if (cameFromList) {
+      const back = el('button', 'sheet-nav', '‹');
+      back.type = 'button';
+      back.setAttribute('aria-label', t('All rules'));
+      back.addEventListener('click', () => open(null));
+      head.append(back);
+    }
+    head.append(gameIcon(game.icon), el('h2', '', t(game.title)));
     body.append(section(t('Goal'), el('p', '', guide.goal)));
     body.append(section(t('Rules of the game'), list(guide.rules)));
     const examples = el('div');
@@ -52,35 +60,39 @@ function render() {
     body.append(section(t(guide.examples.length > 1 ? 'Examples' : 'Example'), examples));
     body.append(section(t('Controls'), list(guide.controls)));
     body.append(section(t('Tips'), list(guide.tips)));
+    if (!cameFromList) {
+      const all = el('button', 'wide', t('All rules'));
+      all.type = 'button';
+      all.addEventListener('click', () => open(null));
+      body.append(all);
+    }
   } else {
-    body.append(el('h2', '', t('Rules & how to play')));
+    head.append(el('h2', '', t('Rules & how to play')));
     body.append(el('p', 'guide-intro', t('Choose a game to learn how to play it.')));
     const cards = el('div', 'guide-list');
     for (const g of GAMES) {
       const btn = el('button', 'guide-item');
       btn.type = 'button';
-      const icon = el('span', 'guide-icon');
-      icon.innerHTML = g.icon;
-      icon.setAttribute('aria-hidden', 'true');
       const text = el('span', 'guide-item-text');
       text.append(el('strong', '', t(g.title)), el('small', '', t(g.blurb)));
-      btn.append(icon, text, el('span', 'chev', '›'));
-      btn.addEventListener('click', () => open(g.id));
+      btn.append(gameIcon(g.icon), text, el('span', 'chev', '›'));
+      btn.addEventListener('click', () => open(g.id, true));
       cards.append(btn);
     }
     body.append(cards);
   }
 
-  const close = el('button', 'wide', t('Close'));
+  const close = el('button', 'sheet-nav sheet-close', '✕');
   close.type = 'button';
+  close.setAttribute('aria-label', t('Close'));
   close.addEventListener('click', () => dialog().close());
-  body.append(close);
-  dialog().replaceChildren(body);
-  body.scrollTop = 0;
+  head.append(close);
+  dialog().replaceChildren(head, body);
 }
 
-function open(id: string | null) {
+function open(id: string | null, fromList = false) {
   shownGame = id;
+  cameFromList = fromList;
   render();
   if (!dialog().open) dialog().showModal();
 }
