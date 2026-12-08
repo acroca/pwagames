@@ -128,6 +128,9 @@ export function findPair(cells: Sheet): [number, number] | null {
   return null;
 }
 
+/** Whether numbers are left but none can be paired: the only time more numbers may be added. */
+export const isStuck = (cells: Sheet): boolean => remaining(cells) > 0 && !findPair(cells);
+
 /** Plays `moves` from a fresh sheet; returns the final sheet, or null if a move was illegal. */
 export function replay(start: Sheet, moves: [number, number][]): Sheet | null {
   let cells = start.slice();
