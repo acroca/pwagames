@@ -31,6 +31,8 @@ It then runs full-screen and works offline.
 
 ## Games
 
+Every game comes in Easy, Medium and Hard at each of its sizes.
+
 ### Nonogram
 
 Paint the hidden picture. The numbers beside each row and column give the lengths of its runs of filled cells, in order, with at least one empty cell between runs.
@@ -51,7 +53,7 @@ Fill the grid with 0s and 1s. Every row and column holds as many 0s as 1s, never
 
 Place one queen in every row, every column and every colored region. No two queens may touch, not even diagonally.
 
-**Sizes:** 7×7 – 10×10, each in Easy, Medium and Hard
+**Sizes:** 7×7 – 10×10
 
 <img src="docs/queens.png" width="240" alt="Queens (Star Battle)" />
 
@@ -59,7 +61,7 @@ Place one queen in every row, every column and every colored region. No two quee
 
 The classic: every row, column and box holds each digit exactly once.
 
-**Sizes:** 4×4, 6×6, 9×9 (easy, medium, hard)
+**Sizes:** 4×4, 6×6, 9×9
 
 <img src="docs/sudoku.png" width="240" alt="Sudoku" />
 
@@ -75,7 +77,7 @@ Sudoku with irregular, jigsaw-shaped regions instead of boxes: every row, column
 
 Sudoku with cages instead of clues: the digits in each dashed cage add up to its sum, and no digit repeats inside a cage.
 
-**Sizes:** Easy, medium, hard
+**Sizes:** 9×9
 
 <img src="docs/killer.png" width="240" alt="Killer Sudoku" />
 
@@ -273,14 +275,14 @@ Every game has the same app bar and behaviour:
   solution. (Minesweeper has neither: opening a mine ends the game, with an option to retry
   the same board.)
 - A **timer** runs while the game is on screen and stops when it's solved; best times are kept
-  per game and size.
+  per game, size and difficulty.
 - Progress is **saved automatically** (per game), so you can switch games and come back.
 - **English and Spanish**: the language follows the phone's language by default; switch it with
   the EN / ES selector on the menu. A link ending in `?lang=es` (or `?lang=en`) opens the app
   in that language. Translations live in `src/core/es.ts` and `src/core/guides.ts`.
 - **Rules**: the menu's Rules button (and *How to play* in each game's sheet) explains every game
   with examples.
-- **New** opens a sheet to pick a size or difficulty, start a new puzzle, restart the current
+- **New** opens a sheet to pick a size and a difficulty, start a new puzzle, restart the current
   one, change game settings, and read the rules.
 
 ## Puzzle generation
@@ -295,95 +297,183 @@ A puzzle is only accepted if the logic solver solves it completely, which proves
 is unique and reachable without guessing. Tests check every generated puzzle with the counting
 solver and an independent rule checker.
 
-- **Nonogram**: random pictures are kept only if a line solver fully solves them.
+- **Nonogram**: random pictures are kept only if a line solver fully solves them. The difficulty
+  follows how that solve goes when every line is worked in rounds: Easy pictures are fuller and
+  their clues alone settle at least half the grid, with at most four rounds in all; Medium takes
+  any picture the solver finishes; Hard pictures are sparser, give away a fifth of the grid at
+  most on the first round and need twelve rounds or more of playing rows off against columns.
 - **Binairo**: givens are removed from a random valid grid while a line solver (no triples,
-  balance, unique lines) can still solve it, down to about 30% of the cells.
+  balance, unique lines) can still solve it, down to about 30% of the cells. The difficulty sets
+  which rules the removal may rely on and how far it goes: Easy stops at 40% and never needs
+  more than "no triples" and balance; Medium is the above; Hard goes down to about 24% and is
+  re-rolled until the two simple rules run dry many times, so that lines have to be completed by
+  elimination or by the unique-lines rule.
 - **Queens**: regions are grown around a random queen placement, then reshaped by hill-climbing
   until a solver using singles, region/line confinement and one-step lookahead solves it;
   puzzles that need only singles are rejected as too easy. The difficulty follows what the
   solver needed: Easy stops at regions that fit a single line, Medium needs more, and Hard has
   no regions under three cells and is reshaped further until the solver gets stuck many times.
-- **Sudoku**: clues are removed from a random grid while the solution stays unique and a human-
-  style solver still finishes it at the chosen level: singles (easy); locked candidates and
-  pairs (medium, singles alone must fail); triples, X-Wing, Swordfish and XY-Wing (hard,
-  medium techniques must fail).
+- **Sudoku**: clues are removed from a random grid while the solution stays unique and a
+  human-style solver still finishes it at the chosen level. On 9×9 that is singles (Easy);
+  locked candidates and pairs (Medium, singles alone must fail); triples, X-Wing, Swordfish and
+  XY-Wing (Hard, Medium techniques must fail). Smaller grids leave little room for technique, so
+  there the levels mostly differ in how many clues are left: 8–10, about 6 or the minimum of 4
+  on 4×4, all solvable by singles; 16–18 or 12–14 on 6×6, both by singles, while a 6×6 Hard
+  keeps 9–12 and needs a locked candidate or a pair.
 - **Killer Sudoku**: cages are grown over a random grid, then split (or, on easy, given a
   digit) wherever the solver gets stuck. Levels add cage combinations, the rule of 45 over
   houses and groups of houses, and innie/outie differences; medium and hard have no givens.
 - **KenKen**: random cages over a random Latin square, with operations re-picked (then cages
-  redrawn) until a solver using cage enumeration, cage-confined digits and naked/hidden
-  subsets solves it; puzzles that fall to cage arithmetic plus singles are rejected.
-- **Futoshiki**: signs and a few givens are drawn from a random Latin square and thinned while
-  a solver using inequality chains, singles and subsets still solves it.
+  redrawn) until a solver using cage enumeration, hidden singles, cage-confined digits and naked
+  subsets solves it. The difficulty follows what the solver needed, trying each technique only
+  when the simpler ones are stuck: Easy has smaller cages and a few given digits and falls to
+  cage arithmetic and naked singles; Medium must need more than that; Hard has larger cages and
+  no given digits, and needs a cage-confined digit or a naked pair or triple at least once,
+  twice or three times (4×4, 5×5, 6×6), within a bounded number of tries.
+- **Futoshiki**: signs and a few givens are drawn from a random Latin square and thinned while a
+  solver using inequality chains, singles and subsets still solves it. Easy is thinned using
+  only bounds passed along the signs and singles, then gets clues back (14 signs and 4 givens on
+  5×5, 20 and 6 on 6×6); Medium is the above; Hard starts from all the signs instead of half, so
+  it ends up with hardly any givens and no clue to spare, and is re-rolled until those simple
+  techniques run dry at least twice (three times on 6×6), within a bounded number of tries.
 - **Kakuro**: a symmetric layout of runs is filled with random digits; runs the solver can't
-  crack are refilled with low/high digits (fewer combinations) until per-run combination
-  logic solves the whole grid.
+  crack are refilled with low/high digits (fewer combinations) until per-run combination logic
+  solves the whole grid. Easy must fall to what each sum allows given the digits already placed
+  in its run (on 8×8 with runs of at most five cells); Medium is the above; Hard then has runs
+  refilled for as long as the solve doesn't get shorter, until the solver has had to weigh the
+  candidates of a run against each other at least 10 times (6×6) or 22 times (8×8), about twice
+  a typical Medium.
 - **Hitori**: a random connected, non-touching shading is laid over a random Latin square and
   each shaded cell copies a number from its row or column; layouts are re-rolled until a solver
   using sandwich/pair patterns, shade/unshade propagation and connectivity (cut cells) solves it.
+  Easy keeps re-rolling until the patterns and propagation solve it alone, with no connectivity.
+  Medium takes the first layout that works. Hard re-rolls until connectivity is needed at least
+  three separate times, with at least a fifth of the grid still undecided when the simple rules
+  first run dry.
 - **Nurikabe**: islands are grown on an all-sea grid (no 2×2 pools, connected sea), then a
   local search flips cells or moves numbers near whatever the solver can't decide, until a solver
   using reachability, sea/island bottlenecks, pool rules and per-island completions solves it.
+  Easy runs the whole search with the basic techniques only (touching and complete islands,
+  pools, forced exits, reachability), so nothing else is ever needed. Hard takes a finished
+  layout and keeps flipping cells and moving numbers, while it stays solvable, until those basic
+  techniques get stuck at least size − 2 times and bottlenecks or island completions have to step
+  in; a layout that won't get there is swapped for another.
 - **Slitherlink**: the loop is the outline of a random hole-free region; clues are removed in
   random order while a solver using cell counts, dot degrees, no premature loops, inside/outside
-  colouring and 2×2 block enumeration still solves it.
+  colouring and 2×2 block enumeration still solves it. Easy removes clues only while plain
+  counting (cell counts, dot degrees, no early loop) still solves it, and keeps about 15% more
+  of them than Medium. Hard removes every clue the solver can spare, 0s first and 3s last, and
+  redraws the loop until counting stalls often (at least 7, 10 or 13 times on 5×5, 6×6, 7×7).
 - **Minesweeper**: mines are placed after your first tap, outside its 3×3 area; while a
   simulated player using single/pair rules, frontier enumeration and the mine count gets stuck,
-  a mine is moved off the stuck frontier (or the layout is redrawn).
+  a mine is moved off the stuck frontier (or the layout is redrawn). Easy has fewer mines (8 on
+  9×9, 18 on 9×16) and its simulated player knows only the single-number rules. Medium has 10
+  and 25 with the full player. Hard has 14 and 32, and a board is redrawn until it needs a whole
+  frontier or the mine count worked out at least once, with enough stuck moments besides.
 - **Tents**: non-touching tents are placed first, each with a tree beside it, and the row/column
   counts are read off; layouts are re-rolled until a solver using counts, tree adjacency, tent
-  exclusion and "common neighbour of a tree's candidates" reasoning solves them.
+  exclusion and "common neighbour of a tree's candidates" reasoning solves them. The difficulty
+  decides which layouts are kept: Easy ones never need the common-neighbour reasoning, settle at
+  least half of the squares beside a tree straight away and finish in a few rounds; Medium takes
+  the first layout the solver solves; Hard ones leave the solver stuck at least twice with only
+  the common-neighbour reasoning to go on.
 - **Light Up**: random walls, then bulbs are dropped on any cell nothing lights yet (so none sees
   another) and every wall is numbered; numbers are thinned in random order while a solver using
-  wall counts, "someone must light every cell" and one-bulb-per-run still solves the puzzle.
+  wall counts, "someone must light every cell" and one-bulb-per-run still solves the puzzle. The
+  difficulty follows how much the wall numbers do on their own: Easy keeps about 70% of them and
+  at most one bulb has to be found by "only one place can light this cell"; Medium thins them as
+  far as they go; Hard does too and is re-rolled until the numbers run dry many times, so that
+  more than half the bulbs come from that reasoning.
 - **Bridges**: islands are grown by shooting a straight bridge from a random island to a new one
   (never crossing, never touching another island), then extra bridges are added between facing
   islands; numbers are the resulting bridge counts. Puzzles are kept when a solver using island
   counts, crossing exclusion and "no closed group / only one way out" connectivity solves them.
+  Easy has fewer islands and always one whose number settles all its bridges at once. Medium may
+  also need "at least one bridge this way". Hard has more islands and is redrawn until it needs
+  the rule that a bridge may not complete a group and cut it off from the rest at least twice,
+  with many "at least one" steps in between.
 - **Skyscrapers**: all edge clues are read off a random Latin square, then dropped in random order
   while a solver (all-different with hidden singles, plus every row/column arrangement consistent
-  with a clue and the remaining candidates) still solves it; a third of the dropped clues are handed
-  back so the puzzle isn't a bare minimum.
+  with a clue and the remaining candidates) still solves it. The difficulty sets how many of the
+  dropped clues are handed back and how often the solver has to go round the clues again after
+  reading each one on its own: Easy hands back 70% and needs no further round (one on 6×6); Medium
+  hands back 30%; Hard hands back none and needs at least 2, 3 or 4 rounds (4×4, 5×5, 6×6), each
+  building on what the last one found.
 - **Battleships**: the fleet (on 10×10: four ships of length 1, three of 2, two of 3 and one of 4) is
   placed at random without touching; revealed cells (water, single, round ends, middles) are added at
   random until a solver using row/column counts, diagonal exclusion, straightness and "which fleet
   ship can this run still be" reasoning finishes the grid, then thinned again while it still does.
+  Easy reveals only ship parts, keeps every one and never needs the fleet reasoning. Medium reveals
+  any cell and thins. Hard reveals only water, thins, and is redrawn until the fleet reasoning is
+  needed at least three times (twice on 6×6).
 - **Masyu**: the loop is the outline of a random region; the region is hill-climbed (one cell flipped
   at a time) until the puzzle with a pearl on every legal site has a single solution that the solver
   finds, then pearls are thinned in random order while it still does. The solver uses degree-0-or-2,
-  black/white pearl rules, no premature loops, and one-step lookahead.
+  black/white pearl rules, no premature loops, and one-step lookahead. Easy never uses lookahead,
+  neither when shaping the loop nor when thinning, which leaves a few more pearls. Hard makes puzzles
+  the Medium way until one needs lookahead often (at least 3, 5 or 7 times on 6×6, 7×7, 8×8), keeping
+  the most demanding one if none gets there.
 - **Norinori**: non-touching dominoes are planted and regions are grown around them, then region borders
   are nudged (never breaking the planted answer) to minimise what the solver can't decide; kept once a solver
   using region counts, the domino rule and one-step lookahead finishes the grid. Only small sizes: larger
-  grids are too slow to find.
+  grids are too slow to find. Easy and Hard nudge the borders of a solved layout further: Easy while the
+  plain deductions alone still solve it, collecting two-cell regions (dominoes given away); Hard while the
+  solver still finishes, towards needing lookahead as often as possible and having few two-cell regions.
 - **Fillomino**: the grid is cut into random polyominoes (equal-sized neighbours are rejected) and each
   cell holds its piece's size; numbers are then removed in random order, first while plain deductions
   (group capacity, closed groups, forced growth) still solve it, then again allowing one-step lookahead.
+  Easy stops after the first pass, so group capacity, closed groups and forced growth are enough; Medium
+  is both passes; Hard allows lookahead from the first removal and thins the same grid several times,
+  keeping the result on which the plain deductions get stuck most often.
 - **Kuromasu**: a random non-touching, connectivity-preserving shading is numbered everywhere, then numbers
   are dropped in random order while a solver using visibility bounds (per-direction minimum/maximum runs),
   shaded-neighbour exclusion, white connectivity (cut cells) and one-step lookahead still solves the grid.
+  Easy drops numbers only while the plain deductions (no lookahead) still solve the grid, then puts back
+  one number for every two it kept; Medium is as described; Hard generates up to 16, 8 or 4 grids (5×5,
+  7×7, 9×9) and keeps the first on which the plain deductions get stuck at least 5, 15 or 24 times, or the
+  one where they get stuck most.
 - **Dominosa**: a random domino tiling is dealt a shuffled, randomly flipped copy of the full set; the
   numbers are kept when a solver using one-domino-per-cell, one-domino-per-pair and one-step lookahead
-  solves the board (otherwise two dominoes' numbers are swapped and it is tried again).
+  solves the board (otherwise two dominoes' numbers are swapped and it is tried again). Easy and
+  Medium are solved by those two rules alone; Easy is re-dealt further until about four dominoes in
+  ten touch in only one place, so there are many places to start. Hard is a deal with almost no such
+  openings that needs lookahead several times (2 to 4, by size).
 - **Numberlink**: a random Hamiltonian path of the grid (a snake shuffled by random "backbite" moves) is cut
   into pieces, whose ends become the pairs. A layout is kept when a solver using cell degrees (1 at a number,
   2 elsewhere), no closed loops, no joining different pairs and one-step lookahead solves it and the counting
-  solver agrees it is unique. 8×8 and larger were too slow to find, so they are not offered.
+  solver agrees it is unique. 8×8 and larger were too slow to find, so they are not offered. Easy cuts the
+  path into more pieces (about half as many again) and keeps layouts that need no lookahead. Hard takes a
+  Medium layout and joins neighbouring pieces or shifts their ends while the solver still finishes, until
+  fewer, longer paths are left and lookahead is needed again and again.
 - **Thermometers**: the grid is covered by random snaking thermometers, each filled to a random level, and the
   row/column counts are read off; layouts are kept when plain deductions are enough to make real progress and
   a solver using counts, the mercury rule and one-step lookahead solves them. 10×10 was too slow to find, so it
-  is not offered.
+  is not offered. The difficulty follows how far the plain deductions get: Easy has longer thermometers and
+  never needs lookahead, Medium keeps layouts where the plain deductions settle at least half the grid, and
+  Hard needs lookahead at least once per row, with the plain deductions settling next to nothing.
 - **Mosaic**: a blobby random picture (noise smoothed by majority votes) is numbered everywhere, then numbers
   are dropped in random order, first while plain block-count deductions still solve it and then while one-step
-  lookahead does.
+  lookahead does. Easy stops at the plain block-count pass and then puts back one number for every two it
+  kept; Medium is the two passes above; Hard drops numbers with lookahead allowed from the start and tries
+  pictures until the block counts get stuck at least 5, 8 or 12 times (6×6, 8×8, 10×10), keeping the best of a
+  bounded number of tries otherwise.
 - **Jigsaw Sudoku**: N connected regions of N cells are carved out one at a time (rejecting carves that would
   strand an odd-sized pocket), a random full grid is found by backtracking, and digits are removed in random order
   while a solver using naked/hidden singles and locked candidates between lines and regions still solves it, then
-  again allowing one-step lookahead.
+  again allowing one-step lookahead. The difficulty follows the solver: Easy removes digits only while naked and
+  hidden singles alone still solve the grid, then puts back one digit for every two it kept; Medium is the two
+  passes above; Hard allows lookahead from the first removal and keeps the thinning on which singles and locked
+  candidates get stuck most often (at least 2, 3, 6 or 20 times on 5×5, 6×6, 7×7 and 9×9, within a bounded number
+  of tries).
 - **Take Ten**: not a one-solution puzzle. A whole game is played on a sheet of blanks, picking a random pair of
   squares with a clear line between them at each step (preferring pairs that only open up once others are gone) and
   only then deciding their two digits, favouring digits that add few ready-made pairs to the starting sheet. The
-  moves are stored with the puzzle, and tests replay them against the rules to confirm the sheet empties.
+  moves are stored with the puzzle, and tests replay them against the rules to confirm the sheet empties. The
+  difficulty is how forgiving the sheet is. Easy takes neighbouring pairs wherever there is one and favours digits
+  that add ready-made pairs; Hard takes a pair that only opens up later whenever there is one and tries harder to
+  avoid ready-made pairs. For those two, six sheets are built and a few careless games (any open pair, at random)
+  are played on each: Easy keeps the sheet where they strand the fewest numbers, Hard the one where they strand the
+  most.
 - **Alibi**: the house is cut into rectangular rooms, which are named so that the roomier kinds (a lounge, a
   garage) get the bigger ones, and objects are scattered over it: a few kinds that repeat plus one or two single
   pieces, each in a room it suits (a bathtub only in the bathroom, a car only in the garage). People are
@@ -392,13 +482,23 @@ solver and an independent rule checker.
   are favoured); statements of whoever the solver can't place are then swapped or given a second one, keeping a
   change only if it leaves fewer candidate squares. The solver uses "this square leaves someone else nowhere to
   stand", rows and columns only one person can reach and the one-suspect-in-the-victim's-room rule. One-step
-  lookahead is deliberately left out, so no case needs trying squares out.
+  lookahead is deliberately left out, so no case needs trying squares out. The difficulty follows what the
+  solver needs beyond reading the statements one at a time and keeping out of the row and column of people
+  already placed. Easy cases need nothing else, and more of their statements name a room or a neighbouring
+  object. Hard cases name at most two rooms and hand out at most half as many second statements; their
+  statements are then swapped or dropped until reading alone gets stuck about twice as often as in a typical
+  Medium case.
 - **Logic Grid**: items are dealt to the people at random and every true clue is listed: who has (or doesn't
   have) what, which items of two groups go together (or don't), a choice of two items, and age comparisons. Clues
   are taken in a weighted random order, keeping each one that settles more squares, until the solver finishes;
   then every clue the solver can do without is dropped, plain "Ana has a dog" clues first. The solver works on
   the grid the player sees and reads one clue at a time, plus "one item left for this person" and "one person
   left for this item", so nothing needs trying out. The counting solver tries every way to hand out the items.
+  The difficulty follows the clue mix and how many rounds of going back over the clues the solver needs. Easy
+  picks plain "Ana has a dog" clues more readily and only drops a clue while the puzzle is still solved in two to
+  four rounds, so two or three plain clues stay. Hard never uses plain clues, uses fewer "whoever has a dog plays
+  tennis" links in favour of negatives, choices of two and ages, and must take clearly more rounds than a typical
+  Medium puzzle.
 
 ## Project layout
 

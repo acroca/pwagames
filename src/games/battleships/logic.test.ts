@@ -3,9 +3,12 @@ import {
   countSolutions,
   DEFAULT_VARIANT,
   generate,
+  HARD_FLEET_STEPS,
   MIDDLE,
   RIGHT,
+  SHAPES,
   SINGLE,
+  SIZES,
   solveLogic,
   UNKNOWN,
   validate,
@@ -42,21 +45,53 @@ describe('generate', () => {
     expect(generate('nope', 1).variant).toBe(DEFAULT_VARIANT);
   });
 
+  it('offers every size at every difficulty, Medium under the bare size', () => {
+    expect(VARIANTS.map((v) => v.id)).toEqual(['6e', '6', '6h', '8e', '8', '8h', '10e', '10', '10h']);
+    expect(VARIANTS.find((v) => v.id === '10h')).toMatchObject({ label: '10×10 Hard', size: 10, fleet: [4, 3, 2, 1] });
+    expect(SIZES.map((v) => v.id)).toContain(DEFAULT_VARIANT);
+    expect(generate('6h', 3).variant).toBe('6h');
+  });
+
+  it('lays ships both ways', () => {
+    const upright = (p: BattleshipsPuzzle) => p.solution.some((ship, i) => ship && p.solution[i + p.size]);
+    const flat = (p: BattleshipsPuzzle) => p.solution.some((ship, i) => ship && (i + 1) % p.size > 0 && p.solution[i + 1]);
+    const puzzles = [1, 2, 3, 4, 5, 6].map((seed) => generate('8', seed));
+    expect(puzzles.some(upright)).toBe(true);
+    expect(puzzles.some(flat)).toBe(true);
+  });
+
   for (const { id, size, fleet } of VARIANTS) {
-    it(`variant ${id}: unique, logically solvable and consistent`, () => {
-      for (let seed = 1; seed <= 15; seed++) {
+    it(`variant ${id}: unique, logically solvable, consistent and of the right difficulty`, () => {
+      for (let seed = 1; seed <= (id.endsWith('h') ? 5 : 15); seed++) {
         const p = generate(id, seed);
         expect(p.size).toBe(size);
+        expect(p.variant).toBe(id);
         expect(p.fleet).toEqual(fleet);
         expect(p.givens).toHaveLength(size * size);
         expect(p.solution.filter(Boolean)).toHaveLength(fleet.reduce((sum, count, k) => sum + count * (k + 1), 0));
         expect(p.givens.some(Boolean)).toBe(true);
         expect(countSolutions(p)).toBe(1);
         expect(validate(p, p.solution)).toBe(true);
-        expect(solveLogic(p)).toEqual({ solved: true, ships: p.solution });
+        const res = solveLogic(p);
+        expect(res).toMatchObject({ solved: true, ships: p.solution });
+        // Easy shows ship parts and never needs the fleet; Hard shows water only and needs the fleet repeatedly.
+        if (id.endsWith('e')) {
+          expect(p.givens.includes(WATER)).toBe(false);
+          expect(solveLogic(p, SHAPES)).toMatchObject({ solved: true, fleetSteps: 0 });
+        } else if (id.endsWith('h')) {
+          expect(p.givens.every((g) => g === UNKNOWN || g === WATER)).toBe(true);
+          expect(res.fleetSteps).toBeGreaterThanOrEqual(HARD_FLEET_STEPS[size]);
+          expect(solveLogic(p, SHAPES).solved).toBe(false);
+        }
       }
     }, 60_000);
   }
+
+  it('reveals more ship parts the easier the puzzle', () => {
+    const parts = (id: string) => [1, 2, 3, 4, 5, 6, 7, 8].reduce((sum, seed) => sum + generate(id, seed).givens.filter((g) => g > WATER).length, 0);
+    expect(parts('8e')).toBeGreaterThan(parts('8'));
+    expect(parts('8')).toBeGreaterThan(0);
+  });
 });
 
 describe('validate', () => {
@@ -87,9 +122,24 @@ describe('validate', () => {
 });
 
 describe('solveLogic and countSolutions', () => {
-  it('solves a puzzle from counts, revealed pieces and the fleet', () => {
+  it('solves a puzzle from counts and revealed pieces', () => {
     expect(countSolutions(FIXTURE)).toBe(1);
-    expect(solveLogic(FIXTURE)).toEqual({ solved: true, ships: FIXTURE.solution });
+    expect(solveLogic(FIXTURE)).toEqual({ solved: true, ships: FIXTURE.solution, fleetSteps: 0 });
+    expect(solveLogic(FIXTURE, SHAPES).solved).toBe(true);
+  });
+
+  it('needs the fleet when counts and shapes get stuck, whichever way the ships lie', () => {
+    const rows = ['#...#.', '......', '......', '.###.#', '......', '.##.##'];
+    const turned = rows.map((_, c) => rows.map((row) => row[c]).join(''));
+    const flat = make(rows, [3, 2, 1, 0], { 2: WATER, 5: WATER, 30: WATER, 33: WATER });
+    const upright = make(turned, [3, 2, 1, 0], { 12: WATER, 30: WATER, 5: WATER, 23: WATER });
+    for (const p of [flat, upright]) {
+      const weaker = solveLogic(p, SHAPES);
+      expect(weaker.solved).toBe(false);
+      weaker.ships.forEach((ship, i) => ship && expect(p.solution[i]).toBe(true));
+      expect(solveLogic(p)).toEqual({ solved: true, ships: p.solution, fleetSteps: 3 });
+      expect(countSolutions(p)).toBe(1);
+    }
   });
 
   it('counts 2 for an ambiguous puzzle and does not guess it', () => {

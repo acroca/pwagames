@@ -1,7 +1,8 @@
+import { sizeAxes } from '../../core/difficulty';
 import { mountPad, newPadState, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, VARIANTS, combinations, runs, type KakuroPuzzle, type Run } from './logic';
+import { DEFAULT_VARIANT, SIZES, VARIANTS, combinations, runs, type KakuroPuzzle, type Run } from './logic';
 import { t } from '../../core/i18n';
 
 export const kakuro: GameModule<KakuroPuzzle, PadState> = {
@@ -11,6 +12,7 @@ export const kakuro: GameModule<KakuroPuzzle, PadState> = {
   icon: `<svg viewBox="0 0 30 30"><rect x="2" y="2" width="26" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 2h13v13H2z" fill="currentColor"/><path d="M3 3l11 11" stroke="#fff" stroke-width="1"/><path d="M15 2v26M2 15h26" stroke="currentColor" stroke-width="1.2"/><g font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle"><text x="11" y="7.8" font-size="5" fill="#fff">9</text><text x="6" y="13" font-size="5" fill="#fff">4</text><text x="21.5" y="11.5" font-size="8" fill="currentColor">8</text><text x="8.5" y="24.5" font-size="8" fill="currentColor">3</text></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   settings: [{ id: 'combos', label: 'Show combinations for the selected runs', default: true }],
   newState: (p) => newPadState(new Array(p.size * p.size).fill(0)),
   isSolved: (p, s) => padSolved(p.solution, s),

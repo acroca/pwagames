@@ -2,15 +2,21 @@ import { describe, expect, it } from 'vitest';
 import {
   cageOf,
   cagePass,
+  CAGES,
+  CONFINED,
   countSolutions,
   createContext,
   DEFAULT_VARIANT,
   generate,
+  HARD_STEPS,
+  HIDDEN,
   hiddenSingles,
   nakedSingles,
   nakedSubsets,
   opSymbol,
+  SIZES,
   solveLogic,
+  SUBSETS,
   validate,
   VARIANTS,
   type Cage,
@@ -61,10 +67,24 @@ const PUZZLE_4 = puzzleOf(
   SOLUTION_4,
 );
 
+// A 4×4 with large cages and no givens: it needs a digit confined to a cage's row (the 1 of the "1−" cage).
+const HARD_4 = puzzleOf(
+  4,
+  [
+    { cells: [0, 1, 4], op: '+', target: 6 },
+    { cells: [6, 7, 11, 15], op: '+', target: 12 },
+    { cells: [5, 8, 9, 12], op: '*', target: 36 },
+    { cells: [10, 13, 14], op: '*', target: 8 },
+    { cells: [2, 3], op: '-', target: 1 },
+  ],
+  [4, 1, 3, 2, 1, 2, 4, 3, 2, 3, 1, 4, 3, 4, 2, 1],
+);
+
 describe('kenken helpers', () => {
-  it('has variants and a default', () => {
-    expect(VARIANTS.map((v) => v.id)).toEqual(['4', '5', '6']);
-    expect(VARIANTS.some((v) => v.id === DEFAULT_VARIANT)).toBe(true);
+  it('offers every size at every difficulty, Medium under the bare size', () => {
+    expect(VARIANTS.map((v) => v.id)).toEqual(['4e', '4', '4h', '5e', '5', '5h', '6e', '6', '6h']);
+    expect(VARIANTS.find((v) => v.id === '6h')?.label).toBe('6×6 Hard');
+    expect(SIZES.some((v) => v.id === DEFAULT_VARIANT)).toBe(true);
   });
 
   it('maps cells to cages and ops to symbols', () => {
@@ -218,7 +238,19 @@ describe('kenken logic techniques', () => {
   });
 
   it('solves a hand-made puzzle by logic', () => {
-    expect(solveLogic(PUZZLE_4)).toEqual({ solved: true, grid: SOLUTION_4 });
+    expect(solveLogic(PUZZLE_4)).toMatchObject({ solved: true, grid: SOLUTION_4 });
+  });
+
+  it('respects the technique tier and counts what each tier was needed for', () => {
+    expect(solveLogic(PUZZLE_4, CAGES).solved).toBe(false);
+    const hidden = solveLogic(PUZZLE_4, HIDDEN);
+    expect(hidden.solved).toBe(true);
+    expect(hidden.steps.slice(HIDDEN)).toEqual([1, 0, 0]);
+    expect(solveLogic(HARD_4, HIDDEN).solved).toBe(false);
+    const confined = solveLogic(HARD_4, CONFINED);
+    expect(confined).toMatchObject({ solved: true, grid: HARD_4.solution });
+    expect(confined.steps.slice(HIDDEN)).toEqual([0, 1, 0]);
+    expect(solveLogic(HARD_4)).toEqual(confined);
   });
 });
 
@@ -228,25 +260,36 @@ describe('kenken generate', () => {
     expect(generate('5', 42)).not.toEqual(generate('5', 43));
   });
 
-  it('rejects unknown variants', () => {
-    expect(() => generate('9', 1)).toThrow();
+  it('falls back to the default variant', () => {
+    expect(generate('9', 1)).toEqual(generate(DEFAULT_VARIANT, 1));
   });
 
+  /** Cages per puzzle over the seeds of each variant, collected by the tests below. */
+  const meanCages: Record<string, number> = {};
   for (const { id } of VARIANTS) {
     it(
-      `produces unique, logic-solvable, well-formed ${id}×${id} puzzles`,
+      `produces unique, logic-solvable, well-formed ${id} puzzles of the right difficulty`,
       () => {
-        for (let seed = 1; seed <= 12; seed++) {
+        const n = parseInt(id, 10);
+        const [easy, hard] = [id.endsWith('e'), id.endsWith('h')];
+        // Hard puzzles take longer to make.
+        const seeds = hard ? 2 : 5;
+        meanCages[id] = 0;
+        for (let seed = 1; seed <= seeds; seed++) {
           const p = generate(id, seed * 104729);
-          const n = Number(id);
           expect(p.size).toBe(n);
           expect(p.variant).toBe(id);
           expect(p.solution).toHaveLength(n * n);
           expect(validate(p, p.solution)).toBe(true);
           expect(countSolutions(p)).toBe(1);
-          expect(solveLogic(p)).toEqual({ solved: true, grid: p.solution });
-          expect(p.cages.filter((c) => c.op === '=').length).toBeLessThanOrEqual(2);
+          const { steps, ...solved } = solveLogic(p);
+          expect(solved).toEqual({ solved: true, grid: p.solution });
+          // Easy falls to cage arithmetic and naked singles, Medium doesn't, and Hard needs the top tiers repeatedly.
+          expect(solveLogic(p, CAGES).solved).toBe(easy);
+          if (hard) expect(steps[CONFINED] + steps[SUBSETS]).toBeGreaterThanOrEqual(HARD_STEPS[n]);
+          expect(p.cages.filter((c) => c.op === '=').length).toBeLessThanOrEqual(hard ? 0 : easy ? 4 : 2);
           expect(cageOf(p).every((c) => c >= 0)).toBe(true);
+          meanCages[id] += p.cages.length / seeds;
           for (const { cells, op, target } of p.cages) {
             expect(cells).toEqual([...cells].sort((a, b) => a - b));
             expect(connected(cells, n)).toBe(true);
@@ -260,4 +303,11 @@ describe('kenken generate', () => {
       30_000,
     );
   }
+
+  it('makes the cages larger the harder the level', () => {
+    for (const { id } of SIZES) {
+      expect(meanCages[`${id}e`]).toBeGreaterThan(meanCages[id]);
+      expect(meanCages[id]).toBeGreaterThan(meanCages[`${id}h`]);
+    }
+  });
 });

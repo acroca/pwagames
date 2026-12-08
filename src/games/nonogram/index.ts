@@ -1,7 +1,8 @@
+import { sizeAxes } from '../../core/difficulty';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { BLANK, CROSS, FILL, Stroke, isSolved, lineSatisfied, mistakes, type Mark, type Tool } from './game';
-import { col, row, type Puzzle } from './logic';
+import { DEFAULT_VARIANT, SIZES, VARIANTS, col, row, type Puzzle } from './logic';
 import { t as tr } from '../../core/i18n';
 
 export interface NonogramState {
@@ -16,8 +17,9 @@ export const nonogram: GameModule<Puzzle, NonogramState> = {
   title: 'Nonogram',
   blurb: 'Paint the hidden picture from the row and column clues.',
   icon: `<svg viewBox="0 0 5 5"><path d="M0 1h1v1H0zM1 0h1v3H1zM3 0h1v3H3zM4 1h1v1H4zM2 2h1v3H2zM0 3h1v1H0zM4 3h1v1H4z" fill="currentColor"/></svg>`,
-  variants: [{ id: '10', label: '10×10' }],
-  defaultVariant: '10',
+  variants: VARIANTS,
+  defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   newState: (puzzle) => ({ cells: new Array(puzzle.size * puzzle.size).fill(BLANK) }),
   isSolved: (puzzle, state) => isSolved({ puzzle, cells: state.cells }),
   mistakes: (puzzle, state) => mistakes(puzzle, state.cells),

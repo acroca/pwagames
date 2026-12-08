@@ -1,8 +1,19 @@
+import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { trackStrokes } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { AGES, CATEGORIES, DEFAULT_VARIANT, NAMES, VARIANTS, type Clue, type Entity, type LogicGridPuzzle } from './logic';
+import {
+  AGES,
+  CATEGORIES,
+  DEFAULT_VARIANT,
+  NAMES,
+  SIZES,
+  VARIANTS,
+  type Clue,
+  type Entity,
+  type LogicGridPuzzle,
+} from './logic';
 
 const EMPTY = 0;
 const NO = 1;
@@ -70,6 +81,7 @@ export const logicgrid: GameModule<LogicGridPuzzle, LogicGridState> = {
   icon: `<svg viewBox="0 0 30 30"><rect x="2" y="2" width="26" height="26" rx="3" fill="#e0f2fe"/><path fill="#bae6fd" d="M2 5a3 3 0 0 1 3-3h23v8H2z"/><path fill="none" stroke="#1e293b" stroke-width="1.4" d="M2 10h26M2 19h26M11 2v26M20 2v26"/><path fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M13 14.5l2 2 3.2-4M4 23.5l2 2 3.2-4"/><path stroke="#dc2626" stroke-width="1.8" stroke-linecap="round" d="M4.5 12.5l4 4m0-4l-4 4M22 12.5l4 4m0-4l-4 4M13.5 21.5l4 4m0-4l-4 4"/></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   settings: [{ id: 'autoMark', label: 'Auto-✕ the rest of the row and column when you place a ✓', default: true }],
   newState: (p) => ({
     cells: new Array(p.cats.length * p.size * p.size).fill(EMPTY),

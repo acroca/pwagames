@@ -2,7 +2,8 @@
  * Fillomino: write a number in every cell so that each orthogonally connected group of equal numbers contains exactly
  * that many cells. A few numbers are given.
  */
-import { bit, fixpoint, gridNeighbours, isSingle, lowest, probe, search, type Doms, type Propagator } from '../../core/csp';
+import { bit, deduce, gridNeighbours, isSingle, lowest, search, type Doms, type Propagator } from '../../core/csp';
+import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
 
 export interface FillominoPuzzle {
@@ -17,11 +18,12 @@ export interface FillominoPuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string; size: number; max: number }[] = [
+export const SIZES: { id: string; label: string; size: number; max: number }[] = [
   { id: '5', label: '5×5', size: 5, max: 5 },
   { id: '6', label: '6×6', size: 6, max: 5 },
   { id: '8', label: '8×8', size: 8, max: 6 },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '6';
 
 type Shape = Pick<FillominoPuzzle, 'size' | 'maxValue' | 'givens'>;
@@ -143,15 +145,13 @@ export function validate(p: Shape, grid: number[]): boolean {
 /**
  * Human-style solver (no guessing): group capacity, closed groups and forced growth, plus (with `lookahead`) one-step
  * lookahead: assume a number in a cell and rule it out if that leads to a contradiction.
- * `grid` holds the decided numbers, 0 where undecided.
+ * `grid` holds the decided numbers, 0 where undecided; `lookaheads` counts the times the plain deductions got stuck.
  */
-export function solveLogic(p: Shape, lookahead = true): { solved: boolean; grid: number[] } {
+export function solveLogic(p: Shape, lookahead = true): { solved: boolean; grid: number[]; lookaheads: number } {
   const d = startDoms(p);
-  const props = propagators(p);
-  let ok = fixpoint(d, props);
-  if (ok && lookahead && d.some((m) => !isSingle(m))) ok = probe(d, props);
+  const { ok, lookaheads } = deduce(d, propagators(p), lookahead);
   const grid = Array.from(d, (m) => (isSingle(m) ? lowest(m) : 0));
-  return { solved: ok && grid.every(Boolean) && validate(p, grid), grid };
+  return { solved: ok && grid.every(Boolean) && validate(p, grid), grid, lookaheads };
 }
 
 /** Counts solutions (up to `limit`) by propagation plus backtracking. */
@@ -185,25 +185,42 @@ function partition(rng: Rng, n: number, max: number): number[] | null {
   return owner.map((g) => sizes[g]);
 }
 
-/** Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed). */
+/** Hard, by size: the lookaheads a grid must need, and how many thinnings to try before settling for the best seen. */
+const HARD: Record<string, { lookaheads: number; tries: number }> = {
+  '5': { lookaheads: 22, tries: 8 },
+  '6': { lookaheads: 38, tries: 8 },
+  '8': { lookaheads: 75, tries: 3 },
+};
+
+/**
+ * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
+ * Numbers are taken away in random order while the grid stays solvable: Easy by plain deductions only, Medium by
+ * plain deductions and then, for the numbers still there, with lookahead; Hard with lookahead from the start, which
+ * leans on it more, and it keeps the thinning that needs it most. There is no search for a second solution at the
+ * end: a grid `solveLogic` finishes has none, and on a grid this short of numbers the search can take seconds.
+ */
 export function generate(variant: string, seed: number): FillominoPuzzle {
-  const v = VARIANTS.find((x) => x.id === variant) ?? VARIANTS.find((x) => x.id === DEFAULT_VARIANT)!;
-  const n = v.size;
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const { size: n, max } = SIZES.find((x) => x.id === size)!;
   const rng = mulberry32(seed);
-  for (;;) {
-    const solution = partition(rng, n, v.max);
-    if (!solution) continue;
-    const p: FillominoPuzzle = { size: n, maxValue: v.max, givens: solution.slice(), solution, variant: v.id, seed };
-    // Take numbers away while the grid stays solvable by deduction.
-    // First cheaply with plain deductions, then again allowing lookahead for what is left.
-    for (const lookahead of [false, true]) {
+  let solution: number[] | null;
+  do solution = partition(rng, n, max);
+  while (!solution);
+  let best: FillominoPuzzle | undefined;
+  let most = -1;
+  for (let tries = 0; ; ) {
+    const givens = solution.slice();
+    const p: FillominoPuzzle = { size: n, maxValue: max, givens, solution, variant: size + difficulty, seed };
+    for (const lookahead of difficulty === 'e' ? [false] : difficulty === 'h' ? [true] : [false, true]) {
       for (const i of shuffle(rng, Array.from({ length: n * n }, (_, k) => k))) {
-        if (!p.givens[i]) continue;
-        const keep = p.givens[i];
-        p.givens[i] = 0;
-        if (!solveLogic(p, lookahead).solved) p.givens[i] = keep;
+        if (!givens[i]) continue;
+        givens[i] = 0;
+        if (!solveLogic(p, lookahead).solved) givens[i] = solution[i];
       }
     }
-    if (countSolutions(p) === 1) return p;
+    if (difficulty !== 'h') return p;
+    const { lookaheads } = solveLogic(p);
+    if (lookaheads > most) [best, most] = [p, lookaheads];
+    if (most >= HARD[size].lookaheads || ++tries === HARD[size].tries) return best!;
   }
 }

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_VARIANT,
-  DIFFICULTIES,
   HARD_EFFORT,
   LOOKAHEAD,
   SIZES,
@@ -96,7 +95,7 @@ describe('generate', () => {
   });
 
   it('offers every size at every difficulty, Medium under the bare size', () => {
-    expect(VARIANTS).toHaveLength(SIZES.length * DIFFICULTIES.length);
+    expect(VARIANTS).toHaveLength(SIZES.length * 3);
     expect(VARIANTS.map((v) => v.id)).toContain('8');
     expect(VARIANTS.find((v) => v.id === '10h')?.label).toBe('10×10 Hard');
     expect(generate('9h', 3).variant).toBe('9h');

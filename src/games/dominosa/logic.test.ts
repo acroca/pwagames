@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { countSolutions, DEFAULT_VARIANT, type DominosaPuzzle, edgesFor, generate, solveLogic, validate, VARIANTS } from './logic';
+import {
+  countSolutions, DEFAULT_VARIANT, type DominosaPuzzle, edgesFor, generate, hardLookaheads, openings, SIZES,
+  solveLogic, validate, VARIANTS,
+} from './logic';
 
 const small = (numbers: number[]): DominosaPuzzle => ({ max: 1, rows: 2, cols: 3, numbers, edges: edgesFor(2, 3), solution: [], variant: '1', seed: 0 });
 
@@ -22,27 +25,47 @@ const fixture = (): DominosaPuzzle => {
 
 describe('generate', () => {
   it('is deterministic for a seed', () => {
-    expect(generate('5', 42)).toEqual(generate('5', 42));
+    for (const id of ['5e', '5', '5h']) expect(generate(id, 42)).toEqual(generate(id, 42));
     expect(generate('5', 42).numbers).not.toEqual(generate('5', 43).numbers);
   });
 
   it('falls back to the default variant', () => {
     expect(generate('nope', 1).variant).toBe(DEFAULT_VARIANT);
+    expect(generate('7h', 1).variant).toBe(DEFAULT_VARIANT);
   });
 
-  for (const { id } of VARIANTS) {
-    it(`variant ${id}: unique, logically solvable and consistent`, () => {
-      for (let seed = 1; seed <= 15; seed++) {
-        const p = generate(id, seed);
-        const max = Number(id);
-        expect([p.rows, p.cols]).toEqual([max + 1, max + 2]);
-        expect(p.numbers).toHaveLength(p.rows * p.cols);
-        expect(p.numbers.every((x) => x >= 0 && x <= max)).toBe(true);
-        expect(p.solution.filter(Boolean)).toHaveLength((max + 1) * (max + 2) / 2);
-        expect(countSolutions(p)).toBe(1);
-        expect(validate(p, p.solution)).toBe(true);
-        expect(solveLogic(p)).toEqual({ solved: true, layout: p.solution });
-      }
+  it('offers every size at every difficulty, Medium under the bare size', () => {
+    expect(VARIANTS.map((v) => v.id)).toEqual(SIZES.flatMap((s) => [`${s.id}e`, s.id, `${s.id}h`]));
+    expect(VARIANTS.find((v) => v.id === '6h')?.label).toBe('Double 6 Hard');
+  });
+
+  for (const { id: size } of SIZES) {
+    it(`size ${size}: unique, logically solvable, consistent and of the right difficulty`, () => {
+      const max = Number(size);
+      // Openings per puzzle at [Easy, Medium, Hard], added up over the seeds.
+      const opened = ['e', '', 'h'].map((difficulty) => {
+        let sum = 0;
+        for (let seed = 1; seed <= 8; seed++) {
+          const p = generate(size + difficulty, seed);
+          expect(p.variant).toBe(size + difficulty);
+          expect([p.rows, p.cols]).toEqual([max + 1, max + 2]);
+          expect(p.numbers).toHaveLength(p.rows * p.cols);
+          expect(p.numbers.every((x) => x >= 0 && x <= max)).toBe(true);
+          expect(p.solution.filter(Boolean)).toHaveLength((max + 1) * (max + 2) / 2);
+          expect(countSolutions(p)).toBe(1);
+          expect(validate(p, p.solution)).toBe(true);
+          const res = solveLogic(p);
+          expect(res).toMatchObject({ solved: true, layout: p.solution });
+          // Easy and Medium fall to the plain deductions; on Hard they stall several times.
+          if (difficulty === 'h') expect(res.lookaheads).toBeGreaterThanOrEqual(hardLookaheads(max));
+          else expect(solveLogic(p, false)).toMatchObject({ solved: true, lookaheads: 0, open: 0 });
+          sum += openings(p);
+        }
+        return sum;
+      });
+      // Easy has many places to start from, Hard next to none.
+      expect(opened[0]).toBeGreaterThan(opened[1]);
+      expect(opened[1]).toBeGreaterThan(opened[2]);
     }, 60_000);
   }
 });
@@ -74,7 +97,13 @@ describe('solveLogic and countSolutions', () => {
   it('solves a stored puzzle', () => {
     const p = fixture();
     expect(countSolutions(p)).toBe(1);
-    expect(solveLogic(p)).toEqual({ solved: true, layout: p.solution });
+    expect(solveLogic(p)).toMatchObject({ solved: true, layout: p.solution });
+  });
+
+  it('counts the pairs that touch in only one place as openings', () => {
+    // 0-0 and 1-1 each touch once; 0-1 touches in five places.
+    expect(openings(small([1, 0, 0, 0, 1, 1]))).toBe(2);
+    expect(openings(small([0, 1, 0, 1, 0, 1]))).toBe(0);
   });
 
   it('a pair that fits in only one place is placed', () => {

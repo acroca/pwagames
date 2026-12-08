@@ -1,8 +1,9 @@
+import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { trackStrokes } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, VARIANTS, type NumberlinkPuzzle } from './logic';
+import { DEFAULT_VARIANT, SIZES, VARIANTS, type NumberlinkPuzzle } from './logic';
 
 export interface NumberlinkState {
   /** Per cell: 0 or the pair number painted there (endpoints start filled in and stay locked). */
@@ -18,6 +19,7 @@ export const numberlink: GameModule<NumberlinkPuzzle, NumberlinkState> = {
   icon: `<svg viewBox="0 0 30 30"><path d="M7 7h9a4 4 0 014 4v10M7 23h6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/><g style="fill:var(--surface)" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="4.500"/><circle cx="20" cy="23" r="4.500"/><circle cx="7" cy="23" r="4.500"/><circle cx="13" cy="23" r="0.01"/></g><g fill="currentColor" font-family="system-ui,sans-serif" font-weight="700" font-size="7" text-anchor="middle"><text x="7" y="9.500">1</text><text x="20" y="25.500">1</text><text x="7" y="25.500">2</text></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ cells: p.ends.slice() }),
   isSolved: (p, s) => s.cells.every((v, i) => v === p.solution[i]),
   mistakes: (p, s) => s.cells.flatMap((v, i) => (v !== 0 && v !== p.solution[i] ? [i] : [])),

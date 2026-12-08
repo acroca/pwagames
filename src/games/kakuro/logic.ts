@@ -1,3 +1,4 @@
+import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, pick, randInt, shuffle, type Rng } from '../../core/rng';
 
 export interface KakuroPuzzle {
@@ -24,23 +25,41 @@ export interface Run {
   clue: number;
 }
 
-export const VARIANTS: { id: string; label: string }[] = [
-  { id: '6', label: 'Small 6×6' },
-  { id: '8', label: 'Medium 8×8' },
+export const SIZES: { id: string; label: string }[] = [
+  { id: '6', label: '6×6' },
+  { id: '8', label: '8×8' },
 ];
-
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '8';
+
+/** Technique tiers of `solveLogic`: see `narrowRun`. */
+export const SUMS = 0;
+export const CANDIDATES = 1;
 
 interface VariantConfig {
   size: number;
   maxRun: number;
   minWhite: number;
   maxWhite: number;
+  /** The hardest technique tier the puzzle may need. */
+  tier: number;
+  /** How often the solver must need the `CANDIDATES` tier. */
+  minSteps: number;
 }
 
+/**
+ * What each variant asks for. Easy falls to what the sums and the digits already placed say (on 8×8 that takes a
+ * slightly smaller grid with shorter runs to come out often enough). Medium takes whatever the hill-climbing
+ * gives. Hard is reshaped until the solver has to weigh the candidates of a run against each other many times:
+ * about twice as often as in a typical Medium one.
+ */
 const CONFIGS: Record<string, VariantConfig> = {
-  '6': { size: 6, maxRun: 4, minWhite: 15, maxWhite: 19 },
-  '8': { size: 8, maxRun: 6, minWhite: 36, maxWhite: 42 },
+  '6e': { size: 6, maxRun: 4, minWhite: 15, maxWhite: 19, tier: SUMS, minSteps: 0 },
+  '6': { size: 6, maxRun: 4, minWhite: 15, maxWhite: 19, tier: CANDIDATES, minSteps: 0 },
+  '6h': { size: 6, maxRun: 4, minWhite: 15, maxWhite: 19, tier: CANDIDATES, minSteps: 10 },
+  '8e': { size: 8, maxRun: 5, minWhite: 32, maxWhite: 38, tier: SUMS, minSteps: 0 },
+  '8': { size: 8, maxRun: 6, minWhite: 36, maxWhite: 42, tier: CANDIDATES, minSteps: 0 },
+  '8h': { size: 8, maxRun: 6, minWhite: 36, maxWhite: 42, tier: CANDIDATES, minSteps: 22 },
 };
 
 /** Bit for digit `d` (1–9) in a candidate mask. */
@@ -102,8 +121,9 @@ export function runs(puzzle: KakuroPuzzle): Run[] {
 // Scratch state for `narrowRun`; the solver is synchronous so sharing it is safe.
 const memo = new Uint8Array(512);
 const support = new Uint16Array(9);
-let curCand: Uint16Array = new Uint16Array(0);
-let curCells: number[] = [];
+/** Per position of the run, the candidates the line solver works from. */
+const open = new Uint16Array(9);
+let curLen = 0;
 let curSum = 0;
 
 /**
@@ -115,14 +135,13 @@ function feasible(used: number, k: number, s: number): boolean {
   const known = memo[used];
   if (known) return known === 1;
   let ok = false;
-  const len = curCells.length;
-  if (k === len) {
+  if (k === curLen) {
     ok = s === curSum;
   } else {
     const rem = curSum - s;
-    const r = len - k;
+    const r = curLen - k;
     if (rem >= (r * (r + 1)) / 2 && rem <= (r * (19 - r)) / 2) {
-      let avail = curCand[curCells[k]] & ~used;
+      let avail = open[k] & ~used;
       while (avail) {
         const b = avail & -avail;
         avail ^= b;
@@ -142,20 +161,24 @@ function feasible(used: number, k: number, s: number): boolean {
 /**
  * Line solver for one run: keeps exactly the candidates that occur in some assignment of distinct digits, consistent
  * with all candidates of the run, adding up to the sum. This subsumes combination elimination, naked singles, hidden
- * singles and naked/hidden pairs within the run. Narrows `cand` in place; returns -1 on contradiction, 1 if anything
- * changed, else 0.
+ * singles and naked/hidden pairs within the run. With `placedOnly` (the `SUMS` tier) it only goes by the digits
+ * already placed in the run, as if any digit were still possible in its other cells: what the sum itself allows,
+ * without weighing the cells' candidates against each other. Narrows `cand` in place; returns -1 on contradiction,
+ * 1 if anything changed, else 0.
  */
-function narrowRun(cand: Uint16Array, cells: number[], sum: number): number {
+function narrowRun(cand: Uint16Array, cells: number[], sum: number, placedOnly = false): number {
   memo.fill(0);
   support.fill(0);
-  curCand = cand;
-  curCells = cells;
+  curLen = cells.length;
   curSum = sum;
+  for (let k = 0; k < cells.length; k++) open[k] = placedOnly && !isSingle(cand[cells[k]]) ? ALL : cand[cells[k]];
   if (!feasible(0, 0, 0)) return -1;
   let changed = 0;
   for (let k = 0; k < cells.length; k++) {
-    if (cand[cells[k]] !== support[k]) {
-      cand[cells[k]] = support[k];
+    const m = cand[cells[k]] & support[k];
+    if (!m) return -1;
+    if (m !== cand[cells[k]]) {
+      cand[cells[k]] = m;
       changed = 1;
     }
   }
@@ -185,8 +208,8 @@ const buildModel = (size: number, list: Run[]): Model => {
   return { cells: list.map((r) => r.cells), sums: list.map((r) => r.sum), cellRuns };
 };
 
-/** Runs every run's line solver until nothing changes. Returns false on contradiction. */
-function propagate(cand: Uint16Array, model: Model): boolean {
+/** Runs every run's line solver (of the given tier) until nothing changes. Returns false on contradiction. */
+function propagate(cand: Uint16Array, model: Model, tier = CANDIDATES): boolean {
   const n = model.cells.length;
   const queue = [...model.cells.keys()];
   const queued = new Uint8Array(n).fill(1);
@@ -196,7 +219,7 @@ function propagate(cand: Uint16Array, model: Model): boolean {
     queued[ri] = 0;
     const cells = model.cells[ri];
     for (let k = 0; k < cells.length; k++) before[k] = cand[cells[k]];
-    const res = narrowRun(cand, cells, model.sums[ri]);
+    const res = narrowRun(cand, cells, model.sums[ri], tier === SUMS);
     if (res < 0) return false;
     if (!res) continue;
     for (let k = 0; k < cells.length; k++) {
@@ -212,20 +235,41 @@ function propagate(cand: Uint16Array, model: Model): boolean {
   return true;
 }
 
+/**
+ * Solves as far as the tiers up to `maxTier` go, the simple one first: the `CANDIDATES` tier is only applied, to
+ * the first run it tells something about, when the `SUMS` tier is stuck. Returns how often that was, or -1 on
+ * contradiction.
+ */
+function solveByTier(cand: Uint16Array, model: Model, maxTier: number): number {
+  for (let steps = 0; ; steps++) {
+    if (!propagate(cand, model, SUMS)) return -1;
+    let res = 0;
+    for (let ri = 0; ri < model.cells.length && !res && maxTier > SUMS; ri++) {
+      res = narrowRun(cand, model.cells[ri], model.sums[ri]);
+    }
+    if (res <= 0) return res < 0 ? -1 : steps;
+  }
+}
+
 const initialCandidates = (blocks: boolean[]) => Uint16Array.from(blocks, (b) => (b ? 0 : ALL));
 const toGrid = (cand: Uint16Array) => Array.from(cand, (m) => (isSingle(m) ? digitOf(m) : 0));
 const countKnown = (cand: Uint16Array) => cand.reduce((n, m) => n + (isSingle(m) ? 1 : 0), 0);
 
 /**
  * Human-style solver: the per-run line solver (combinations, naked/hidden singles and pairs within a run) iterated
- * to a fixpoint, so deductions flow between crossing runs through shared cells. No guessing. `grid` holds the
- * digits it could determine (0 elsewhere).
+ * to a fixpoint, so deductions flow between crossing runs through shared cells. No guessing. `maxTier = SUMS`
+ * restricts it to what each sum and the digits placed in its run allow. `grid` holds the digits it could determine
+ * (0 elsewhere); `steps` counts the times it had to weigh the candidates of a run against each other because the
+ * sums alone were stuck.
  */
-export function solveLogic(puzzle: KakuroPuzzle): { solved: boolean; grid: number[] } {
+export function solveLogic(
+  puzzle: KakuroPuzzle,
+  maxTier = CANDIDATES,
+): { solved: boolean; grid: number[]; steps: number } {
   const cand = initialCandidates(puzzle.blocks);
-  const ok = propagate(cand, buildModel(puzzle.size, runs(puzzle)));
+  const steps = solveByTier(cand, buildModel(puzzle.size, runs(puzzle)), maxTier);
   const grid = toGrid(cand);
-  return { solved: ok && puzzle.blocks.every((b, i) => b || grid[i] > 0), grid };
+  return { solved: steps >= 0 && puzzle.blocks.every((b, i) => b || grid[i] > 0), grid, steps: Math.max(steps, 0) };
 }
 
 /** Counts solutions up to `limit` by propagation plus backtracking on the cell with the fewest candidates. */
@@ -368,18 +412,27 @@ function fill(digits: Uint8Array, model: Model, rng: Rng, bias = 0): boolean {
 
 /** Hill-climbing steps without progress before a generation attempt is abandoned. */
 const STALL = 15;
+/** Refills tried to make a Hard puzzle need more steps, and layouts tried before settling for the best one. */
+const HARDEN_MUTATIONS = 150;
+const HARD_TRIES = 5;
 
 /**
- * Generates a puzzle with a unique solution that `solveLogic` fully solves. A random symmetric layout gets a random
- * fill; while the logic solver gets stuck, the digits of a run through a still-undetermined cell are re-randomized,
- * keeping changes that don't reduce how many cells logic determines. Stale attempts restart with a new layout.
+ * Generates a puzzle with a unique solution that `solveLogic` fully solves at the variant's tier (a size followed
+ * by a difficulty suffix, see `VARIANTS` and `CONFIGS`; unknown ones are generated as the default). A random
+ * symmetric layout gets a random fill; while the logic solver gets stuck, the digits of a run through a
+ * still-undetermined cell are re-randomized, keeping changes that don't reduce how many cells logic determines.
+ * Stale attempts restart with a new layout. Hard puzzles then have random runs refilled for as long as that doesn't
+ * make the solve any shorter, until it is long enough.
  */
 export function generate(variant: string, seed: number): KakuroPuzzle {
-  const cfg = CONFIGS[variant];
-  if (!cfg) throw new Error(`Unknown kakuro variant: ${variant}`);
-  const { size } = cfg;
+  const { size: sizeId, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const id = sizeId + difficulty;
+  const cfg = CONFIGS[id];
+  const { size, tier, minSteps } = cfg;
   const rng = mulberry32(seed);
-  for (;;) {
+  let best: KakuroPuzzle | null = null;
+  let bestSteps = -1;
+  for (let tries = 1; ; ) {
     const blocks = makeLayout(cfg, rng);
     if (!blocks) continue;
     const list = layoutRuns(size, blocks);
@@ -390,7 +443,7 @@ export function generate(variant: string, seed: number): KakuroPuzzle {
     const evaluate = (ds: Uint8Array) => {
       model.sums = model.cells.map((cells) => cells.reduce((s, i) => s + ds[i], 0));
       const cand = initialCandidates(blocks);
-      propagate(cand, model);
+      propagate(cand, model, tier);
       return cand;
     };
     let cand = evaluate(digits);
@@ -414,14 +467,35 @@ export function generate(variant: string, seed: number): KakuroPuzzle {
     }
     if (known < whites) continue;
 
+    // Harden: refill any run with any digits, keeping what logic still solves in at least as many steps.
+    const stepsOf = (ds: Uint8Array): number => {
+      model.sums = model.cells.map((cells) => cells.reduce((s, i) => s + ds[i], 0));
+      const tiered = initialCandidates(blocks);
+      const steps = solveByTier(tiered, model, tier);
+      return countKnown(tiered) === whites ? steps : -1;
+    };
+    let reached = minSteps ? stepsOf(digits) : 0;
+    for (let step = 0; step < HARDEN_MUTATIONS && reached < minSteps; step++) {
+      const next = digits.slice();
+      for (const i of model.cells[randInt(rng, model.cells.length)]) next[i] = 0;
+      if (!fill(next, model, rng)) continue;
+      const steps = stepsOf(next);
+      if (steps >= reached) {
+        digits = next;
+        reached = steps;
+      }
+    }
+
     const solution = Array.from(digits);
     const across = new Array<number>(size * size).fill(0);
     const down = new Array<number>(size * size).fill(0);
     for (const run of list) {
       (run.dir === 'across' ? across : down)[run.clue] = run.cells.reduce((s, i) => s + solution[i], 0);
     }
-    const puzzle = { size, blocks, across, down, solution, variant, seed };
-    const { solved, grid } = solveLogic(puzzle);
-    if (solved && grid.every((v, i) => v === solution[i])) return puzzle;
+    const puzzle = { size, blocks, across, down, solution, variant: id, seed };
+    const { solved, grid } = solveLogic(puzzle, tier);
+    if (!solved || grid.some((v, i) => v !== solution[i])) continue;
+    if (reached > bestSteps) [best, bestSteps] = [puzzle, reached];
+    if (reached >= minSteps || tries++ >= HARD_TRIES) return best!;
   }
 }

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BASIC,
+  BOTTLENECKS,
+  COMPLETIONS,
   countSolutions,
   DEFAULT_VARIANT,
   generate,
@@ -67,14 +70,19 @@ describe('generate', () => {
     const p = generate('nope', 1);
     expect(p.variant).toBe(DEFAULT_VARIANT);
     expect(p.size).toBe(Number(DEFAULT_VARIANT));
+    expect(generate('12h', 1)).toEqual(p);
   }, 30_000);
 
+  it('offers every size at three difficulties', () => {
+    expect(VARIANTS.map((v) => v.id)).toEqual(['7e', '7', '7h', '8e', '8', '8h', '9e', '9', '9h', '10e', '10', '10h']);
+  });
+
   for (const { id } of VARIANTS) {
-    it(`produces unique, logically solvable ${id}×${id} puzzles`, () => {
-      for (const seed of [1, 2, 3, 4]) {
+    it(`variant ${id}: unique, logically solvable and graded`, () => {
+      for (const seed of [1, 2]) {
         const p = generate(id, seed);
         const cells = p.size * p.size;
-        expect(p.size).toBe(Number(id));
+        expect(p.size).toBe(parseInt(id));
         expect(p.variant).toBe(id);
         expect(p.seed).toBe(seed);
         expect(p.clues).toHaveLength(cells);
@@ -84,6 +92,11 @@ describe('generate', () => {
         const r = solveLogic(p);
         expect(r.solved).toBe(true);
         expect(r.sea).toEqual(p.solution);
+        // Easy needs the basic techniques only; Hard has them stuck again and again.
+        const stuck = r.steps[BOTTLENECKS] + r.steps[COMPLETIONS];
+        expect(solveLogic(p, BASIC).solved).toBe(stuck === 0);
+        if (id.endsWith('e')) expect(stuck).toBe(0);
+        if (id.endsWith('h')) expect(stuck).toBeGreaterThanOrEqual(p.size - 2);
         p.clues.forEach((clue, i) => {
           if (!clue) return;
           expect(p.solution[i]).toBe(false);
@@ -170,6 +183,17 @@ describe('solveLogic techniques', () => {
     const r = solveLogic(p);
     expect(r.solved).toBe(false);
     expect(r.sea).toEqual([true, false, true, false, false, false, true, false, true]);
+  });
+
+  it('stops at the level it is given', () => {
+    // The basic techniques leave this one open; a single bottleneck finishes it, with no island enumeration.
+    const p = parse(['...#4.#', '..6##.#', '###1#.#', '4#3####', '.#.#2.#', '.#.####', '.###2.#']);
+    expect(solveLogic(p, BASIC).solved).toBe(false);
+    expect(solveLogic(p, BOTTLENECKS)).toMatchObject({ solved: true, steps: [16, 1, 0] });
+    // This one needs the enumeration as well.
+    const q = parse(['2#####1', '.#...7#', '##...##', '#2####1', '#.#.2##', '#####5.', '#.2#...']);
+    expect(solveLogic(q, BOTTLENECKS).solved).toBe(false);
+    expect(solveLogic(q).steps[COMPLETIONS]).toBeGreaterThan(0);
   });
 
   // Each of these generated puzzles stops being solvable when the named technique is disabled.

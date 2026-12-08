@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { countSolutions, DEFAULT_VARIANT, generate, type NorinoriPuzzle, solveLogic, validate, VARIANTS } from './logic';
+import {
+  countSolutions, DEFAULT_VARIANT, generate, hardLookaheads, type NorinoriPuzzle, SIZES, solveLogic, twoCellRegions,
+  validate, VARIANTS,
+} from './logic';
 
 /** Rows of region letters; the solution is empty. */
 const puzzle = (rows: string[]): NorinoriPuzzle => {
@@ -19,30 +22,54 @@ const shade = (n: number, cells: number[]): boolean[] => {
   return grid;
 };
 
+// Two stored 5×5 puzzles: the plain deductions finish the first and stall three times on the second.
+const PLAIN = ['eeeee', 'ceedd', 'ceeee', 'ebbea', 'eeeea'];
+const STALLS = ['eeeee', 'ceedd', 'cbeed', 'cbbea', 'eeeea'];
+
 describe('generate', () => {
   it('is deterministic for a seed', () => {
-    expect(generate('5', 42)).toEqual(generate('5', 42));
+    for (const id of ['5e', '5', '5h']) expect(generate(id, 42)).toEqual(generate(id, 42));
     expect(generate('5', 42).regions).not.toEqual(generate('5', 43).regions);
   });
 
   it('falls back to the default variant', () => {
     expect(generate('nope', 1).variant).toBe(DEFAULT_VARIANT);
+    expect(generate('7h', 1).variant).toBe(DEFAULT_VARIANT);
   });
 
-  for (const { id } of VARIANTS) {
-    it(`variant ${id}: unique, logically solvable and consistent`, () => {
-      for (let seed = 1; seed <= 10; seed++) {
-        const p = generate(id, seed);
-        const n = Number(id);
-        expect(p.size).toBe(n);
-        expect(p.regions).toHaveLength(n * n);
-        expect(p.solution).toHaveLength(n * n);
-        const regionCount = Math.max(...p.regions) + 1;
-        expect(p.solution.filter(Boolean)).toHaveLength(regionCount * 2);
-        expect(countSolutions(p)).toBe(1);
-        expect(validate(p, p.solution)).toBe(true);
-        expect(solveLogic(p)).toEqual({ solved: true, shaded: p.solution });
-      }
+  it('offers every size at every difficulty, Medium under the bare size', () => {
+    expect(VARIANTS.map((v) => v.id)).toEqual(SIZES.flatMap((s) => [`${s.id}e`, s.id, `${s.id}h`]));
+    expect(VARIANTS.find((v) => v.id === '6h')?.label).toBe('6×6 Hard');
+  });
+
+  for (const { id: size } of SIZES) {
+    it(`size ${size}: unique, logically solvable, consistent and of the right difficulty`, () => {
+      const n = Number(size);
+      // Two-cell regions per puzzle at [Easy, Medium, Hard], added up over the seeds.
+      const tiny = ['e', '', 'h'].map((difficulty) => {
+        let sum = 0;
+        for (let seed = 1; seed <= 5; seed++) {
+          const p = generate(size + difficulty, seed);
+          expect(p.size).toBe(n);
+          expect(p.variant).toBe(size + difficulty);
+          expect(p.regions).toHaveLength(n * n);
+          expect(p.solution).toHaveLength(n * n);
+          const regionCount = Math.max(...p.regions) + 1;
+          expect(p.solution.filter(Boolean)).toHaveLength(regionCount * 2);
+          expect(countSolutions(p)).toBe(1);
+          expect(validate(p, p.solution)).toBe(true);
+          const res = solveLogic(p);
+          expect(res).toMatchObject({ solved: true, shaded: p.solution });
+          // Easy falls to the plain deductions; on Hard they stall again and again.
+          if (difficulty === 'e') expect(solveLogic(p, false)).toMatchObject({ solved: true, lookaheads: 0, open: 0 });
+          if (difficulty === 'h') expect(res.lookaheads).toBeGreaterThanOrEqual(hardLookaheads(n));
+          sum += twoCellRegions(p.regions);
+        }
+        return sum;
+      });
+      // A two-cell region is a domino given away: Easy has the most, Hard the fewest.
+      expect(tiny[0]).toBeGreaterThan(tiny[1]);
+      expect(tiny[1]).toBeGreaterThan(tiny[2]);
     }, 240_000);
   }
 });
@@ -79,6 +106,16 @@ describe('solveLogic and countSolutions', () => {
     const { shaded, solved } = solveLogic(p);
     expect(solved).toBe(false);
     expect(shaded.slice(0, 2)).toEqual([true, true]);
+    expect(twoCellRegions(p.regions)).toBe(1);
+  });
+
+  it('counts how often the plain deductions stall and lookahead has to step in', () => {
+    const plain = puzzle(PLAIN);
+    expect(solveLogic(plain, false)).toMatchObject({ solved: true, lookaheads: 0, open: 0 });
+    const stalls = puzzle(STALLS);
+    expect(countSolutions(stalls)).toBe(1);
+    expect(solveLogic(stalls, false).solved).toBe(false);
+    expect(solveLogic(stalls)).toMatchObject({ solved: true, lookaheads: 3, open: 14 });
   });
 
   it('counts 2 for an ambiguous puzzle and does not guess it', () => {

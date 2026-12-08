@@ -5,7 +5,7 @@ import { t } from './i18n';
 import { randomSeed } from './rng';
 import { load, save } from './storage';
 import type { BasePuzzle, GameContext, GameModule, GameView } from './types';
-import { axisPicks, el, formatResult, formatTime } from './util';
+import { axisPicks, el, formatResult, formatTime, variantLabel } from './util';
 
 const MAX_HISTORY = 300;
 /** Only show the spinner if generation is noticeably slow. */
@@ -24,7 +24,7 @@ export interface Saved<P = BasePuzzle, S = unknown> {
 
 export const sessionKey = (id: string) => `game:${id}`;
 const settingsKey = (id: string) => `settings:${id}`;
-const BEST_KEY = 'best';
+export const BEST_KEY = 'best';
 
 export function bestTimes(): Record<string, number> {
   return load<Record<string, number>>(BEST_KEY) ?? {};
@@ -253,9 +253,8 @@ export class GameScreen {
   private updateChrome() {
     const { game, session } = this;
     if (!game) return;
-    const variant = game.variants.find((v) => v.id === session?.variant);
     const id = session ? `#${session.puzzle.seed.toString(36).toUpperCase()}` : '';
-    this.metaEl.textContent = [game.variants.length > 1 ? variant && t(variant.label) : '', id].filter(Boolean).join(' · ');
+    this.metaEl.textContent = [session && game.variants.length > 1 ? variantLabel(game, session.variant) : '', id].filter(Boolean).join(' · ');
     this.undoBtn.disabled = !session || this.finished || this.history.length === 0;
     this.checkBtn.disabled =
       !session || this.finished || !game.hasProgress(session.puzzle, session.state);
@@ -394,6 +393,7 @@ export class GameScreen {
     const picks = axisPicks(axes, variant);
     if (game.variants.length > 1) {
       axes.forEach((axis, a) => {
+        if (axis.options.length < 2) return;
         const chips = el('div', 'chips');
         chips.setAttribute('role', 'radiogroup');
         chips.setAttribute('aria-label', t(axis.label));

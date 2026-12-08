@@ -2,8 +2,9 @@
  * Battleships: find a hidden fleet from the number of ship cells in every row and column and a few revealed cells.
  * Ships are straight lines of 1..4 cells, and no two ships touch, not even diagonally. The fleet is known.
  */
+import { splitVariant, withDifficulties, type Difficulty } from '../../core/difficulty';
 import { ANY, countBetween, fixpoint, NO, search, YES, type Doms, type Propagator } from '../../core/csp';
-import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
+import { mulberry32, pick, randInt, shuffle, type Rng } from '../../core/rng';
 
 /** What a revealed cell shows. */
 export const UNKNOWN = 0;
@@ -29,18 +30,24 @@ export interface BattleshipsPuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string; size: number; fleet: number[] }[] = [
+export const SIZES: { id: string; label: string; size: number; fleet: number[] }[] = [
   { id: '6', label: '6×6', size: 6, fleet: [3, 2, 1, 0] },
   { id: '8', label: '8×8', size: 8, fleet: [3, 2, 2, 1] },
   { id: '10', label: '10×10', size: 10, fleet: [4, 3, 2, 1] },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '8';
 
 type Shape = Pick<BattleshipsPuzzle, 'size' | 'fleet' | 'rowCounts' | 'colCounts' | 'givens'>;
 
 const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
-function propagators(p: Shape): Propagator[] {
+/** Technique levels for `solveLogic`: counts and ship shapes only, or also "which ship of the fleet can this be". */
+export const SHAPES = 0;
+export const FLEET = 1;
+
+/** The deductions from line counts and ship shapes (`shapes`) and the one from the fleet that is left (`fleet`). */
+function propagators(p: Shape): { shapes: Propagator[]; fleet: Propagator } {
   const { size: n, fleet } = p;
   const at = (r: number, c: number) => (r >= 0 && r < n && c >= 0 && c < n ? r * n + c : -1);
   const props: Propagator[] = [];
@@ -98,8 +105,15 @@ function propagators(p: Shape): Propagator[] {
   for (let k = 0; k < n; k++) {
     lines.push(Array.from({ length: n }, (_, c) => k * n + c), Array.from({ length: n }, (_, r) => r * n + k));
   }
-  props.push((d) => {
+  // It stops at the first run that tells it something, so that calls can be counted.
+  const fleetLeft: Propagator = (d) => {
     const closed = (j: number) => j < 0 || d[j] === NO;
+    let learned = false;
+    const settle = (j: number, v: number) => {
+      if (j < 0 || !(d[j] & ~v)) return;
+      d[j] &= v;
+      learned = true;
+    };
     // Completed ships so far, by length.
     const done = new Array<number>(n + 2).fill(0);
     for (let i = 0; i < n * n; i++) {
@@ -159,20 +173,22 @@ function propagators(p: Shape): Propagator[] {
         // Is this run a completed ship already?
         const own = (s === 0 || d[line[s - 1]] === NO) && (e === n - 1 || d[line[e + 1]] === NO);
         if (len === 1) {
-          // Direction unknown: look along both lines.
+          // A cell of a run across this line is handled with that run, in the other pass. A lone cell's direction
+          // is unknown: look along both lines (once, in the row pass).
+          const [u, dn] = perp[s];
+          if (li % 2 === 1 || (u >= 0 && d[u] === YES) || (dn >= 0 && d[dn] === YES)) continue;
           const i = line[s];
           const r = Math.floor(i / n);
           const c = i % n;
-          if (li % 2 === 1) continue; // handled with the row pass
-          const rowSegs = feasible(line, s, e, perp, own);
+          const alone = own && closed(u) && closed(dn);
+          const rowSegs = feasible(line, s, e, perp, alone);
           const colLine = Array.from({ length: n }, (_, q) => q * n + c);
-          const colSegs = feasible(colLine, r, r, perpCol(c), own);
+          const colSegs = feasible(colLine, r, r, perpCol(c), alone);
           const all = [...rowSegs.map((g) => ['h', g] as const), ...colSegs.map((g) => ['v', g] as const)];
           if (all.length === 0) return false;
           const act = (j: number, possible: boolean, forced: boolean) => {
-            if (j < 0) return;
-            if (!possible) d[j] &= NO;
-            else if (forced) d[j] &= YES;
+            if (!possible) settle(j, NO);
+            else if (forced) settle(j, YES);
           };
           const ext = (dir: 'h' | 'v', side: -1 | 1) => (g: readonly [string, [number, number]]) =>
             g[0] === dir && (side < 0 ? g[1][0] < (dir === 'h' ? c : r) : g[1][1] > (dir === 'h' ? c : r));
@@ -181,25 +197,23 @@ function propagators(p: Shape): Propagator[] {
             const f = ext(dir, side);
             act(j, all.some(f), all.every(f));
           }
+          if (learned) return true;
           continue;
         }
         const segs = feasible(line, s, e, perp, own);
         if (segs.length === 0) return false;
         const before = s > 0 ? line[s - 1] : -1;
         const after = e < n - 1 ? line[e + 1] : -1;
-        if (before >= 0) {
-          if (segs.every(([x]) => x === s)) d[before] &= NO;
-          else if (segs.every(([x]) => x < s)) d[before] &= YES;
-        }
-        if (after >= 0) {
-          if (segs.every(([, y]) => y === e)) d[after] &= NO;
-          else if (segs.every(([, y]) => y > e)) d[after] &= YES;
-        }
+        if (segs.every(([x]) => x === s)) settle(before, NO);
+        else if (segs.every(([x]) => x < s)) settle(before, YES);
+        if (segs.every(([, y]) => y === e)) settle(after, NO);
+        else if (segs.every(([, y]) => y > e)) settle(after, YES);
+        if (learned) return true;
       }
     }
     return true;
-  });
-  return props;
+  };
+  return { shapes: props, fleet: fleetLeft };
 }
 
 function startDoms(p: Shape): Doms {
@@ -291,22 +305,35 @@ export function validate(p: Shape, grid: boolean[]): boolean {
   });
 }
 
-/** Human-style solver (no guessing). `known[i]` is 1 for ship, 0 for water, -1 while undecided. */
-export function solveDomains(p: Shape): { ok: boolean; known: number[] } {
+/**
+ * Human-style solver (no guessing): counts and ship shapes as far as they go, then the fleet, and so on. `known[i]`
+ * is 1 for ship, 0 for water, -1 while undecided; `fleetSteps` is how many times only the fleet could tell what a
+ * run of ship cells is. `maxLevel` restricts the techniques allowed.
+ */
+export function solveDomains(p: Shape, maxLevel = FLEET): { ok: boolean; known: number[]; fleetSteps: number } {
   const d = startDoms(p);
-  const ok = fixpoint(d, propagators(p));
-  return { ok, known: Array.from(d, (m) => (m === YES ? 1 : m === NO ? 0 : -1)) };
+  const { shapes, fleet } = propagators(p);
+  let fleetSteps = 0;
+  let ok = true;
+  while ((ok = fixpoint(d, shapes)) && maxLevel >= FLEET && d.includes(ANY)) {
+    const before = d.slice();
+    ok = fleet(d);
+    if (!ok || d.every((m, i) => m === before[i])) break;
+    fleetSteps++;
+  }
+  return { ok, known: Array.from(d, (m) => (m === YES ? 1 : m === NO ? 0 : -1)), fleetSteps };
 }
 
-export function solveLogic(p: Shape): { solved: boolean; ships: boolean[] } {
-  const { ok, known } = solveDomains(p);
+export function solveLogic(p: Shape, maxLevel = FLEET): { solved: boolean; ships: boolean[]; fleetSteps: number } {
+  const { ok, known, fleetSteps } = solveDomains(p, maxLevel);
   const ships = known.map((v) => v === 1);
-  return { solved: ok && known.every((v) => v >= 0) && validate(p, ships), ships };
+  return { solved: ok && known.every((v) => v >= 0) && validate(p, ships), ships, fleetSteps };
 }
 
 /** Counts solutions (up to `limit`) by propagation plus backtracking. */
 export function countSolutions(p: Shape, limit = 2): number {
-  return search(startDoms(p), propagators(p), (v) => validate(p, v.map((x) => x === 1)), limit);
+  const { shapes, fleet } = propagators(p);
+  return search(startDoms(p), [...shapes, fleet], (v) => validate(p, v.map((x) => x === 1)), limit);
 }
 
 /** Random non-touching placement of the whole fleet. */
@@ -353,34 +380,74 @@ function pieceAt(n: number, ships: boolean[], i: number): number {
   return MIDDLE;
 }
 
-/** Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed). */
+/** How many times a Hard puzzle of each size must need the fleet (see `solveDomains`). */
+export const HARD_FLEET_STEPS: Record<number, number> = { 6: 2, 8: 3, 10: 3 };
+
+interface Level {
+  /** Hardest technique a puzzle may need. */
+  maxLevel: number;
+  /** What gets revealed while the solver is stuck: ship parts or water if there are any to pick, or any cell. */
+  reveal: 'ship' | 'water' | 'any';
+  /** Whether revealed cells the solver can do without are hidden again. */
+  thin: boolean;
+  /** Fewest times the fleet must be needed. */
+  fleetSteps: (n: number) => number;
+}
+
+/**
+ * What each difficulty asks of a puzzle. Easy reveals ship parts, keeps them all, and never needs the fleet. Medium
+ * reveals whatever comes up and keeps only what is needed. Hard reveals water only, keeps only what is needed, and
+ * needs the fleet again and again.
+ */
+const LEVELS: Record<Difficulty, Level> = {
+  e: { maxLevel: SHAPES, reveal: 'ship', thin: false, fleetSteps: () => 0 },
+  '': { maxLevel: FLEET, reveal: 'any', thin: true, fleetSteps: () => 0 },
+  h: { maxLevel: FLEET, reveal: 'water', thin: true, fleetSteps: (n) => HARD_FLEET_STEPS[n] },
+};
+/** Fleets tried before settling for the puzzle that needed the fleet most. */
+const ATTEMPTS = 200;
+
+/**
+ * Generates a puzzle with a unique solution that `solveLogic` solves completely, graded by what is revealed and
+ * what the solve takes (see `LEVELS`). The variant is a size followed by a difficulty suffix. Deterministic per
+ * (variant, seed).
+ */
 export function generate(variant: string, seed: number): BattleshipsPuzzle {
-  const v = VARIANTS.find((x) => x.id === variant) ?? VARIANTS.find((x) => x.id === DEFAULT_VARIANT)!;
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const v = SIZES.find((x) => x.id === size)!;
+  const level = LEVELS[difficulty];
   const n = v.size;
   const rng = mulberry32(seed);
-  for (;;) {
+  let best: BattleshipsPuzzle | null = null;
+  let bestSteps = -1;
+  for (let attempt = 0; attempt < ATTEMPTS || !best; attempt++) {
     const ships = placeFleet(rng, n, v.fleet);
     if (!ships) continue;
     const rowCounts = Array.from({ length: n }, (_, r) => ships.slice(r * n, r * n + n).filter(Boolean).length);
     const colCounts = Array.from({ length: n }, (_, c) => ships.filter((s, i) => s && i % n === c).length);
-    const p: BattleshipsPuzzle = { size: n, fleet: v.fleet, rowCounts, colCounts, givens: new Array(n * n).fill(UNKNOWN), solution: ships, variant: v.id, seed };
+    const p: BattleshipsPuzzle = { size: n, fleet: v.fleet, rowCounts, colCounts, givens: new Array(n * n).fill(UNKNOWN), solution: ships, variant: size + difficulty, seed };
     const reveal = (i: number) => (p.givens[i] = ships[i] ? pieceAt(n, ships, i) : WATER);
     // Reveal cells the solver can't decide until it can.
     let guard = 0;
     while (guard++ < n * n) {
-      const { ok, known } = solveDomains(p);
+      const { ok, known } = solveDomains(p, level.maxLevel);
       if (!ok) break;
       const open = known.flatMap((k, i) => (k < 0 ? [i] : []));
       if (open.length === 0) break;
-      reveal(open[randInt(rng, open.length)]);
+      const liked = level.reveal === 'any' ? open : open.filter((i) => ships[i] === (level.reveal === 'ship'));
+      reveal(pick(rng, liked.length ? liked : open));
     }
-    if (!solveLogic(p).solved) continue;
+    if (!solveLogic(p, level.maxLevel).solved) continue;
     // Thin the revealed cells again.
-    for (const i of shuffle(rng, p.givens.flatMap((g, k) => (g ? [k] : [])))) {
+    for (const i of level.thin ? shuffle(rng, p.givens.flatMap((g, k) => (g ? [k] : []))) : []) {
       const keep = p.givens[i];
       p.givens[i] = UNKNOWN;
-      if (!solveLogic(p).solved) p.givens[i] = keep;
+      if (!solveLogic(p, level.maxLevel).solved) p.givens[i] = keep;
     }
-    if (p.givens.some(Boolean) && countSolutions(p) === 1) return p;
+    const { fleetSteps } = solveLogic(p, level.maxLevel);
+    if (fleetSteps <= bestSteps || !p.givens.some(Boolean) || countSolutions(p) !== 1) continue;
+    if (fleetSteps >= level.fleetSteps(n)) return p;
+    [best, bestSteps] = [p, fleetSteps];
   }
+  return best!;
 }

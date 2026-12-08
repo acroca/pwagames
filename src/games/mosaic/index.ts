@@ -1,8 +1,9 @@
+import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { cyclePaint } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { block, DEFAULT_VARIANT, VARIANTS, type MosaicPuzzle } from './logic';
+import { block, DEFAULT_VARIANT, SIZES, VARIANTS, type MosaicPuzzle } from './logic';
 
 const EMPTY = 0;
 const SHADED = 1;
@@ -21,6 +22,7 @@ export const mosaic: GameModule<MosaicPuzzle, MosaicState> = {
   icon: `<svg viewBox="0 0 30 30"><rect x="2" y="2" width="26" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><rect x="2" y="2" width="9" height="9"/><rect x="20" y="2" width="8" height="9"/><rect x="11" y="11" width="9" height="9"/><rect x="2" y="20" width="9" height="8"/><rect x="20" y="20" width="8" height="8"/></g><g style="fill:var(--surface)" font-family="system-ui,sans-serif" font-weight="700" font-size="8" text-anchor="middle"><text x="15.500" y="18">5</text></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ cells: new Array(p.size * p.size).fill(EMPTY) }),
   isSolved: (p, s) => s.cells.every((v, i) => (v === SHADED) === p.solution[i]),
   mistakes: (p, s) =>

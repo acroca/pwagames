@@ -2,7 +2,8 @@
  * Thermometers: fill each thermometer with "mercury" from its round bulb, contiguously, so that every row and column
  * contains the given number of filled cells.
  */
-import { ANY, countBetween, fixpoint, gridNeighbours, NO, probe, search, YES, type Doms, type Propagator } from '../../core/csp';
+import { ANY, countBetween, deduce, fixpoint, gridNeighbours, NO, search, YES, type Doms, type Propagator } from '../../core/csp';
+import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
 
 export interface ThermometersPuzzle {
@@ -17,13 +18,17 @@ export interface ThermometersPuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '5', label: '5×5' },
   { id: '6', label: '6×6' },
   { id: '7', label: '7×7' },
   { id: '8', label: '8×8' },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '6';
+
+/** Layouts tried before Easy or Hard settles for the best one seen. */
+const MAX_TRIES = 60_000;
 
 type Shape = Pick<ThermometersPuzzle, 'size' | 'thermometers' | 'rowCounts' | 'colCounts'>;
 
@@ -69,16 +74,17 @@ export function validate(p: Shape, grid: boolean[]): boolean {
 }
 
 /**
- * Human-style solver (no guessing): row/column counts and the mercury rule, plus one-step lookahead.
- * `filled` marks the cells known to be filled.
+ * Human-style solver (no guessing): row/column counts and the mercury rule, plus one-step lookahead whenever those
+ * stall. `filled` marks the cells known to be filled; `lookaheads` and `open` say how much the lookahead had to do.
  */
-export function solveLogic(p: Shape, lookahead = true): { solved: boolean; filled: boolean[] } {
+export function solveLogic(
+  p: Shape,
+  lookahead = true,
+): { solved: boolean; filled: boolean[]; lookaheads: number; open: number } {
   const d = startDoms(p);
-  const props = propagators(p);
-  let ok = fixpoint(d, props);
-  if (ok && lookahead && d.some((m) => m === ANY)) ok = probe(d, props);
+  const { ok, lookaheads, open } = deduce(d, propagators(p), lookahead);
   const filled = Array.from(d, (m) => m === YES);
-  return { solved: ok && d.every((m) => m === YES || m === NO) && validate(p, filled), filled };
+  return { solved: ok && d.every((m) => m === YES || m === NO) && validate(p, filled), filled, lookaheads, open };
 }
 
 /** Counts solutions (up to `limit`) by propagation plus backtracking. */
@@ -108,13 +114,18 @@ function randomThermometers(rng: Rng, n: number, maxLen: number): number[][] {
   return out;
 }
 
-/** Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed). */
+/**
+ * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
+ * Easy has longer thermometers and never needs lookahead; Hard needs it at least once per row.
+ */
 export function generate(variant: string, seed: number): ThermometersPuzzle {
-  const id = VARIANTS.some((v) => v.id === variant) ? variant : DEFAULT_VARIANT;
-  const n = Number(id);
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const n = Number(size);
   const rng = mulberry32(seed);
-  for (;;) {
-    const thermometers = randomThermometers(rng, n, n <= 6 ? 5 : 7);
+  const maxLen = (n <= 6 ? 5 : 7) + (difficulty === 'e' ? 2 : 0);
+  let best: { p: ThermometersPuzzle; lookaheads: number } | null = null;
+  for (let tries = 1; ; tries++) {
+    const thermometers = randomThermometers(rng, n, maxLen);
     if (thermometers.some((t) => t.length < 2)) continue;
     const solution = new Array<boolean>(n * n).fill(false);
     for (const cells of thermometers) {
@@ -123,9 +134,18 @@ export function generate(variant: string, seed: number): ThermometersPuzzle {
     }
     const rowCounts = Array.from({ length: n }, (_, r) => solution.slice(r * n, r * n + n).filter(Boolean).length);
     const colCounts = Array.from({ length: n }, (_, c) => solution.filter((s, i) => s && i % n === c).length);
-    const p: ThermometersPuzzle = { size: n, thermometers, rowCounts, colCounts, solution, variant: id, seed };
-    const d = startDoms(p);
-    if (!fixpoint(d, propagators(p)) || d.filter((m) => m === ANY).length > n * n * 0.5) continue;
-    if (solveLogic(p).solved && countSolutions(p) === 1) return p;
+    const variant = size + difficulty;
+    const p: ThermometersPuzzle = { size: n, thermometers, rowCounts, colCounts, solution, variant, seed };
+    if (difficulty === '') {
+      // Medium keeps the layouts where the plain deductions settle at least half the grid.
+      const d = startDoms(p);
+      if (!fixpoint(d, propagators(p)) || d.filter((m) => m === ANY).length > n * n * 0.5) continue;
+    }
+    const { solved, lookaheads } = solveLogic(p);
+    if (!solved || countSolutions(p) !== 1) continue;
+    if (difficulty === '') return p;
+    const easy = difficulty === 'e';
+    if (!best || (easy ? lookaheads < best.lookaheads : lookaheads > best.lookaheads)) best = { p, lookaheads };
+    if ((easy ? best.lookaheads === 0 : best.lookaheads >= n) || tries >= MAX_TRIES) return best.p;
   }
 }

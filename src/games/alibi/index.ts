@@ -1,3 +1,4 @@
+import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { trackStrokes } from '../../core/pointer';
 import { regionWalls } from '../../core/regions';
@@ -8,6 +9,7 @@ import {
   NAMES,
   OBJECTS,
   ROOMS,
+  SIZES,
   VARIANTS,
   VICTIM,
   VICTIM_NAMES,
@@ -98,6 +100,7 @@ export const alibi: GameModule<AlibiPuzzle, AlibiState> = {
   icon: `<svg viewBox="0 0 30 30"><rect x="2" y="2" width="26" height="26" rx="3" fill="#fde68a"/><path fill="#bfdbfe" d="M15 2h10a3 3 0 0 1 3 3v10H15z"/><path fill="#bbf7d0" d="M2 17h13v11H5a3 3 0 0 1-3-3z"/><path fill="none" stroke="#1e293b" stroke-width="1.6" d="M15 2v26M15 15h13M2 17h13"/><circle cx="8.5" cy="9" r="4" fill="#dc2626"/><circle cx="21.5" cy="8.5" r="4" fill="#1e293b"/><circle cx="21.5" cy="21.5" r="4" fill="#2563eb"/><path stroke="#fff" stroke-width="1.4" stroke-linecap="round" d="M20 7l3 3m0-3l-3 3"/></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   settings: [{ id: 'autoMark', label: 'Auto-✕ squares ruled out by people already placed', default: true }],
   newState: (p) => ({ pos: new Array(p.size).fill(-1), marks: Array.from({ length: p.size }, () => new Array(p.size * p.size).fill(0)) }),
   isSolved: (p, s) => p.solution.every((cell, who) => s.pos[who] === cell),

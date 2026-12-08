@@ -1,7 +1,8 @@
+import { sizeAxes } from '../../core/difficulty';
 import { gridPeers, mountPad, newPadState, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, VARIANTS, type FutoshikiPuzzle } from './logic';
+import { DEFAULT_VARIANT, SIZES, VARIANTS, type FutoshikiPuzzle } from './logic';
 import { t } from '../../core/i18n';
 
 /** Width of the sign gutters between cells, in cell units. */
@@ -14,6 +15,7 @@ export const futoshiki: GameModule<FutoshikiPuzzle, PadState> = {
   icon: `<svg viewBox="0 0 30 30" fill="none" stroke="currentColor"><rect x="2" y="2" width="10" height="10" rx="2" stroke-width="1.6"/><rect x="18" y="2" width="10" height="10" rx="2" stroke-width="1.6"/><rect x="2" y="18" width="10" height="10" rx="2" stroke-width="1.6"/><rect x="18" y="18" width="10" height="10" rx="2" stroke-width="1.6"/><path d="M16.8 5l-3.6 2 3.6 2M5 13.4l2 3.2 2-3.2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><g fill="currentColor" stroke="none" font-family="system-ui,sans-serif" font-weight="700" font-size="7" text-anchor="middle"><text x="7" y="9.5">1</text><text x="23" y="25.5">3</text></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   newState: (p) => newPadState(p.givens),
   isSolved: (p, s) => padSolved(p.solution, s),
   mistakes: (p, s) => padMistakes(p.givens, p.solution, s),

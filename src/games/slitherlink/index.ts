@@ -1,6 +1,7 @@
+import { sizeAxes } from '../../core/difficulty';
 import type { GameModule } from '../../core/types';
 import { el, TEXT_DY } from '../../core/util';
-import { DEFAULT_VARIANT, VARIANTS, type SlitherlinkPuzzle } from './logic';
+import { DEFAULT_VARIANT, SIZES, VARIANTS, type SlitherlinkPuzzle } from './logic';
 import { t } from '../../core/i18n';
 
 const EMPTY = 0;
@@ -71,6 +72,7 @@ export const slitherlink: GameModule<SlitherlinkPuzzle, SlitherlinkState> = {
   icon: `<svg viewBox="0 0 30 30"><g fill="currentColor"><circle cx="4" cy="4" r="1.6"/><circle cx="15" cy="4" r="1.6"/><circle cx="26" cy="4" r="1.6"/><circle cx="4" cy="15" r="1.6"/><circle cx="15" cy="15" r="1.6"/><circle cx="26" cy="15" r="1.6"/><circle cx="4" cy="26" r="1.6"/><circle cx="15" cy="26" r="1.6"/><circle cx="26" cy="26" r="1.6"/></g><path d="M4 4h22v11H15v11H4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><text x="20.5" y="24" font-family="system-ui,sans-serif" font-weight="700" font-size="9" text-anchor="middle" fill="currentColor">1</text></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ edges: new Array(edgeCount(p.size)).fill(EMPTY) }),
   isSolved: (p, s) => solutionEdges(p).every((on, i) => (s.edges[i] === LINE) === on),
   mistakes: (p, s) => {

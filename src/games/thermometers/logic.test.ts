@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { countSolutions, DEFAULT_VARIANT, generate, solveLogic, type ThermometersPuzzle, validate, VARIANTS } from './logic';
+import {
+  countSolutions, DEFAULT_VARIANT, generate, SIZES, solveLogic, type ThermometersPuzzle, validate, VARIANTS,
+} from './logic';
 
 const make = (thermometers: number[][], rowCounts: number[], colCounts: number[]): ThermometersPuzzle => ({
   size: 3,
@@ -24,27 +26,46 @@ const AMBIGUOUS = make([[0, 1, 4, 3], [8, 7], [6], [5, 2]], [2, 2, 1], [2, 2, 1]
 
 describe('generate', () => {
   it('is deterministic for a seed', () => {
-    expect(generate('6', 42)).toEqual(generate('6', 42));
+    for (const id of ['6e', '6', '6h']) expect(generate(id, 42)).toEqual(generate(id, 42));
     expect(generate('6', 42).thermometers).not.toEqual(generate('6', 43).thermometers);
   });
 
   it('falls back to the default variant', () => {
     expect(generate('nope', 1).variant).toBe(DEFAULT_VARIANT);
+    expect(generate('9h', 1).variant).toBe(DEFAULT_VARIANT);
   });
 
-  for (const { id } of VARIANTS) {
-    it(`variant ${id}: unique, logically solvable and consistent`, () => {
-      for (let seed = 1; seed <= 15; seed++) {
-        const p = generate(id, seed);
-        const n = Number(id);
-        expect(p.size).toBe(n);
-        // The thermometers tile the grid exactly.
-        expect(p.thermometers.flat().sort((a, b) => a - b)).toEqual(Array.from({ length: n * n }, (_, i) => i));
-        expect(p.solution).toHaveLength(n * n);
-        expect(countSolutions(p)).toBe(1);
-        expect(validate(p, p.solution)).toBe(true);
-        expect(solveLogic(p)).toEqual({ solved: true, filled: p.solution });
-      }
+  it('offers every size at every difficulty, Medium under the bare size', () => {
+    expect(VARIANTS.map((v) => v.id)).toEqual(SIZES.flatMap((s) => [`${s.id}e`, s.id, `${s.id}h`]));
+    expect(VARIANTS.find((v) => v.id === '8h')?.label).toBe('8×8 Hard');
+  });
+
+  for (const { id: size } of SIZES) {
+    it(`size ${size}: unique, logically solvable, consistent and of the right difficulty`, () => {
+      const n = Number(size);
+      // Thermometers per puzzle at [Easy, Medium, Hard], added up over the seeds.
+      const counts = ['e', '', 'h'].map((difficulty) => {
+        let sum = 0;
+        for (let seed = 1; seed <= 8; seed++) {
+          const p = generate(size + difficulty, seed);
+          expect(p.size).toBe(n);
+          expect(p.variant).toBe(size + difficulty);
+          // The thermometers tile the grid exactly.
+          expect(p.thermometers.flat().sort((a, b) => a - b)).toEqual(Array.from({ length: n * n }, (_, i) => i));
+          expect(p.solution).toHaveLength(n * n);
+          expect(countSolutions(p)).toBe(1);
+          expect(validate(p, p.solution)).toBe(true);
+          const res = solveLogic(p);
+          expect(res).toMatchObject({ solved: true, filled: p.solution });
+          // Easy falls to the plain deductions; on Hard they stall at least once per row.
+          if (difficulty === 'e') expect(solveLogic(p, false)).toMatchObject({ solved: true, lookaheads: 0, open: 0 });
+          if (difficulty === 'h') expect(res.lookaheads).toBeGreaterThanOrEqual(n);
+          sum += p.thermometers.length;
+        }
+        return sum;
+      });
+      // Easy has longer thermometers, so fewer of them.
+      expect(counts[0]).toBeLessThan(counts[1]);
     }, 60_000);
   }
 });
@@ -72,13 +93,14 @@ describe('validate', () => {
 describe('solveLogic and countSolutions', () => {
   it('solves a puzzle by counts and the mercury rule', () => {
     expect(countSolutions(EASY)).toBe(1);
-    expect(solveLogic(EASY, false)).toEqual({ solved: true, filled: grid([0, 3, 4]) });
+    expect(solveLogic(EASY, false)).toEqual({ solved: true, filled: grid([0, 3, 4]), lookaheads: 0, open: 0 });
   });
 
   it('needs lookahead for a harder one, which is still unique', () => {
     expect(countSolutions(NEEDS_LOOKAHEAD)).toBe(1);
-    expect(solveLogic(NEEDS_LOOKAHEAD, false).solved).toBe(false);
-    expect(solveLogic(NEEDS_LOOKAHEAD).solved).toBe(true);
+    // The plain deductions decide none of the nine cells; lookahead gets them going again three times.
+    expect(solveLogic(NEEDS_LOOKAHEAD, false)).toMatchObject({ solved: false, lookaheads: 0, open: 9 });
+    expect(solveLogic(NEEDS_LOOKAHEAD)).toMatchObject({ solved: true, lookaheads: 3, open: 9 });
   });
 
   it('counts 2 for an ambiguous puzzle and does not guess it', () => {

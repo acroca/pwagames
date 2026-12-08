@@ -1,7 +1,8 @@
+import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { BLACK, cellEdges, DEFAULT_VARIANT, edgeCells, edgeCount, NONE, VARIANTS, type MasyuPuzzle } from './logic';
+import { BLACK, cellEdges, DEFAULT_VARIANT, edgeCells, edgeCount, NONE, SIZES, VARIANTS, type MasyuPuzzle } from './logic';
 
 const EMPTY = 0;
 const LINE = 1;
@@ -24,6 +25,7 @@ export const masyu: GameModule<MasyuPuzzle, MasyuState> = {
   icon: `<svg viewBox="0 0 30 30"><path d="M5 7h13a4 4 0 014 4v0a4 4 0 01-4 4H12a4 4 0 00-4 4v0a4 4 0 004 4h13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="18" cy="7" r="3.6" style="fill:var(--surface)" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="19" r="3.6" fill="currentColor"/></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ edges: new Array(edgeCount(p.size)).fill(EMPTY) }),
   isSolved: (p, s) => p.solution.every((on, e) => (s.edges[e] === LINE) === on),
   mistakes: (p, s) => s.edges.flatMap((v, e) => ((v === LINE && !p.solution[e]) || (v === CROSS && p.solution[e]) ? [e] : [])),

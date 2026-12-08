@@ -4,6 +4,7 @@ import {
   deduceCandidates,
   DEFAULT_VARIANT,
   generate,
+  SIZES,
   solveLogic,
   validate,
   VARIANTS,
@@ -24,15 +25,35 @@ describe('generate', () => {
     expect(generate('5', 1)).not.toEqual(generate('5', 2));
   });
 
-  it('exposes the variants', () => {
-    expect(VARIANTS.map((v) => v.id)).toEqual(['5', '6']);
-    expect(VARIANTS.some((v) => v.id === DEFAULT_VARIANT)).toBe(true);
+  it('offers every size at every difficulty, Medium under the bare size', () => {
+    expect(VARIANTS.map((v) => v.id)).toEqual(['5e', '5', '5h', '6e', '6', '6h']);
+    expect(VARIANTS.find((v) => v.id === '6h')?.label).toBe('6×6 Hard');
+    expect(SIZES.some((v) => v.id === DEFAULT_VARIANT)).toBe(true);
   });
 
+  it('falls back to the default variant', () => {
+    expect(generate('nope', 5)).toEqual(generate(DEFAULT_VARIANT, 5));
+  });
+
+  // Per difficulty and size: the allowed numbers of signs and givens.
+  const ranges: Record<string, { signs: [number, number]; givens: [number, number] }> = {
+    '5e': { signs: [14, 17], givens: [4, 6] },
+    '5': { signs: [10, 13], givens: [0, 4] },
+    '5h': { signs: [0, 13], givens: [0, 2] },
+    '6e': { signs: [20, 25], givens: [6, 9] },
+    '6': { signs: [15, 20], givens: [0, 4] },
+    '6h': { signs: [0, 20], givens: [0, 3] },
+  };
+  /** Givens per puzzle over the seeds of each variant, collected by the tests below. */
+  const meanGivens: Record<string, number> = {};
   for (const { id } of VARIANTS) {
-    it(`variant ${id}: unique, logic-solvable, consistent clues`, () => {
-      const n = Number(id);
-      for (let seed = 1; seed <= 10; seed++) {
+    it(`variant ${id}: unique, logic-solvable, consistent clues, right difficulty`, () => {
+      const n = parseInt(id, 10);
+      const hard = id.endsWith('h');
+      // Hard puzzles take longer to make.
+      const seeds = hard ? 3 : 8;
+      meanGivens[id] = 0;
+      for (let seed = 1; seed <= seeds; seed++) {
         const p = generate(id, seed);
         expect(p.size).toBe(n);
         expect(p.variant).toBe(id);
@@ -40,21 +61,38 @@ describe('generate', () => {
         expect(p.givens).toHaveLength(n * n);
         expect(countSolutions(p)).toBe(1);
         expect(validate(p, p.solution)).toBe(true);
-        expect(solveLogic(p)).toEqual({ solved: true, grid: p.solution });
+        const { steps, ...solved } = solveLogic(p);
+        expect(solved).toEqual({ solved: true, grid: p.solution });
+        // Easy falls to the basic techniques; Hard needs the advanced ones again and again.
+        if (id.endsWith('e')) expect(solveLogic(p, false).solved).toBe(true);
+        if (hard) {
+          expect(solveLogic(p, false).solved).toBe(false);
+          expect(steps).toBeGreaterThanOrEqual(n - 3);
+        }
         p.givens.forEach((v, i) => v && expect(v).toBe(p.solution[i]));
         for (const { a, b } of p.ineqs) {
           const adjacent = (Math.abs(a - b) === 1 && Math.floor(a / n) === Math.floor(b / n)) || Math.abs(a - b) === n;
           expect(adjacent).toBe(true);
           expect(p.solution[a]).toBeLessThan(p.solution[b]);
         }
-        const pairs = 2 * n * (n - 1);
-        expect(p.ineqs.length).toBeGreaterThanOrEqual(pairs / 4);
-        expect(p.ineqs.length).toBeLessThanOrEqual(pairs / 3);
-        expect(p.givens.filter(Boolean).length).toBeLessThanOrEqual(4);
+        const givens = p.givens.filter(Boolean).length;
+        const { signs: [minSigns, maxSigns], givens: [minGivens, maxGivens] } = ranges[id];
+        expect(p.ineqs.length).toBeGreaterThanOrEqual(minSigns);
+        expect(p.ineqs.length).toBeLessThanOrEqual(maxSigns);
+        expect(givens).toBeGreaterThanOrEqual(minGivens);
+        expect(givens).toBeLessThanOrEqual(maxGivens);
+        meanGivens[id] += givens / seeds;
         expect(JSON.parse(JSON.stringify(p))).toEqual(p);
       }
     }, 60_000);
   }
+
+  it('gives fewer digits the harder the level', () => {
+    for (const { id } of SIZES) {
+      expect(meanGivens[`${id}e`]).toBeGreaterThan(meanGivens[id]);
+      expect(meanGivens[id]).toBeGreaterThan(meanGivens[`${id}h`]);
+    }
+  });
 });
 
 describe('countSolutions', () => {
@@ -153,6 +191,15 @@ describe('logic solver', () => {
     const p = empty(4);
     [p.givens[4], p.givens[9], p.givens[14]] = [1, 1, 1];
     expect(deduceCandidates(p, false)![3]).toBe(mask(1));
+  });
+
+  it('counts how often it needed an advanced technique', () => {
+    const chain = empty(5, [0, 5, 10, 15].map((a) => ({ a: a + 5, b: a })));
+    expect(solveLogic(chain).steps).toBe(0);
+    const pairs = empty(4);
+    [pairs.givens[4], pairs.givens[5], pairs.givens[8], pairs.givens[9]] = [3, 4, 4, 3];
+    expect(solveLogic(pairs, false).steps).toBe(0);
+    expect(solveLogic(pairs).steps).toBe(1);
   });
 
   it('detects contradictions', () => {

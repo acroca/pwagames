@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CROWDING,
   DEFAULT_VARIANT,
+  HARD_EFFORT,
+  LINES,
   NAMES,
   OBJECTS,
   PLAIN,
+  READING,
   ROOMS,
+  SCENE,
+  SIZES,
   VARIANTS,
   VICTIM,
   VICTIM_NAMES,
   countSolutions,
+  effort,
   generate,
   solveLogic,
   validate,
@@ -63,11 +70,19 @@ describe('generate', () => {
   });
 
   it('falls back to the default variant', () => {
+    expect(generate('nope', 5).variant).toBe(DEFAULT_VARIANT);
     expect(generate('nope', 5).size).toBe(Number(DEFAULT_VARIANT));
   });
 
+  it('offers every size at every difficulty, Medium under the bare size', () => {
+    expect(VARIANTS).toHaveLength(SIZES.length * 3);
+    expect(VARIANTS.map((v) => v.id)).toContain('6');
+    expect(VARIANTS.find((v) => v.id === '9h')?.label).toBe('9×9 Hard');
+    expect(generate('7e', 3).variant).toBe('7e');
+  });
+
   it('has a name for every suspect, room and object it can use', () => {
-    const largest = Math.max(...VARIANTS.map((v) => Number(v.id)));
+    const largest = Math.max(...SIZES.map((v) => Number(v.id)));
     expect(NAMES.length).toBeGreaterThanOrEqual(largest - 1);
     expect(new Set(NAMES.map((name) => name[0])).size).toBe(NAMES.length);
     expect(ROOMS.length).toBeGreaterThanOrEqual(largest);
@@ -82,11 +97,12 @@ describe('generate', () => {
   });
 
   for (const { id } of VARIANTS) {
-    const n = Number(id);
+    const n = parseInt(id, 10);
+    const difficulty = id.slice(String(n).length);
     it(
-      `produces unique ${id}×${id} cases that need no lookahead`,
+      `produces unique ${id} cases of the right difficulty that need no lookahead`,
       () => {
-        for (let seed = 1; seed <= (n >= 8 ? 4 : 10); seed++) {
+        for (let seed = 1; seed <= (n >= 8 ? 4 : 6); seed++) {
           const p = generate(id, seed * 7919);
           expect(p.size).toBe(n);
           expect(p.variant).toBe(id);
@@ -131,6 +147,17 @@ describe('generate', () => {
           const res = solveLogic(p, PLAIN);
           expect(res.solved).toBe(true);
           expect(res.positions).toEqual(p.solution);
+          // Easy needs nothing but reading the statements; Hard gets stuck on that again and again, and says less.
+          const said = p.clues.flat();
+          const rooms = said.filter((clue) => clue.kind === 'room').length;
+          if (difficulty === 'e') expect(solveLogic(p, READING).solved).toBe(true);
+          else expect(rooms).toBeLessThanOrEqual(Math.ceil(n / 2));
+          if (difficulty === 'h') {
+            expect(effort(res.steps)).toBeGreaterThanOrEqual(HARD_EFFORT[n]);
+            expect(solveLogic(p, READING).solved).toBe(false);
+            expect(rooms).toBeLessThanOrEqual(2);
+            expect(said.length - n).toBeLessThanOrEqual(Math.floor(n / 2));
+          }
         }
       },
       120_000,
@@ -214,7 +241,21 @@ describe('validate', () => {
 
 describe('solveLogic', () => {
   it('solves a small case with plain deductions', () => {
-    expect(solveLogic(UNIQUE)).toEqual({ solved: true, positions: [1, 5, 6], level: PLAIN, open: 0 });
+    expect(solveLogic(UNIQUE)).toMatchObject({ solved: true, positions: [1, 5, 6], level: READING, open: 0 });
+  });
+
+  it('reports the techniques it needed beyond reading the statements', () => {
+    // Person 2 is somewhere in the left column, which no statement tells the others: they have to see it.
+    const crowded = tiny([[], [], [{ kind: 'room', room: 0 }]]);
+    expect(solveLogic(crowded, READING)).toMatchObject({ level: READING, steps: [0, 0, 0, 0], open: 18 });
+    expect(solveLogic(crowded)).toMatchObject({ level: CROWDING, steps: [0, 2, 0, 0], open: 12 });
+    // The victim and person 1 are above person 2, so only person 2 can reach the bottom row. And the victim can't be
+    // in the left-hand room, a single column, where nobody could share it.
+    const line = tiny([[{ kind: 'above', other: 2 }], [{ kind: 'above', other: 2 }], []]);
+    expect(solveLogic(line, CROWDING)).toMatchObject({ level: READING, steps: [3, 0, 0, 0], open: 15 });
+    expect(solveLogic(line, LINES)).toMatchObject({ level: LINES, steps: [3, 0, 1, 0], open: 12 });
+    expect(solveLogic(line)).toMatchObject({ level: SCENE, steps: [3, 0, 1, 1], open: 10 });
+    expect(effort(solveLogic(line).steps)).toBe(2);
   });
 
   it('does not guess on an ambiguous case', () => {

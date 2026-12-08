@@ -1,4 +1,5 @@
-import { mulberry32, pick, shuffle, type Rng } from '../../core/rng';
+import { splitVariant, withDifficulties } from '../../core/difficulty';
+import { mulberry32, pick, randInt, shuffle, type Rng } from '../../core/rng';
 
 /**
  * Nurikabe: shade cells (sea) so that every number lies in an island of exactly that many orthogonally connected
@@ -14,12 +15,13 @@ export interface NurikabePuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '7', label: '7×7' },
   { id: '8', label: '8×8' },
   { id: '9', label: '9×9' },
   { id: '10', label: '10×10' },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 
 export const DEFAULT_VARIANT = '7';
 
@@ -533,18 +535,26 @@ const TECHNIQUES = [
   islandBottlenecks,
   islandCompletions,
 ];
+/** Technique levels: everything up to reachability, then sea and island bottlenecks, then island completions. */
+export const BASIC = 0;
+export const BOTTLENECKS = 1;
+export const COMPLETIONS = 2;
+/** The level of each technique. */
+const LEVEL_OF = [BASIC, BASIC, BASIC, BASIC, BASIC, BOTTLENECKS, BOTTLENECKS, COMPLETIONS];
 
 /**
- * Applies all deduction techniques, cheapest first, until nothing changes. Returns false on contradiction.
- * Every technique is a sound consequence of the rules, so no branching is involved.
+ * Applies the deduction techniques up to `maxLevel`, cheapest first, until nothing changes. Returns false on
+ * contradiction. Every technique is a sound consequence of the rules, so no branching is involved. `steps[level]`
+ * counts the times a technique of that level was needed because nothing cheaper applied.
  */
-function propagate(ctx: Ctx, g: Uint8Array): boolean {
+function propagate(ctx: Ctx, g: Uint8Array, maxLevel = COMPLETIONS, steps?: number[]): boolean {
   try {
     for (;;) {
       if (fillByCount(ctx, g)) continue;
       const a = analyze(ctx, g);
-      if (TECHNIQUES.some((technique) => technique(ctx, a, g))) continue;
-      return true;
+      const used = TECHNIQUES.findIndex((technique, t) => LEVEL_OF[t] <= maxLevel && technique(ctx, a, g));
+      if (used < 0) return true;
+      if (steps) steps[LEVEL_OF[used]]++;
     }
   } catch (e) {
     if (e === CONTRADICTION) return false;
@@ -557,14 +567,19 @@ const initialGrid = (ctx: Ctx): Uint8Array => Uint8Array.from(ctx.clues, (v) => 
 /**
  * Human-style solver: repeatedly applies sound deductions (complete/overgrown islands, cells touching two islands,
  * unreachable cells, forced island and sea exits, 2×2 pools, sea and island bottlenecks, and a small enumeration of
- * the ways each island can be completed) without guessing. `sea[i]` is true for cells proven to be sea.
+ * the ways each island can be completed) without guessing. `sea[i]` is true for cells proven to be sea. `maxLevel`
+ * restricts the techniques; `steps[level]` is how often each level was needed (see `propagate`).
  */
-export function solveLogic(puzzle: NurikabePuzzle): { solved: boolean; sea: boolean[] } {
+export function solveLogic(
+  puzzle: NurikabePuzzle,
+  maxLevel = COMPLETIONS,
+): { solved: boolean; sea: boolean[]; steps: number[] } {
   const ctx = makeCtx(puzzle.size, puzzle.clues);
   const g = initialGrid(ctx);
-  const ok = propagate(ctx, g);
+  const steps = [0, 0, 0];
+  const ok = propagate(ctx, g, maxLevel, steps);
   const sea = Array.from(g, (v) => v === SEA);
-  return { solved: ok && !g.includes(UNKNOWN) && validate(puzzle, sea), sea };
+  return { solved: ok && !g.includes(UNKNOWN) && validate(puzzle, sea), sea, steps };
 }
 
 /** Counts solutions up to `limit` by propagation plus branching on an unknown cell next to land. */
@@ -780,12 +795,17 @@ const cluesOf = (d: Draft): number[] => {
   return clues;
 };
 
-/** Runs the logic solver on a draft's clues, returning the resulting knowledge grid and its unknown count. */
-const attempt = (n: number, d: Draft): { grid: Uint8Array; unknown: number } => {
+/**
+ * Runs the logic solver (techniques up to `maxLevel`) on a draft's clues, returning the resulting knowledge grid, its
+ * unknown count and how many times the basic techniques were stuck.
+ */
+const attempt = (n: number, d: Draft, maxLevel: number): { grid: Uint8Array; unknown: number; stuck: number } => {
   const ctx = makeCtx(n, cluesOf(d));
   const grid = initialGrid(ctx);
-  if (!propagate(ctx, grid)) return { grid, unknown: Infinity };
-  return { grid, unknown: grid.reduce((s, v) => s + (v === UNKNOWN ? 1 : 0), 0) };
+  const steps = [0, 0, 0];
+  if (!propagate(ctx, grid, maxLevel, steps)) return { grid, unknown: Infinity, stuck: 0 };
+  const unknown = grid.reduce((s, v) => s + (v === UNKNOWN ? 1 : 0), 0);
+  return { grid, unknown, stuck: steps[BOTTLENECKS] + steps[COMPLETIONS] };
 };
 
 /**
@@ -821,18 +841,48 @@ function repairs(rng: Rng, d: Draft, grid: Uint8Array, n: number, adj: number[][
 }
 
 /** Grows islands into the sea while the puzzle stays fully solvable, until the sea is down to TARGET_SEA. */
-function densify(rng: Rng, d: Draft, n: number, adj: number[][]): Draft {
+function densify(rng: Rng, d: Draft, n: number, adj: number[][], maxLevel: number): Draft {
   const target = Math.floor(TARGET_SEA * n * n);
   let sea = d.owner.reduce((s, o) => s + (o < 0 ? 1 : 0), 0);
   for (const x of shuffle(rng, Array.from(d.owner.keys()))) {
     if (sea <= target) break;
     if (d.owner[x] >= 0) continue;
     const next: Draft = { owner: d.owner.slice(), numberAt: [...d.numberAt] };
-    if (!flip(rng, next, n, adj, x) || attempt(n, next).unknown > 0) continue;
+    if (!flip(rng, next, n, adj, x) || attempt(n, next, maxLevel).unknown > 0) continue;
     d = next;
     sea--;
   }
   return d;
+}
+
+/** Hard puzzles make the basic techniques get stuck at least this many times. */
+const hardTarget = (n: number): number => n - 2;
+/** Changes tried on one solved layout to make it hard. */
+const HARDEN_TRIES = 150;
+/** Layouts a Hard puzzle may go through before the hardest one found is taken. */
+const HARD_LAYOUTS = 24;
+
+/**
+ * Hill-climbs a solved draft towards `target` stuck points: a random cell is flipped or a random island's number
+ * moved, and the change is kept when the puzzle stays fully solvable and the basic techniques get stuck at least as
+ * often as before.
+ */
+function harden(rng: Rng, d: Draft, n: number, adj: number[][], target: number): { d: Draft; stuck: number } {
+  let { stuck } = attempt(n, d, COMPLETIONS);
+  for (let tries = 0; tries < HARDEN_TRIES && stuck < target; tries++) {
+    const next: Draft = { owner: d.owner.slice(), numberAt: [...d.numberAt] };
+    if (rng() < 0.5) {
+      const id = randInt(rng, next.numberAt.length);
+      const others = membersOf(next.owner, id).filter((c) => c !== next.numberAt[id]);
+      if (others.length === 0) continue;
+      next.numberAt[id] = pick(rng, others);
+    } else if (!flip(rng, next, n, adj, randInt(rng, n * n))) continue;
+    const r = attempt(n, next, COMPLETIONS);
+    if (r.unknown > 0 || r.stuck < stuck) continue;
+    d = next;
+    stuck = r.stuck;
+  }
+  return { d, stuck };
 }
 
 /**
@@ -841,16 +891,24 @@ function densify(rng: Rng, d: Draft, n: number, adj: number[][]): Draft {
  * and land (or a nearby island's number is moved), taking the first change that leaves fewer cells unresolved (or a
  * sideways step, a bounded number of times) and restarting from a fresh layout when no change helps. Islands are then
  * grown towards ~57% sea where that keeps the puzzle solvable. Deterministic for (variant, seed).
+ *
+ * Easy does all of this with the basic techniques only, so they are all the puzzle needs. Hard goes on changing the
+ * finished layout until the basic techniques get stuck `hardTarget` times, moving to another layout when one will
+ * not get there.
  */
 export function generate(variant: string, seed: number): NurikabePuzzle {
-  const id = VARIANTS.some((v) => v.id === variant) ? variant : DEFAULT_VARIANT;
-  const size = Number(id);
+  const { size: sizeId, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const size = Number(sizeId);
+  const maxLevel = difficulty === 'e' ? BASIC : COMPLETIONS;
   const rng = mulberry32(seed);
   const adj = neighbors(size);
-  for (;;) {
+  const target = difficulty === 'h' ? hardTarget(size) : 0;
+  let hardest: { puzzle: NurikabePuzzle; stuck: number } | null = null;
+  for (let layouts = 1; ; layouts++) {
+    if (hardest && layouts > HARD_LAYOUTS) return hardest.puzzle;
     let d = layout(rng, size, adj);
     if (!d) continue;
-    let best = attempt(size, d);
+    let best = attempt(size, d, maxLevel);
     for (let plateau = 0; best.unknown > 0 && plateau < MAX_PLATEAU; ) {
       let equal: { d: Draft; r: typeof best } | null = null;
       let improved = false;
@@ -859,7 +917,7 @@ export function generate(variant: string, seed: number): NurikabePuzzle {
         const next: Draft = { owner: d.owner.slice(), numberAt: [...d.numberAt] };
         if (!move(next)) continue;
         if (++scanned > MAX_SCAN) break;
-        const r = attempt(size, next);
+        const r = attempt(size, next, maxLevel);
         if (r.unknown < best.unknown) {
           d = next;
           best = r;
@@ -875,9 +933,13 @@ export function generate(variant: string, seed: number): NurikabePuzzle {
       plateau++;
     }
     if (best.unknown > 0) continue;
-    d = densify(rng, d, size, adj);
+    d = densify(rng, d, size, adj, maxLevel);
+    let stuck = 0;
+    if (target) ({ d, stuck } = harden(rng, d, size, adj, target));
     const solution = Array.from(d.owner, (o) => o < 0);
-    const puzzle: NurikabePuzzle = { size, clues: cluesOf(d), solution, variant: id, seed };
-    if (validate(puzzle, puzzle.solution) && countSolutions(puzzle) === 1) return puzzle;
+    const puzzle: NurikabePuzzle = { size, clues: cluesOf(d), solution, variant: sizeId + difficulty, seed };
+    if (!validate(puzzle, puzzle.solution) || countSolutions(puzzle) !== 1) continue;
+    if (stuck >= target) return puzzle;
+    if (!hardest || stuck > hardest.stuck) hardest = { puzzle, stuck };
   }
 }

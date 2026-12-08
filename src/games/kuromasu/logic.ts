@@ -3,7 +3,8 @@
  * its row and column until a shaded cell or the edge. Shaded cells never touch side by side, numbered cells are never
  * shaded, and all unshaded cells form one connected area.
  */
-import { ANY, connectedGroup, fixpoint, gridNeighbours, NO, probe, search, YES, type Doms, type Propagator } from '../../core/csp';
+import { ANY, connectedGroup, deduce, gridNeighbours, isSingle, NO, search, YES, type Doms, type Propagator } from '../../core/csp';
+import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, shuffle, type Rng } from '../../core/rng';
 
 export interface KuromasuPuzzle {
@@ -16,11 +17,12 @@ export interface KuromasuPuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '5', label: '5×5' },
   { id: '7', label: '7×7' },
   { id: '9', label: '9×9' },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '7';
 
 type Shape = Pick<KuromasuPuzzle, 'size' | 'clues'>;
@@ -121,16 +123,15 @@ export function validate(p: Shape, grid: boolean[]): boolean {
 }
 
 /**
- * Human-style solver (no guessing): visibility counts, no touching shaded cells, connected white area, plus one-step
- * lookahead. `shaded` marks the cells known to be shaded.
+ * Human-style solver (no guessing): visibility counts, no touching shaded cells, connected white area, plus (with
+ * `lookahead`) one-step lookahead. `shaded` marks the cells known to be shaded; `lookaheads` counts the times the
+ * plain deductions got stuck.
  */
-export function solveLogic(p: Shape): { solved: boolean; shaded: boolean[] } {
+export function solveLogic(p: Shape, lookahead = true): { solved: boolean; shaded: boolean[]; lookaheads: number } {
   const d = startDoms(p);
-  const props = propagators(p);
-  let ok = fixpoint(d, props);
-  if (ok && d.some((m) => m === ANY)) ok = probe(d, props);
+  const { ok, lookaheads } = deduce(d, propagators(p), lookahead);
   const shaded = Array.from(d, (m) => m === YES);
-  return { solved: ok && d.every((m) => m === YES || m === NO) && validate(p, shaded), shaded };
+  return { solved: ok && d.every(isSingle) && validate(p, shaded), shaded, lookaheads };
 }
 
 /** Counts solutions (up to `limit`) by propagation plus backtracking. */
@@ -169,23 +170,47 @@ function randomShading(rng: Rng, n: number): boolean[] {
   return shaded;
 }
 
-/** Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed). */
+/** Easy gets back one number for every two it can't do without, so there is always more than one place to go on. */
+const EASY_SPARE = 0.5;
+
+/** Hard, by size: the lookaheads a grid must need, and how many grids to try before settling for the best seen. */
+const HARD: Record<string, { lookaheads: number; tries: number }> = {
+  '5': { lookaheads: 5, tries: 16 },
+  '7': { lookaheads: 15, tries: 8 },
+  '9': { lookaheads: 24, tries: 4 },
+};
+
+/**
+ * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
+ * Numbers are dropped in random order while the grid stays solvable: by plain deductions for Easy, with lookahead
+ * for Medium and Hard. Hard keeps trying shadings until one needs lookahead often enough.
+ */
 export function generate(variant: string, seed: number): KuromasuPuzzle {
-  const id = VARIANTS.some((v) => v.id === variant) ? variant : DEFAULT_VARIANT;
-  const n = Number(id);
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const n = Number(size);
+  const lookahead = difficulty !== 'e';
   const rng = mulberry32(seed);
-  for (;;) {
+  let best: KuromasuPuzzle | undefined;
+  let most = -1;
+  for (let tries = 0; ; ) {
     const solution = randomShading(rng, n);
-    const clues = solution.map((s, i) => (s ? 0 : seen(n, solution, i)));
-    const p: KuromasuPuzzle = { size: n, clues, solution, variant: id, seed };
-    if (!solveLogic(p).solved) continue;
-    // Drop numbers while the grid stays solvable.
+    const all = solution.map((s, i) => (s ? 0 : seen(n, solution, i)));
+    const clues = all.slice();
+    const p: KuromasuPuzzle = { size: n, clues, solution, variant: size + difficulty, seed };
+    if (!solveLogic(p, lookahead).solved) continue;
     for (const i of shuffle(rng, Array.from({ length: n * n }, (_, k) => k))) {
       if (!clues[i]) continue;
-      const keep = clues[i];
       clues[i] = 0;
-      if (!solveLogic(p).solved) clues[i] = keep;
+      if (!solveLogic(p, lookahead).solved) clues[i] = all[i];
     }
-    if (countSolutions(p) === 1) return p;
+    if (difficulty === 'e') {
+      const dropped = shuffle(rng, clues.flatMap((k, i) => (k || solution[i] ? [] : [i])));
+      for (const i of dropped.slice(0, Math.round(clues.filter(Boolean).length * EASY_SPARE))) clues[i] = all[i];
+    }
+    if (countSolutions(p) !== 1) continue;
+    if (difficulty !== 'h') return p;
+    const { lookaheads } = solveLogic(p);
+    if (lookaheads > most) [best, most] = [p, lookaheads];
+    if (most >= HARD[size].lookaheads || ++tries === HARD[size].tries) return best!;
   }
 }

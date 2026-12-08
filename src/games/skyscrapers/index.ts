@@ -1,8 +1,9 @@
+import { sizeAxes } from '../../core/difficulty';
 import { buildEdgeBoard } from '../../core/edgeboard';
 import { t } from '../../core/i18n';
 import { gridPeers, mountPad, newPadState, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
 import type { GameModule } from '../../core/types';
-import { DEFAULT_VARIANT, VARIANTS, visible, type SkyscrapersPuzzle } from './logic';
+import { DEFAULT_VARIANT, SIZES, VARIANTS, visible, type SkyscrapersPuzzle } from './logic';
 
 export const skyscrapers: GameModule<SkyscrapersPuzzle, PadState> = {
   id: 'skyscrapers',
@@ -11,6 +12,7 @@ export const skyscrapers: GameModule<SkyscrapersPuzzle, PadState> = {
   icon: `<svg viewBox="0 0 30 30" fill="currentColor"><rect x="3" y="14" width="6" height="14" rx="1"/><rect x="11" y="6" width="6" height="22" rx="1"/><rect x="19" y="10" width="6" height="18" rx="1"/><path d="M2 29h26" stroke="currentColor" stroke-width="2"/><g style="fill:var(--surface)" font-family="system-ui,sans-serif" font-weight="700" font-size="5.5" text-anchor="middle"><text x="6" y="22">2</text><text x="14" y="22">4</text><text x="22" y="22">3</text></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   newState: (p) => newPadState(new Array(p.size * p.size).fill(0)),
   isSolved: (p, s) => padSolved(p.solution, s),
   mistakes: (p, s) => padMistakes(new Array(p.size * p.size).fill(0), p.solution, s),

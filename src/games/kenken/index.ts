@@ -1,8 +1,9 @@
+import { sizeAxes } from '../../core/difficulty';
 import { gridPeers, mountPad, newPadState, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
 import { regionWalls } from '../../core/regions';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, VARIANTS, cageOf, opSymbol, type KenKenPuzzle } from './logic';
+import { DEFAULT_VARIANT, SIZES, VARIANTS, cageOf, opSymbol, type KenKenPuzzle } from './logic';
 import { t } from '../../core/i18n';
 
 /** Single-cell cages are shown as given digits. */
@@ -21,6 +22,7 @@ export const kenken: GameModule<KenKenPuzzle, PadState> = {
   icon: `<svg viewBox="0 0 30 30" fill="none" stroke="currentColor"><rect x="2" y="2" width="26" height="26" rx="2" stroke-width="2"/><path d="M15 2v13M2 15h26M21 15v13" stroke-width="2.2"/><path d="M8.5 2v26M2 21.5h13" stroke-width="0.8" opacity="0.5"/><g fill="currentColor" stroke="none" font-family="system-ui,sans-serif" font-weight="700" font-size="6.5"><text x="3.5" y="8.5">6×</text><text x="16.5" y="8.5">3−</text><text x="3.5" y="21.5">7+</text></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   newState: (p) => newPadState(givensOf(p)),
   isSolved: (p, s) => padSolved(p.solution, s),
   mistakes: (p, s) => padMistakes(givensOf(p), p.solution, s),

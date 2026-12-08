@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../../core/rng';
 import {
   DEFAULT_VARIANT,
+  HARD_EFFORT,
+  SIZES,
   VARIANTS,
   counts,
   countSolutions,
+  effort,
   findDeductions,
   floodOpen,
   generate,
@@ -165,10 +168,29 @@ describe('solveLogic / countSolutions', () => {
     expect(countSolutions(p)).toBe(2);
   });
 
-  it('solves a board that only needs the opening and single rules', () => {
+  it('solves a board that only needs the opening', () => {
     const p = board(['....', '....', '...*'], 0);
-    expect(solveLogic(p)).toEqual({ solved: true, revealed: p.mines.map((m) => !m), flagged: p.mines });
+    const steps = { single: 0, pair: 0, enumerate: 0, global: 0 };
+    expect(solveLogic(p)).toEqual({ solved: true, revealed: p.mines.map((m) => !m), flagged: p.mines, steps });
     expect(countSolutions(p)).toBe(1);
+  });
+
+  it('counts how often each technique was needed, and stops at the technique allowed', () => {
+    // The three-number board of the enumeration test: single numbers give nothing, comparing two doesn't either.
+    const p = board(['...*.', '*....', '..*..', '.....'], 15);
+    const full = solveLogic(p);
+    expect(full.steps.enumerate).toBeGreaterThan(0);
+    expect(effort(full.steps)).toBe(full.steps.pair + 3 * (full.steps.enumerate + full.steps.global));
+    const weaker = solveLogic(p, 'pair');
+    expect(weaker.solved).toBe(false);
+    expect(weaker.steps).toEqual({ single: 0, pair: 0, enumerate: 0, global: 0 });
+    expect(weaker.revealed.filter(Boolean)).toHaveLength(4);
+  });
+
+  it('stops once every safe cell is open, whatever mines are left to flag', () => {
+    // The corner mine touches no number the player can use; only the mine count would place it.
+    const p = board(['....', '....', '..**', '..**'], 0);
+    expect(solveLogic(p)).toMatchObject({ solved: true, steps: { single: 0, pair: 0, enumerate: 0, global: 0 } });
   });
 });
 
@@ -216,10 +238,20 @@ describe('validate', () => {
 describe('generate', () => {
   it('has the expected variants', () => {
     expect(VARIANTS.map((v) => v.id)).toContain(DEFAULT_VARIANT);
-    expect(VARIANTS.map((v) => [v.id, v.width, v.height, v.mines])).toEqual([
-      ['9x9', 9, 9, 10],
-      ['9x16', 9, 16, 25],
+    expect(VARIANTS.map((v) => [v.id, v.label, v.width, v.height, v.mines])).toEqual([
+      ['9x9e', '9×9 Easy', 9, 9, 8],
+      ['9x9', '9×9 Medium', 9, 9, 10],
+      ['9x9h', '9×9 Hard', 9, 9, 14],
+      ['9x16e', '9×16 Easy', 9, 16, 18],
+      ['9x16', '9×16 Medium', 9, 16, 25],
+      ['9x16h', '9×16 Hard', 9, 16, 32],
     ]);
+    expect(SIZES.map((size) => size.id)).toEqual(['9x9', '9x16']);
+  });
+
+  it('keeps the Medium boards of before there were difficulties', () => {
+    const mines = generate('9x9', 7919, 0).mines.flatMap((m, i) => (m ? [i] : []));
+    expect(mines).toEqual([4, 8, 13, 15, 16, 17, 33, 35, 37, 69]);
   });
 
   it('is deterministic for (variant, seed, start)', () => {
@@ -238,7 +270,7 @@ describe('generate', () => {
       const n = v.width * v.height;
       const w = v.width;
       const starts = [0, w - 1, n - w, n - 1, Math.floor(w / 2), w * 4, w * 5 - 1, Math.floor(n / 2), n - 2, w + 1];
-      for (let s = 1; s <= 30; s++) {
+      for (let s = 1; s <= (v.id.endsWith('h') ? 12 : 30); s++) {
         const start = starts[s % starts.length];
         const p = generate(v.id, s * 7919, start);
         expect(p).toMatchObject({ width: v.width, height: v.height, start, variant: v.id, seed: s * 7919 });
@@ -251,6 +283,12 @@ describe('generate', () => {
         expect(countSolutions(p)).toBe(1);
         expect(validate(p, p.mines)).toBe(true);
         expect(JSON.parse(JSON.stringify(p))).toEqual(p);
+        // Easy falls to single numbers; Hard needs a whole frontier or the mine count, and plenty of stuck moments.
+        if (v.id.endsWith('e')) expect(solveLogic(p, 'single').solved).toBe(true);
+        if (v.id.endsWith('h')) {
+          expect(solveLogic(p, 'pair').solved).toBe(false);
+          expect(effort(res.steps)).toBeGreaterThanOrEqual(HARD_EFFORT[`${v.width}x${v.height}`]);
+        }
       }
     }, 30_000);
   }

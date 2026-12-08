@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countSolutions, DEFAULT_VARIANT, generate, type HitoriPuzzle, solveLogic, validate, VARIANTS } from './logic';
+import { countSolutions, DEFAULT_VARIANT, generate, type HitoriPuzzle, LOCAL, solveLogic, validate, VARIANTS } from './logic';
 
 const puzzle = (size: number, numbers: number[], solution: boolean[] = []): HitoriPuzzle => ({
   size,
@@ -23,20 +23,34 @@ describe('generate', () => {
 
   it('falls back to the default variant', () => {
     expect(generate('nope', 1).variant).toBe(DEFAULT_VARIANT);
+    expect(generate('9h', 1)).toEqual(generate(DEFAULT_VARIANT, 1));
+  });
+
+  it('offers every size at three difficulties', () => {
+    expect(VARIANTS.map((v) => v.id)).toEqual(['6e', '6', '6h', '7e', '7', '7h', '8e', '8', '8h']);
+    expect(generate('8h', 3).variant).toBe('8h');
   });
 
   for (const { id } of VARIANTS) {
     it(`variant ${id}: unique, logically solvable and consistent`, () => {
-      for (let seed = 1; seed <= 15; seed++) {
+      for (let seed = 1; seed <= 8; seed++) {
         const p = generate(id, seed);
-        const n = Number(id);
+        const n = parseInt(id);
         expect(p.size).toBe(n);
         expect(p.numbers).toHaveLength(n * n);
         expect(p.numbers.every((x) => Number.isInteger(x) && x >= 1 && x <= n)).toBe(true);
         expect(p.solution).toHaveLength(n * n);
         expect(countSolutions(p)).toBe(1);
         expect(validate(p, p.solution)).toBe(true);
-        expect(solveLogic(p)).toEqual({ solved: true, shaded: p.solution });
+        const { rounds, open, ...result } = solveLogic(p);
+        expect(result).toEqual({ solved: true, shaded: p.solution });
+        // Easy never needs connectivity; Hard needs it again and again, with much of the grid still open.
+        expect(solveLogic(p, LOCAL).solved).toBe(rounds === 0);
+        if (id.endsWith('e')) expect(rounds).toBe(0);
+        if (id.endsWith('h')) {
+          expect(rounds).toBeGreaterThanOrEqual(3);
+          expect(open).toBeGreaterThanOrEqual((n * n) / 5);
+        }
         const density = p.solution.filter(Boolean).length / (n * n);
         expect(density).toBeGreaterThan(0.15);
         expect(density).toBeLessThan(0.4);
@@ -102,12 +116,13 @@ describe('solveLogic techniques', () => {
   });
 
   it('connectivity: cells whose shading would split the unshaded area are unshaded', () => {
-    // Local rules alone leave (4,0) and (4,4) undecided; connectivity finishes it.
+    // Local rules alone leave six cells undecided; connectivity finishes it.
     const numbers = [5, 1, 2, 4, 3, 5, 2, 2, 5, 2, 2, 2, 4, 3, 1, 4, 3, 2, 1, 2, 4, 4, 3, 2, 2];
     const solution = shade(5, [5, 7, 9, 11, 17, 20, 24]);
     const p = puzzle(5, numbers, solution);
     expect(countSolutions(p)).toBe(1);
-    expect(solveLogic(p)).toEqual({ solved: true, shaded: solution });
+    expect(solveLogic(p)).toEqual({ solved: true, shaded: solution, rounds: 1, open: 6 });
+    expect(solveLogic(p, LOCAL).solved).toBe(false);
   });
 
   it('does not guess on ambiguous puzzles', () => {

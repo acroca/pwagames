@@ -1,8 +1,9 @@
+import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { cyclePaint } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, sight, VARIANTS, WHITE, type LightUpPuzzle } from './logic';
+import { DEFAULT_VARIANT, sight, SIZES, VARIANTS, WHITE, type LightUpPuzzle } from './logic';
 
 const EMPTY = 0;
 const BULB = 1;
@@ -21,6 +22,7 @@ export const lightup: GameModule<LightUpPuzzle, LightUpState> = {
   icon: `<svg viewBox="0 0 30 30"><rect x="2" y="2" width="26" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2" y="2" width="9" height="9" fill="currentColor"/><rect x="19" y="19" width="9" height="9" fill="currentColor"/><path d="M15 6v18M6 15h18" stroke="currentColor" stroke-width="5" opacity=".28"/><circle cx="15" cy="15" r="5" fill="currentColor"/></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ cells: new Array(p.size * p.size).fill(EMPTY) }),
   isSolved: (p, s) => s.cells.every((v, i) => (v === BULB) === p.solution[i]),
   mistakes: (p, s) =>

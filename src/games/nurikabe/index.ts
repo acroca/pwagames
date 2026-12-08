@@ -1,7 +1,8 @@
+import { sizeAxes } from '../../core/difficulty';
 import { cyclePaint } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, VARIANTS, type NurikabePuzzle } from './logic';
+import { DEFAULT_VARIANT, SIZES, VARIANTS, type NurikabePuzzle } from './logic';
 import { t } from '../../core/i18n';
 
 const EMPTY = 0;
@@ -33,6 +34,7 @@ export const nurikabe: GameModule<NurikabePuzzle, NurikabeState> = {
   icon: `<svg viewBox="0 0 30 30"><path fill="currentColor" fill-rule="evenodd" d="M2 2h26v26H2zM4 4h10v15H4zM18 16h8v10h-8z"/><g font-family="system-ui,sans-serif" font-weight="700" font-size="8" text-anchor="middle" fill="currentColor"><text x="9" y="12">3</text><text x="22" y="24">2</text></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ cells: new Array(p.size * p.size).fill(EMPTY) }),
   isSolved: (p, s) => s.cells.every((v, i) => (v === SEA) === p.solution[i]),
   mistakes: (p, s) =>

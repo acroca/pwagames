@@ -1,3 +1,4 @@
+import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
 
 /**
@@ -13,15 +14,13 @@ export interface SudokuPuzzle {
   seed: number;
 }
 
-/** The 9×9 variants keep their original ids (difficulties) so older saves and best times stay valid. */
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '4', label: '4×4' },
   { id: '6', label: '6×6' },
-  { id: 'easy', label: '9×9 Easy' },
-  { id: 'medium', label: '9×9 Medium' },
-  { id: 'hard', label: '9×9 Hard' },
+  { id: '9', label: '9×9' },
 ];
-export const DEFAULT_VARIANT = 'easy';
+export const VARIANTS = withDifficulties(SIZES);
+export const DEFAULT_VARIANT = '9e';
 
 /** Supported grid sizes and their box shape (rows × columns). */
 export const BOXES: Record<number, [number, number]> = { 4: [2, 2], 6: [2, 3], 9: [3, 3] };
@@ -36,7 +35,6 @@ export const sizeOf = (puzzle: { givens: ArrayLike<number> }): number => Math.ro
  * 3 = + naked/hidden triples, X-Wing, Swordfish, XY-Wing.
  */
 export type Level = 1 | 2 | 3;
-export const LEVELS: Record<string, Level> = { easy: 1, medium: 2, hard: 3 };
 
 /** Precomputed layout of one grid size. */
 export interface Geometry {
@@ -459,6 +457,7 @@ export function validate(puzzle: { givens: number[] }, grid: number[]): boolean 
 interface Recipe {
   /** Grid side. */
   size: number;
+  /** The hardest technique level the solver may use. */
   level: Level;
   /** Inclusive range the target clue count is drawn from. */
   clues: [number, number];
@@ -466,19 +465,28 @@ interface Recipe {
   floor: number;
   /** The hardest technique level the puzzle must need (all lower levels must fail). */
   needs: Level;
+  /** Attempts that must need `needs` before settling for one level less (never, if absent). */
+  settle?: number;
 }
 
+/**
+ * What each variant asks for. A 4×4 never needs more than singles, so its levels differ in clues alone: Hard is the
+ * fewest a 4×4 can have. On 6×6 Easy and Medium are singles puzzles (Medium very rarely meets a locked candidate)
+ * and Hard needs locked candidates or pairs, which few 6×6 grids allow: hence the many attempts.
+ */
 const RECIPES: Record<string, Recipe> = {
+  '4e': { size: 4, level: 1, clues: [8, 10], floor: 8, needs: 1 },
   '4': { size: 4, level: 1, clues: [5, 7], floor: 5, needs: 1 },
+  '4h': { size: 4, level: 1, clues: [4, 4], floor: 4, needs: 1 },
+  '6e': { size: 6, level: 1, clues: [16, 18], floor: 16, needs: 1 },
   '6': { size: 6, level: 2, clues: [12, 15], floor: 12, needs: 1 },
-  easy: { size: 9, level: 1, clues: [36, 42], floor: 36, needs: 1 },
-  medium: { size: 9, level: 2, clues: [28, 34], floor: 28, needs: 2 },
-  hard: { size: 9, level: 3, clues: [23, 27], floor: 23, needs: 3 },
+  '6h': { size: 6, level: 2, clues: [9, 12], floor: 9, needs: 2, settle: 1500 },
+  '9e': { size: 9, level: 1, clues: [36, 42], floor: 36, needs: 1 },
+  '9': { size: 9, level: 2, clues: [28, 34], floor: 28, needs: 2 },
+  '9h': { size: 9, level: 3, clues: [23, 27], floor: 23, needs: 3, settle: 60 },
 };
 /** Attempts that keep 180° rotational symmetry before also removing single clues. */
 const SYMMETRIC_TRIES = 25;
-/** Hard attempts that must need a level-3 technique before settling for anything beyond singles. */
-const HARD_TRIES = 60;
 
 /**
  * Removes clues in random order, first in 180°-symmetric pairs and then (unless `symmetric`) one by one, keeping
@@ -513,18 +521,20 @@ function dig(rng: Rng, solution: Uint8Array, recipe: Recipe, needs: Level, symme
 }
 
 /**
- * Generates a puzzle with a unique solution that the logic solver finishes at the variant's level: 4×4 and easy
- * need only singles; 6×6 may also use locked candidates or pairs; medium needs locked candidates or pairs; hard
- * needs triples, fish or an XY-Wing (falling back to anything beyond singles if many attempts fail). Unknown variants are generated as the default one.
+ * Generates a puzzle with a unique solution that the logic solver finishes at the variant's level (a size followed
+ * by a difficulty suffix, see `VARIANTS` and `RECIPES`). On 9×9, Easy needs only singles, Medium needs locked
+ * candidates or pairs, and Hard needs triples, fish or an XY-Wing. A Hard recipe settles for one level less if many
+ * attempts fail. Unknown variants are generated as the default one.
  */
 export function generate(variant: string, seed: number): SudokuPuzzle {
-  const id = variant in RECIPES ? variant : DEFAULT_VARIANT;
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const id = size + difficulty;
   const recipe = RECIPES[id];
   const rng = mulberry32(seed);
   for (let attempt = 0; ; attempt++) {
     const solution = new Uint8Array(recipe.size * recipe.size);
     search(solution, () => true, rng);
-    const needs = recipe.needs === 3 && attempt >= HARD_TRIES ? 2 : recipe.needs;
+    const needs = attempt >= (recipe.settle ?? Infinity) ? ((recipe.needs - 1) as Level) : recipe.needs;
     const givens = dig(rng, solution, recipe, needs, attempt < SYMMETRIC_TRIES);
     if (givens) return { givens: Array.from(givens), solution: Array.from(solution), variant: id, seed };
   }

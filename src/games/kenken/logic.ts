@@ -1,3 +1,4 @@
+import { splitVariant, withDifficulties, type Difficulty } from '../../core/difficulty';
 import { mulberry32, pick, shuffle, type Rng } from '../../core/rng';
 
 export type CageOp = '+' | '-' | '*' | '/' | '=';
@@ -18,12 +19,12 @@ export interface KenKenPuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '4', label: '4×4' },
   { id: '5', label: '5×5' },
   { id: '6', label: '6×6' },
 ];
-
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '5';
 
 /** Index of the cage containing each cell. */
@@ -313,10 +314,26 @@ export function cagePass(ctx: SolverContext, cand: Uint16Array, lineElim = true)
 
 type Pass = (ctx: SolverContext, cand: Uint16Array) => PassResult;
 
-/** Cage arithmetic and naked singles only: puzzles solved by these alone are too easy. */
-const BASIC: Pass[] = [nakedSingles, (ctx, cand) => cagePass(ctx, cand, false)];
+/** Technique tiers of `solveLogic`, simplest first. */
+export const CAGES = 0;
+export const HIDDEN = 1;
+export const CONFINED = 2;
+export const SUBSETS = 3;
+
+/**
+ * The techniques, simplest first, with their tier: cage arithmetic with naked singles, hidden singles, digits a
+ * cage confines to a row or column, and naked pairs/triples.
+ */
+const TECHNIQUES: { tier: number; pass: Pass }[] = [
+  { tier: CAGES, pass: nakedSingles },
+  { tier: CAGES, pass: (ctx, cand) => cagePass(ctx, cand, false) },
+  { tier: HIDDEN, pass: hiddenSingles },
+  { tier: CONFINED, pass: cagePass },
+  { tier: SUBSETS, pass: nakedSubsets },
+];
 const SEARCH: Pass[] = [nakedSingles, hiddenSingles, cagePass];
-const FULL: Pass[] = [...SEARCH, nakedSubsets];
+/** Every technique, in the order that reaches the fixpoint quickest. */
+const QUICK: Pass[] = [...SEARCH, nakedSubsets];
 
 /** Runs techniques (cheapest first) to a fixpoint. Returns false on contradiction. */
 function propagate(ctx: SolverContext, cand: Uint16Array, passes: Pass[]): boolean {
@@ -330,21 +347,41 @@ function propagate(ctx: SolverContext, cand: Uint16Array, passes: Pass[]): boole
 
 const toGrid = (cand: Uint16Array): number[] => Array.from(cand, (m) => (POP[m] === 1 ? digitOf(m) : 0));
 
-const solveWith = (puzzle: KenKenPuzzle, passes: Pass[]): { solved: boolean; grid: number[] } => {
+/**
+ * What `solveLogic` deduces, without grading the solve: quicker, for the many puzzles that generation tries and
+ * mostly throws away.
+ */
+function deduce(puzzle: KenKenPuzzle): { solved: boolean; grid: number[] } {
   const ctx = createContext(puzzle);
   const cand = new Uint16Array(ctx.n * ctx.n).fill(ctx.full);
-  const ok = propagate(ctx, cand, passes);
+  const ok = propagate(ctx, cand, QUICK);
   const grid = toGrid(cand);
   return { solved: ok && !grid.includes(0), grid };
-};
+}
 
 /**
- * Human-style solver: cage permutation propagation (with row/column eliminations
- * of digits confined to a cage), naked/hidden singles and naked pairs/triples,
- * applied to a fixpoint without guessing. Unsolved cells are 0 in `grid`.
+ * Human-style solver: cage permutation propagation (with row/column eliminations of digits confined to a cage),
+ * naked/hidden singles and naked pairs/triples, applied to a fixpoint without guessing; `maxTier` restricts it to
+ * the simpler tiers. A technique is only tried when the ones before it are stuck, and `steps[tier]` counts how
+ * often a tier then got things going again. Unsolved cells are 0 in `grid`.
  */
-export function solveLogic(puzzle: KenKenPuzzle): { solved: boolean; grid: number[] } {
-  return solveWith(puzzle, FULL);
+export function solveLogic(
+  puzzle: KenKenPuzzle,
+  maxTier = SUBSETS,
+): { solved: boolean; grid: number[]; steps: number[] } {
+  const ctx = createContext(puzzle);
+  const cand = new Uint16Array(ctx.n * ctx.n).fill(ctx.full);
+  const techniques = TECHNIQUES.filter((t) => t.tier <= maxTier);
+  const steps = [0, 0, 0, 0];
+  let ok = true;
+  for (let t = 0; ok && t < techniques.length; ) {
+    const r = techniques[t].pass(ctx, cand);
+    ok = r !== CONTRADICTION;
+    if (r === CHANGED) steps[techniques[t].tier]++;
+    t = r === CHANGED ? 0 : t + 1;
+  }
+  const grid = toGrid(cand);
+  return { solved: ok && !grid.includes(0), grid, steps };
 }
 
 /** Counts solutions (up to `limit`) with propagation plus backtracking on the most constrained cell. */
@@ -440,17 +477,17 @@ const neighbors = (i: number, n: number): number[] => {
 };
 
 /**
- * Random partition into connected cages of mostly 2–3 cells, some 4. Isolated cells
- * become single-cell cages (at most `maxSingles`) or join an adjacent cage with room.
- * Returns null if too many isolated cells cannot be absorbed.
+ * Random partition into connected cages of 2 to 4 cells: a cage aims for 2 cells with probability `two`, for 2 or 3
+ * with probability `three`. Isolated cells become single-cell cages (at most `maxSingles`) or join an adjacent
+ * cage with room. Returns null if too many isolated cells cannot be absorbed.
  */
-function partition(rng: Rng, n: number, maxSingles: number): number[][] | null {
+function partition(rng: Rng, n: number, { two, three }: Level, maxSingles: number): number[][] | null {
   const owner = new Array<number>(n * n).fill(-1);
   const cages: number[][] = [];
   for (const start of shuffle(rng, Array.from({ length: n * n }, (_, i) => i))) {
     if (owner[start] >= 0) continue;
     const r = rng();
-    const want = r < 0.45 ? 2 : r < 0.85 ? 3 : 4;
+    const want = r < two ? 2 : r < three ? 3 : 4;
     const cells = [start];
     owner[start] = cages.length;
     while (cells.length < want) {
@@ -498,29 +535,74 @@ function makeCage(rng: Rng, cells: number[], solution: number[], n: number): Cag
   return { cells, op: '+', target: v.reduce((s, x) => s + x, 0) };
 }
 
+interface Level {
+  /** Chances that a cage aims for 2 cells, and for 2 or 3 (otherwise 4). */
+  two: number;
+  three: number;
+  /** Most single-cell cages (given digits) on a grid of side n. */
+  maxSingles: (n: number) => number;
+  /** How far a solve with these `steps` is from what the level asks for on a grid of side n (0 = it fits). */
+  miss: (steps: number[], n: number) => number;
+}
+
+/** Times a Hard puzzle of each size must need a cage-confined digit or a naked pair/triple. */
+export const HARD_STEPS: Record<number, number> = { 4: 1, 5: 2, 6: 3 };
+
 /**
- * Generates a puzzle with a unique solution that `solveLogic` fully solves.
- * Draws a random Latin square and cage partition, picks operations, and re-picks
- * the operations of cages left unsolved (or re-partitions) until it is logic-solvable.
- * Puzzles that fall to cage arithmetic and naked singles alone are rejected as too easy.
+ * What each difficulty (by variant suffix) asks of a puzzle. Easy has small cages and more given digits, and falls
+ * to cage arithmetic and naked singles alone. Medium needs more than that at least once. Hard has larger cages and
+ * no given digits, and needs the two hardest tiers again and again.
+ */
+const LEVELS: Record<Difficulty, Level> = {
+  e: {
+    two: 0.7,
+    three: 0.95,
+    maxSingles: (n) => (n <= 4 ? 3 : 4),
+    miss: ([, ...beyond]) => beyond.reduce((a, b) => a + b),
+  },
+  '': {
+    two: 0.45,
+    three: 0.85,
+    maxSingles: (n) => (n <= 4 ? 1 : 2),
+    miss: ([, ...beyond]) => (beyond.some(Boolean) ? 0 : 1),
+  },
+  h: {
+    two: 0.25,
+    three: 0.7,
+    maxSingles: () => 0,
+    miss: (steps, n) => Math.max(HARD_STEPS[n] - steps[CONFINED] - steps[SUBSETS], 0),
+  },
+};
+/** Solvable puzzles to look at before settling for the one closest to the level. */
+const TRIES = 100;
+
+/**
+ * Generates a puzzle with a unique solution that `solveLogic` fully solves, as hard as the level asks (see
+ * `LEVELS`). Draws a random Latin square and cage partition, picks operations, and re-picks the operations of cages
+ * left unsolved (or re-partitions) until it is logic-solvable. The variant is a size followed by a difficulty
+ * suffix (see `VARIANTS`); unknown ones are generated as the default.
  */
 export function generate(variant: string, seed: number): KenKenPuzzle {
-  if (!VARIANTS.some((v) => v.id === variant)) throw new Error(`Unknown KenKen variant: ${variant}`);
-  const n = Number(variant);
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const n = Number(size);
+  const level = LEVELS[difficulty];
   const rng = mulberry32(seed);
-  const maxSingles = n <= 4 ? 1 : 2;
-  for (;;) {
+  let best: KenKenPuzzle | null = null;
+  let bestMiss = Infinity;
+  for (let tries = 1; ; ) {
     const solution = latinSquare(rng, n);
     for (let attempt = 0; attempt < 6; attempt++) {
-      const parts = partition(rng, n, maxSingles);
+      const parts = partition(rng, n, level, level.maxSingles(n));
       if (!parts) continue;
       let cages = parts.map((cells) => makeCage(rng, cells, solution, n));
       for (let round = 0; round < 4; round++) {
-        const puzzle: KenKenPuzzle = { size: n, cages, solution, variant, seed };
-        const { solved, grid } = solveLogic(puzzle);
-        if (solved) {
-          if (solveWith(puzzle, BASIC).solved) break;
-          if (grid.every((v, i) => v === solution[i]) && countSolutions(puzzle) === 1) return puzzle;
+        const puzzle: KenKenPuzzle = { size: n, cages, solution, variant: size + difficulty, seed };
+        const { solved, grid } = deduce(puzzle);
+        if (solved && grid.every((v, i) => v === solution[i]) && countSolutions(puzzle) === 1) {
+          const miss = level.miss(solveLogic(puzzle).steps, n);
+          if (miss < bestMiss) [best, bestMiss] = [puzzle, miss];
+          if (!miss || tries++ >= TRIES) return best!;
+          break;
         }
         cages = cages.map((c) => (c.cells.some((i) => grid[i] === 0) ? makeCage(rng, c.cells, solution, n) : c));
       }

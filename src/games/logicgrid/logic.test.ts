@@ -3,11 +3,15 @@ import {
   AGES,
   CATEGORIES,
   DEFAULT_VARIANT,
+  EASY_ROUNDS,
+  HARD_ROUNDS,
   NAMES,
+  SIZES,
   VARIANTS,
   countSolutions,
   generate,
   solveLogic,
+  sortOf,
   validate,
   type Clue,
   type LogicGridPuzzle,
@@ -51,9 +55,15 @@ describe('generate', () => {
     expect(generate('nope', 5).variant).toBe(DEFAULT_VARIANT);
   });
 
+  it('offers every size at every difficulty, Medium under the bare size', () => {
+    expect(VARIANTS.map((v) => v.id)).toEqual(SIZES.flatMap((s) => [`${s.id}e`, s.id, `${s.id}h`]));
+    expect(VARIANTS.find((v) => v.id === '4x3h')?.label).toBe('4×12 Hard');
+    expect(generate('5x2e', 3).variant).toBe('5x2e');
+  });
+
   it('has enough names and items for every variant', () => {
-    const largest = Math.max(...VARIANTS.map((v) => Number(v.id.split('x')[0])));
-    const most = Math.max(...VARIANTS.map((v) => Number(v.id.split('x')[1])));
+    const largest = Math.max(...SIZES.map((v) => Number(v.id.split('x')[0])));
+    const most = Math.max(...SIZES.map((v) => Number(v.id.split('x')[1])));
     expect(NAMES.length).toBeGreaterThanOrEqual(largest);
     const plain = CATEGORIES.filter((_, type) => type !== AGES);
     expect(plain.length).toBeGreaterThanOrEqual(most);
@@ -64,9 +74,11 @@ describe('generate', () => {
   });
 
   for (const { id } of VARIANTS) {
-    const [n, K] = id.split('x').map(Number);
-    it(`produces unique ${id} puzzles that need no guessing`, () => {
-      for (let seed = 1; seed <= 25; seed++) {
+    const size = SIZES.find((s) => id.startsWith(s.id))!.id;
+    const difficulty = id.slice(size.length);
+    const [n, K] = size.split('x').map(Number);
+    it(`produces unique ${id} puzzles of the right difficulty that need no guessing`, () => {
+      for (let seed = 1; seed <= (difficulty ? 8 : 25); seed++) {
         const p = generate(id, seed * 7919);
         expect(p.size).toBe(n);
         expect(p.variant).toBe(id);
@@ -78,9 +90,9 @@ describe('generate', () => {
           if (c.type === AGES) expect(c.items).toEqual(c.items.map((_, i) => c.items[0] + i));
           else for (const i of c.items) expect(CATEGORIES[c.type].items[i]).toBeDefined();
         }
-        // At most a couple of clues simply name someone's item.
-        const given = p.clues.filter((c) => c.kind === 'same' && 'person' in c.a);
-        expect(given.length).toBeLessThanOrEqual(K === 1 ? 2 : 1);
+        // At most a couple of clues simply name someone's item: a few more when Easy, none when Hard.
+        const given = p.clues.filter((c) => sortOf(c) === 'given');
+        expect(given.length).toBeLessThanOrEqual(difficulty === 'h' ? 0 : difficulty === 'e' ? K + 1 : K === 1 ? 2 : 1);
         // A choice of two is never narrowed to one by another clue about the same subject.
         for (const c of p.clues) {
           if (c.kind !== 'either') continue;
@@ -88,15 +100,20 @@ describe('generate', () => {
           expect(same.some((d) => d.kind === 'either' && d.cat === c.cat)).toBe(false);
           expect(same.some((d) => d.kind === 'diff' && 'cat' in d.b && d.b.cat === c.cat && c.items.includes(d.b.item))).toBe(false);
         }
-        // No clue is redundant.
-        for (const clue of p.clues) {
-          expect(solveLogic({ ...p, clues: p.clues.filter((c) => c !== clue) }).solved).toBe(false);
-        }
         expect(validate(p, p.solution)).toBe(true);
         expect(countSolutions(p)).toBe(1);
         const res = solveLogic(p);
         expect(res.solved).toBe(true);
         expect(res.solution).toEqual(p.solution);
+        // Easy is done in a few rounds; Hard takes many.
+        if (difficulty === 'e') expect(res.rounds).toBeLessThanOrEqual(EASY_ROUNDS[size]);
+        if (difficulty === 'h') expect(res.rounds).toBeGreaterThanOrEqual(HARD_ROUNDS[size]);
+        // No clue is redundant: without it the solver gets stuck or, when Easy, needs more rounds than allowed.
+        const maxRounds = difficulty === 'e' ? EASY_ROUNDS[size] : Infinity;
+        for (const clue of p.clues) {
+          const without = solveLogic({ ...p, clues: p.clues.filter((c) => c !== clue) });
+          expect(without.solved && without.rounds <= maxRounds).toBe(false);
+        }
       }
     });
   }
@@ -156,7 +173,20 @@ describe('validate', () => {
 
 describe('solveLogic', () => {
   it('solves a unique puzzle', () => {
-    expect(solveLogic(UNIQUE)).toEqual({ solved: true, solution: UNIQUE.solution, open: 0 });
+    expect(solveLogic(UNIQUE)).toEqual({ solved: true, solution: UNIQUE.solution, open: 0, rounds: 3 });
+  });
+
+  it('counts rounds the same whatever the order of the clues', () => {
+    const p = generate('4x3', 7);
+    const { rounds } = solveLogic(p);
+    expect(rounds).toBeGreaterThan(1);
+    expect(solveLogic({ ...p, clues: [...p.clues].reverse() }).rounds).toBe(rounds);
+    // A puzzle told outright takes one round.
+    const told = tiny([0, 1, 2].flatMap((q): Clue[] => [
+      { kind: 'same', a: { person: q }, b: pet(q) },
+      { kind: 'same', a: { person: q }, b: { cat: 1, item: q } },
+    ]));
+    expect(solveLogic(told)).toMatchObject({ solved: true, rounds: 1 });
   });
 
   it('stops where an ambiguous puzzle leaves a choice', () => {

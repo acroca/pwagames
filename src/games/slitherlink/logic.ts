@@ -1,3 +1,4 @@
+import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
 
 /**
@@ -19,11 +20,12 @@ export interface SlitherlinkPuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '5', label: '5×5' },
   { id: '6', label: '6×6' },
   { id: '7', label: '7×7' },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 
 export const DEFAULT_VARIANT = '5';
 
@@ -200,6 +202,10 @@ class State {
   comps = 0;
   ok = true;
   changed = false;
+  /** Whether the sweep may read edges off the inside/outside colouring. */
+  colouring = true;
+  /** Times block enumeration found something after the cheap rules had stalled. */
+  stalls = 0;
   /** Parity of the last `find` argument relative to its root. */
   private fp = 0;
 
@@ -357,8 +363,9 @@ class State {
       if (st[e] !== UNKNOWN) continue;
       const ra = this.find(t.edgeCell[2 * e]);
       const pa = this.fp;
-      if (ra === this.find(t.edgeCell[2 * e + 1])) this.set(e, pa ^ this.fp);
-      else if (this.segFind(t.edgeDot[2 * e]) === this.segFind(t.edgeDot[2 * e + 1]) && !this.closesSolution(e)) {
+      if (ra === this.find(t.edgeCell[2 * e + 1])) {
+        if (this.colouring) this.set(e, pa ^ this.fp);
+      } else if (this.segFind(t.edgeDot[2 * e]) === this.segFind(t.edgeDot[2 * e + 1]) && !this.closesSolution(e)) {
         this.set(e, OFF);
       }
     }
@@ -513,7 +520,10 @@ class State {
       for (const win of this.t.windows) {
         this.enumerate(win);
         if (!this.ok) return;
-        if (this.changed) break;
+        if (this.changed) {
+          this.stalls++;
+          break;
+        }
       }
     } while (this.changed);
   }
@@ -528,15 +538,22 @@ class State {
   }
 }
 
+/** Technique levels for `solveLogic`: cell counts, dot degrees and no premature loops; then everything. */
+export const BASIC = 0;
+export const ADVANCED = 1;
+
 /**
  * Human-style solver: cell counts, dot degrees, no premature loops, inside/outside colouring and exhaustive
  * enumeration of every 2×2 block of cells. No guessing. Edges it cannot determine are reported as false.
+ * `maxLevel` BASIC leaves colouring and blocks out; `stalls` is how many times a block was needed because the
+ * cheaper rules were stuck.
  */
-export function solveLogic(puzzle: SlitherlinkPuzzle): { solved: boolean; edges: Edges } {
+export function solveLogic(puzzle: SlitherlinkPuzzle, maxLevel = ADVANCED): { solved: boolean; edges: Edges; stalls: number } {
   const s = new State(topology(puzzle.size), puzzle.clues);
-  s.propagate(true);
+  s.colouring = maxLevel >= ADVANCED;
+  s.propagate(maxLevel >= ADVANCED);
   const edges = s.toEdges();
-  return { solved: s.ok && s.firstUnknown() < 0 && validate(puzzle, edges), edges };
+  return { solved: s.ok && s.firstUnknown() < 0 && validate(puzzle, edges), edges, stalls: s.stalls };
 }
 
 /** Counts solutions (up to `limit`) with propagation and backtracking, extending the most constrained loop end. */
@@ -644,32 +661,58 @@ const growRegion = (rng: Rng, n: number): Uint8Array => {
   return region;
 };
 
+/** Easy keeps this many times Medium's clues. */
+const EASY_KEEP = 1.15;
+/**
+ * When Hard tries to remove a clue of each value: the 0s first (they are the free starting points), the 3s last
+ * (they say the most, so keeping them lets more of the others go).
+ */
+const HARD_ORDER = [0, 2, 1, 3];
+/** Hard wants the cheap rules to stall at least this often (about the hardest quarter of Medium puzzles). */
+const HARD_STALLS: Record<number, number> = { 5: 7, 6: 10, 7: 13 };
+/** Loops a Hard puzzle may go through before the one with the most stalls is taken. */
+const HARD_TRIES = 4;
+
 /**
  * Generates a puzzle whose loop is the boundary of a random region; clues are removed in random order while
  * `solveLogic` still solves it, so the solution is unique and reachable without guessing.
+ *
+ * Easy removes clues only while the basic rules alone solve it, and stops a little earlier. Hard removes every clue
+ * the solver can do without, 0s first, and wants a loop where the cheap rules stall often.
  */
 export function generate(variant: string, seed: number): SlitherlinkPuzzle {
-  const v = VARIANTS.find((x) => x.id === variant) ?? VARIANTS.find((x) => x.id === DEFAULT_VARIANT)!;
-  const n = Number(v.id);
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const n = Number(size);
   const t = topology(n);
   const rng = mulberry32(seed);
-  const keep = Math.round(KEEP[n] * n * n);
-  for (;;) {
+  const keep = difficulty === 'h' ? 0 : Math.round(KEEP[n] * n * n * (difficulty === 'e' ? EASY_KEEP : 1));
+  const maxLevel = difficulty === 'e' ? BASIC : ADVANCED;
+  let hardest: { puzzle: SlitherlinkPuzzle; stalls: number } | null = null;
+  for (let tries = 1; ; ) {
     const region = growRegion(rng, n);
     const side = (c: number) => (c < t.nCells ? region[c] : 0);
     const on = Array.from({ length: t.nEdges }, (_, e) => side(t.edgeCell[2 * e]) !== side(t.edgeCell[2 * e + 1]));
     const solution: Edges = { h: on.slice(0, t.nh), v: on.slice(t.nh) };
     const clues = Array.from({ length: t.nCells }, (_, c) => cellEdgeCount(solution, n, c));
-    const puzzle: SlitherlinkPuzzle = { size: n, clues, solution, variant: v.id, seed };
-    if (!solveLogic(puzzle).solved) continue;
+    const puzzle: SlitherlinkPuzzle = { size: n, clues, solution, variant: size + difficulty, seed };
+    const full = solveLogic(puzzle, maxLevel);
+    if (!full.solved) continue;
+    let stalls = full.stalls;
+    const order = shuffle(rng, Array.from(clues.keys()));
+    if (difficulty === 'h') order.sort((a, b) => HARD_ORDER[clues[a]] - HARD_ORDER[clues[b]]);
     let count = clues.length;
-    for (const c of shuffle(rng, Array.from(clues.keys()))) {
+    for (const c of order) {
       if (count <= keep) break;
       const clue = clues[c];
       clues[c] = -1;
-      if (solveLogic(puzzle).solved) count--;
-      else clues[c] = clue;
+      const without = solveLogic(puzzle, maxLevel);
+      if (without.solved) {
+        count--;
+        stalls = without.stalls;
+      } else clues[c] = clue;
     }
-    return puzzle;
+    if (difficulty !== 'h' || stalls >= HARD_STALLS[n]) return puzzle;
+    if (!hardest || stalls > hardest.stalls) hardest = { puzzle, stalls };
+    if (++tries > HARD_TRIES) return hardest.puzzle;
   }
 }

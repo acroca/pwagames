@@ -5,8 +5,11 @@
  * disappears. The aim is to cross out everything.
  *
  * Unlike the other games there is no single solution to find. Instead every generated sheet is built backwards from
- * a full sequence of moves, so it can always be cleared without adding numbers.
+ * a full sequence of moves, so it can always be cleared without adding numbers. The difficulty is how forgiving the
+ * sheet is: how many pairs it shows from the start, and how likely taking pairs without thought is to leave numbers
+ * that no longer have a partner.
  */
+import { splitVariant, withDifficulties, type Difficulty } from '../../core/difficulty';
 import { mulberry32, randInt, type Rng } from '../../core/rng';
 
 export const COLS = 9;
@@ -25,11 +28,12 @@ export interface TakeTenPuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '4', label: '4 rows' },
   { id: '6', label: '6 rows' },
   { id: '8', label: '8 rows' },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '6';
 
 /**
@@ -107,6 +111,15 @@ export function addNumbers(cells: Sheet): Sheet {
   return cells.concat(cells.filter((v) => v > 0));
 }
 
+/** Every pair that can be crossed out on a sheet right now. */
+export function openPairs(cells: Sheet): [number, number][] {
+  const out: [number, number][] = [];
+  for (let a = 0; a < cells.length; a++) {
+    for (const b of partners(cells, a)) if (matches(cells[a], cells[b])) out.push([a, b]);
+  }
+  return out;
+}
+
 /** Some pair that can be crossed out, or null when there is none. */
 export function findPair(cells: Sheet): [number, number] | null {
   for (let a = 0; a < cells.length; a++) {
@@ -126,12 +139,20 @@ export function replay(start: Sheet, moves: [number, number][]): Sheet | null {
 }
 
 /** How many pairs can be crossed out on a sheet right now. */
-export function countPairs(cells: Sheet): number {
-  let n = 0;
-  for (let a = 0; a < cells.length; a++) {
-    for (const b of partners(cells, a)) if (matches(cells[a], cells[b])) n++;
+export const countPairs = (cells: Sheet): number => openPairs(cells).length;
+
+/**
+ * Plays a sheet without thought, crossing out any open pair at random until none is left, and returns how many
+ * numbers are stranded (0 when the sheet was cleared).
+ */
+export function playCarelessly(start: Sheet, rng: Rng): number {
+  let cells = start;
+  for (;;) {
+    const pairs = openPairs(cells);
+    if (!pairs.length) return remaining(cells);
+    const [a, b] = pairs[randInt(rng, pairs.length)];
+    cells = clearPair(cells, a, b);
   }
-  return n;
 }
 
 /** Squares that touch `id` on the untouched sheet: its eight neighbours plus the reading-order wrap. */
@@ -150,12 +171,30 @@ function startNeighbours(id: number, total: number): number[] {
   return [...out];
 }
 
-/** How often the generator takes a pair that only opens up once other numbers are gone, when one exists. */
-const FAR_BIAS = 0.75;
-/** Digit pairs tried for each move; the one adding fewest ready-made pairs to the starting sheet is kept. */
-const VALUE_TRIES = 5;
+interface Level {
+  /** How often the generator takes a pair that only opens up once other numbers are gone, when one exists. */
+  farBias: number;
+  /** Digit pairs tried for each move; the one adding fewest ready-made pairs to the starting sheet is kept. */
+  valueTries: number;
+  /** Easy turns both choices round: the digits adding most ready-made pairs, the sheet stranding fewest numbers. */
+  forgiving: boolean;
+  /** Sheets built; the one where careless play strands most numbers is kept. */
+  sheets: number;
+}
 
-function build(rows: number, rng: Rng): Pick<TakeTenPuzzle, 'cells' | 'solution'> {
+/**
+ * What each difficulty asks of a sheet. Easy is cleared by neighbouring pairs almost throughout and is full of
+ * pairs to take; Hard shows few and is cleared only by pairs that open up as others go, so the order matters.
+ */
+const LEVELS: Record<Difficulty, Level> = {
+  e: { farBias: 0, valueTries: 2, forgiving: true, sheets: 6 },
+  '': { farBias: 0.75, valueTries: 5, forgiving: false, sheets: 1 },
+  h: { farBias: 1, valueTries: 12, forgiving: false, sheets: 6 },
+};
+/** Careless games played on each sheet to compare them. */
+const TRIAL_GAMES = 12;
+
+function build(rows: number, rng: Rng, level: Level): Pick<TakeTenPuzzle, 'cells' | 'solution'> {
   const total = rows * COLS;
   const values = new Array<number>(total).fill(0);
   // Play a whole game on a sheet of blanks, deciding the two digits of each pair as it is crossed out. Whether two
@@ -173,7 +212,7 @@ function build(rows: number, rng: Rng): Pick<TakeTenPuzzle, 'cells' | 'solution'
         (touching ? near : far).push([a, b]);
       }
     }
-    const pool = far.length && (!near.length || rng() < FAR_BIAS) ? far : near;
+    const pool = far.length && (!near.length || rng() < level.farBias) ? far : near;
     const [a, b] = pool[randInt(rng, pool.length)];
     const [ia, ib] = [sheet[a] - 1, sheet[b] - 1];
     // Count the pairs a digit would form with the neighbours already decided.
@@ -181,10 +220,10 @@ function build(rows: number, rng: Rng): Pick<TakeTenPuzzle, 'cells' | 'solution'
       neighbours[id].reduce((n, k) => n + (k !== other && values[k] && matches(values[k], v) ? 1 : 0), 0);
     let best: [number, number] = [0, 0];
     let bestScore = Infinity;
-    for (let k = 0; k < VALUE_TRIES; k++) {
+    for (let k = 0; k < level.valueTries; k++) {
       const va = 1 + randInt(rng, 9);
       const vb = rng() < 0.5 ? va : 10 - va;
-      const score = clashes(ia, va, ib) + clashes(ib, vb, ia);
+      const score = (clashes(ia, va, ib) + clashes(ib, vb, ia)) * (level.forgiving ? -1 : 1);
       if (score < bestScore) [best, bestScore] = [[va, vb], score];
     }
     [values[ia], values[ib]] = best;
@@ -194,10 +233,28 @@ function build(rows: number, rng: Rng): Pick<TakeTenPuzzle, 'cells' | 'solution'
   return { cells: values, solution };
 }
 
-/** Builds a sheet that can be cleared completely. */
+/**
+ * Builds a sheet that can be cleared completely. The variant is a number of rows followed by a difficulty suffix
+ * (see `VARIANTS`), which sets how the game behind the sheet is played and, away from Medium, which of a few sheets
+ * is kept: the one careless play gets furthest on for Easy, the one it gets stuck on soonest for Hard.
+ */
 export function generate(variant: string, seed: number): TakeTenPuzzle {
-  const v = VARIANTS.find((x) => x.id === variant) ?? VARIANTS.find((x) => x.id === DEFAULT_VARIANT)!;
-  const rows = Number(v.id);
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const rows = Number(size);
+  const level = LEVELS[difficulty];
   const rng = mulberry32(seed);
-  return { rows, ...build(rows, rng), variant: v.id, seed };
+  // Numbers careless play strands on a sheet over a few games, negated for Easy so that more is always better.
+  const stranded = (cells: number[]) => {
+    let n = 0;
+    for (let game = 0; game < TRIAL_GAMES; game++) n += playCarelessly(cells, rng);
+    return level.forgiving ? -n : n;
+  };
+  let best = build(rows, rng, level);
+  let most = level.sheets > 1 ? stranded(best.cells) : 0;
+  for (let k = 1; k < level.sheets; k++) {
+    const sheet = build(rows, rng, level);
+    const n = stranded(sheet.cells);
+    if (n > most) [best, most] = [sheet, n];
+  }
+  return { rows, ...best, variant: size + difficulty, seed };
 }
