@@ -1,5 +1,5 @@
 import { registerSW } from 'virtual:pwa-register';
-import { GameScreen, bestTimes, loadSession, sessionKey, type Saved } from './core/shell';
+import { BEST_KEY, GameScreen, bestTimes, loadSession, sessionKey, type Saved } from './core/shell';
 import { openGuide } from './core/guide';
 import { LANGS, applyStatic, lang, onLangChange, setLang, t } from './core/i18n';
 import { load, loadRaw, save } from './core/storage';
@@ -30,6 +30,25 @@ function migrateLegacyNonogram() {
   } catch {
     // Unreadable legacy data: start fresh.
   }
+}
+
+/** Sudoku's 9×9 levels used to be whole variant ids; they are now a size with a difficulty, as in every game. */
+const SUDOKU_IDS: Record<string, string> = { easy: '9e', medium: '9', hard: '9h' };
+
+/** Carries a Sudoku in progress and the best times over to the new ids. */
+function migrateSudokuVariants() {
+  const key = sessionKey('sudoku');
+  const session = load<Saved>(key);
+  const variant = session && SUDOKU_IDS[session.variant];
+  if (session && variant) save(key, { ...session, variant, puzzle: { ...session.puzzle, variant } });
+  const best = bestTimes();
+  const old = Object.keys(SUDOKU_IDS).filter((id) => `sudoku:${id}` in best);
+  for (const id of old) {
+    const to = `sudoku:${SUDOKU_IDS[id]}`;
+    best[to] = Math.min(best[`sudoku:${id}`], best[to] ?? Infinity);
+    delete best[`sudoku:${id}`];
+  }
+  if (old.length) save(BEST_KEY, best);
 }
 
 const FAVOURITES_KEY = 'favourites';
@@ -179,4 +198,5 @@ initShare();
 applyStatic();
 renderLangSelect();
 migrateLegacyNonogram();
+migrateSudokuVariants();
 route();

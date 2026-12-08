@@ -31,6 +31,8 @@ It then runs full-screen and works offline.
 
 ## Games
 
+Every game comes in Easy, Medium and Hard at each of its sizes.
+
 ### Nonogram
 
 Paint the hidden picture. The numbers beside each row and column give the lengths of its runs of filled cells, in order, with at least one empty cell between runs.
@@ -51,7 +53,7 @@ Fill the grid with 0s and 1s. Every row and column holds as many 0s as 1s, never
 
 Place one queen in every row, every column and every colored region. No two queens may touch, not even diagonally.
 
-**Sizes:** 7×7 – 10×10, each in Easy, Medium and Hard
+**Sizes:** 7×7 – 10×10
 
 <img src="docs/queens.png" width="240" alt="Queens (Star Battle)" />
 
@@ -59,7 +61,7 @@ Place one queen in every row, every column and every colored region. No two quee
 
 The classic: every row, column and box holds each digit exactly once.
 
-**Sizes:** 4×4, 6×6, 9×9 (easy, medium, hard)
+**Sizes:** 4×4, 6×6, 9×9
 
 <img src="docs/sudoku.png" width="240" alt="Sudoku" />
 
@@ -75,7 +77,7 @@ Sudoku with irregular, jigsaw-shaped regions instead of boxes: every row, column
 
 Sudoku with cages instead of clues: the digits in each dashed cage add up to its sum, and no digit repeats inside a cage.
 
-**Sizes:** Easy, medium, hard
+**Sizes:** 9×9
 
 <img src="docs/killer.png" width="240" alt="Killer Sudoku" />
 
@@ -273,14 +275,14 @@ Every game has the same app bar and behaviour:
   solution. (Minesweeper has neither: opening a mine ends the game, with an option to retry
   the same board.)
 - A **timer** runs while the game is on screen and stops when it's solved; best times are kept
-  per game and size.
+  per game, size and difficulty.
 - Progress is **saved automatically** (per game), so you can switch games and come back.
 - **English and Spanish**: the language follows the phone's language by default; switch it with
   the EN / ES selector on the menu. A link ending in `?lang=es` (or `?lang=en`) opens the app
   in that language. Translations live in `src/core/es.ts` and `src/core/guides.ts`.
 - **Rules**: the menu's Rules button (and *How to play* in each game's sheet) explains every game
   with examples.
-- **New** opens a sheet to pick a size or difficulty, start a new puzzle, restart the current
+- **New** opens a sheet to pick a size and a difficulty, start a new puzzle, restart the current
   one, change game settings, and read the rules.
 
 ## Puzzle generation
