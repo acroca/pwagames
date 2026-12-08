@@ -48,6 +48,14 @@ describe('generate', () => {
     expect(generate('5', 42).clues.join('')).toBe('2000300030050000000060000');
   });
 
+  it('shades about a fifth of the grid or more, also when the top-left corner is shaded', () => {
+    // The connectivity check used to start its flood at the corner even once that was shaded, and then turned down
+    // every further cell: a grid with the corner shaded early ended up with one or two shaded cells.
+    const puzzles = Array.from({ length: 40 }, (_, seed) => generate('7', seed + 1));
+    for (const p of puzzles) expect(p.solution.filter(Boolean).length).toBeGreaterThanOrEqual(9);
+    expect(puzzles.some((p) => p.solution[0])).toBe(true);
+  });
+
   for (const { id } of VARIANTS) {
     it(`variant ${id}: unique, logically solvable and consistent`, () => {
       for (const seed of SEEDS) {
