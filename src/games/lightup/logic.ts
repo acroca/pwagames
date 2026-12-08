@@ -58,7 +58,7 @@ function propagators(p: Shape): { walls: Propagator[]; light: Propagator[] } {
       const view = sight(n, p.clues, i);
       // Someone must light every white cell. One that sees no other takes no finding: it holds a bulb.
       (view.length > 1 ? light : walls).push(countBetween(view, 1, view.length));
-      // At most one bulb per straight run of white cells.
+      // Two bulbs never see each other: at most one per straight run of white cells.
       for (const dir of [1, n]) {
         const run = view.filter((j) => (dir === 1 ? Math.floor(j / n) === Math.floor(i / n) : j % n === i % n));
         const key = Math.min(...run) + ':' + dir;
@@ -87,28 +87,6 @@ function deduce(p: Shape, d: Doms): { ok: boolean; stuck: number } {
       if (open(d) < before) break;
     }
     if (open(d) === before) return { ok: true, stuck };
-  }
-}
-
-/**
- * How long the chain of deductions is: the number of rounds a solve takes when every deduction of a round works on
- * what the previous round left. `first` is the share of the white cells that the first round settles.
- */
-export function solveRounds(p: Shape): { rounds: number; first: number } {
-  const { walls, light } = propagators(p);
-  const d = startDoms(p);
-  const whites = open(d);
-  let first = 0;
-  for (let rounds = 0; ; rounds++) {
-    const next = d.slice();
-    for (const prop of [...walls, ...light]) {
-      const copy = d.slice();
-      prop(copy);
-      next.forEach((m, i) => (next[i] = m & copy[i]));
-    }
-    if (open(next) === open(d)) return { rounds, first };
-    d.set(next);
-    if (!rounds) first = 1 - open(d) / whites;
   }
 }
 

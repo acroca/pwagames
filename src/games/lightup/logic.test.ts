@@ -10,7 +10,6 @@ import {
   sight,
   SIZES,
   solveLogic,
-  solveRounds,
   validate,
   VARIANTS,
   WHITE,
@@ -122,7 +121,6 @@ describe('solveLogic and countSolutions', () => {
     // The 0 only says where the bulb isn't: that cell is dark until the other end of the row lights it.
     const p = parse(['*.0', '###', '###']);
     expect(solveLogic(p)).toEqual({ solved: true, bulbs: p.solution, stuck: 1 });
-    expect(solveRounds(p)).toEqual({ rounds: 2, first: 0.5 });
   });
 
   it('counts 2 for an ambiguous puzzle and does not guess it', () => {

@@ -297,9 +297,17 @@ A puzzle is only accepted if the logic solver solves it completely, which proves
 is unique and reachable without guessing. Tests check every generated puzzle with the counting
 solver and an independent rule checker.
 
-- **Nonogram**: random pictures are kept only if a line solver fully solves them.
+- **Nonogram**: random pictures are kept only if a line solver fully solves them. The difficulty
+  follows how that solve goes when every line is worked in rounds: Easy pictures are fuller and
+  their clues alone settle at least half the grid, with at most four rounds in all; Medium takes
+  any picture the solver finishes; Hard pictures are sparser, give away a fifth of the grid at
+  most on the first round and need twelve rounds or more of playing rows off against columns.
 - **Binairo**: givens are removed from a random valid grid while a line solver (no triples,
-  balance, unique lines) can still solve it, down to about 30% of the cells.
+  balance, unique lines) can still solve it, down to about 30% of the cells. The difficulty sets
+  which rules the removal may rely on and how far it goes: Easy stops at 40% and never needs
+  more than "no triples" and balance; Medium is the above; Hard goes down to about 24% and is
+  re-rolled until the two simple rules run dry many times, so that lines have to be completed by
+  elimination or by the unique-lines rule.
 - **Queens**: regions are grown around a random queen placement, then reshaped by hill-climbing
   until a solver using singles, region/line confinement and one-step lookahead solves it;
   puzzles that need only singles are rejected as too easy. The difficulty follows what the
@@ -334,10 +342,18 @@ solver and an independent rule checker.
   a mine is moved off the stuck frontier (or the layout is redrawn).
 - **Tents**: non-touching tents are placed first, each with a tree beside it, and the row/column
   counts are read off; layouts are re-rolled until a solver using counts, tree adjacency, tent
-  exclusion and "common neighbour of a tree's candidates" reasoning solves them.
+  exclusion and "common neighbour of a tree's candidates" reasoning solves them. The difficulty
+  decides which layouts are kept: Easy ones never need the common-neighbour reasoning, settle at
+  least half of the squares beside a tree straight away and finish in a few rounds; Medium takes
+  the first layout the solver solves; Hard ones leave the solver stuck at least twice with only
+  the common-neighbour reasoning to go on.
 - **Light Up**: random walls, then bulbs are dropped on any cell nothing lights yet (so none sees
   another) and every wall is numbered; numbers are thinned in random order while a solver using
-  wall counts, "someone must light every cell" and one-bulb-per-run still solves the puzzle.
+  wall counts, "someone must light every cell" and one-bulb-per-run still solves the puzzle. The
+  difficulty follows how much the wall numbers do on their own: Easy keeps about 70% of them and
+  at most one bulb has to be found by "only one place can light this cell"; Medium thins them as
+  far as they go; Hard does too and is re-rolled until the numbers run dry many times, so that
+  more than half the bulbs come from that reasoning.
 - **Bridges**: islands are grown by shooting a straight bridge from a random island to a new one
   (never crossing, never touching another island), then extra bridges are added between facing
   islands; numbers are the resulting bridge counts. Puzzles are kept when a solver using island
