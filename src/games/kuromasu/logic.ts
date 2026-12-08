@@ -146,7 +146,7 @@ function randomShading(rng: Rng, n: number): boolean[] {
   const target = Math.round(n * n * (0.2 + 0.08 * rng()));
   let count = 0;
   const connectedWithout = (x: number): boolean => {
-    const start = x === 0 ? 1 : 0;
+    const start = shaded.findIndex((s, j) => !s && j !== x);
     const seenCells = new Uint8Array(n * n);
     seenCells[start] = 1;
     const stack = [start];
