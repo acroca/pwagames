@@ -477,7 +477,7 @@ interface Recipe {
 const RECIPES: Record<string, Recipe> = {
   '4e': { size: 4, level: 1, clues: [8, 10], floor: 8, needs: 1 },
   '4': { size: 4, level: 1, clues: [5, 7], floor: 5, needs: 1 },
-  '4h': { size: 4, level: 1, clues: [4, 5], floor: 4, needs: 1 },
+  '4h': { size: 4, level: 1, clues: [4, 4], floor: 4, needs: 1 },
   '6e': { size: 6, level: 1, clues: [16, 18], floor: 16, needs: 1 },
   '6': { size: 6, level: 2, clues: [12, 15], floor: 12, needs: 1 },
   '6h': { size: 6, level: 2, clues: [9, 12], floor: 9, needs: 2, settle: 1500 },

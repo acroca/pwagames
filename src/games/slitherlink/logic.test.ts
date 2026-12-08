@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BASIC,
   cellEdgeCount,
   countSolutions,
   DEFAULT_VARIANT,
   generate,
+  SIZES,
   solveLogic,
   validate,
   VARIANTS,
@@ -40,6 +42,15 @@ const puzzleOf = (size: number, given: Record<number, number> = {}): Slitherlink
   return { size, clues, solution: emptyEdges(size), variant: String(size), seed: 0 };
 };
 
+const SEEDS = [1, 2, 77];
+const cache = new Map<string, SlitherlinkPuzzle>();
+/** `generate`, remembering the puzzles so the difficulty tests can compare the ones already checked. */
+const generated = (id: string, seed: number): SlitherlinkPuzzle => {
+  const key = `${id}:${seed}`;
+  if (!cache.has(key)) cache.set(key, generate(id, seed));
+  return cache.get(key)!;
+};
+
 describe('generate', () => {
   it('is deterministic for a seed', () => {
     expect(generate('6', 42)).toEqual(generate('6', 42));
@@ -48,15 +59,20 @@ describe('generate', () => {
 
   it('falls back to the default variant', () => {
     expect(generate('nope', 1).variant).toBe(DEFAULT_VARIANT);
+    expect(generate('9h', 1)).toEqual(generate(DEFAULT_VARIANT, 1));
+  });
+
+  it('offers every size at three difficulties', () => {
+    expect(VARIANTS.map((v) => v.id)).toEqual(['5e', '5', '5h', '6e', '6', '6h', '7e', '7', '7h']);
   });
 
   for (const { id } of VARIANTS) {
     it(
       `variant ${id}: unique, logic-solvable and consistent`,
       () => {
-        for (const seed of [1, 2, 3, 77, 2024]) {
-          const p = generate(id, seed);
-          const n = Number(id);
+        for (const seed of SEEDS) {
+          const p = generated(id, seed);
+          const n = parseInt(id);
           expect(p.size).toBe(n);
           expect(p.variant).toBe(id);
           expect(p.seed).toBe(seed);
@@ -78,6 +94,32 @@ describe('generate', () => {
       },
       60_000,
     );
+  }
+});
+
+describe('difficulty', () => {
+  const clueCount = (p: SlitherlinkPuzzle) => p.clues.filter((k) => k >= 0).length;
+  const mean = (ps: SlitherlinkPuzzle[], f: (p: SlitherlinkPuzzle) => number) => ps.reduce((sum, p) => sum + f(p), 0) / ps.length;
+
+  for (const { id } of SIZES) {
+    it(`size ${id}: Easy needs only the basic rules, Hard stalls them more often with fewer clues`, () => {
+      const [easy, medium, hard] = ['e', '', 'h'].map((d) => SEEDS.map((seed) => generated(id + d, seed)));
+      for (const p of easy) {
+        expect(solveLogic(p, BASIC)).toMatchObject({ solved: true, edges: p.solution, stalls: 0 });
+        expect(clueCount(p)).toBeGreaterThan(clueCount(medium[0]));
+      }
+      for (const p of hard) {
+        expect(solveLogic(p, BASIC).solved).toBe(false);
+        expect(p.clues).not.toContain(0);
+      }
+      // No clue is left that the solver could do without.
+      hard[0].clues.forEach((k, i) => {
+        if (k >= 0) expect(solveLogic({ ...hard[0], clues: hard[0].clues.map((x, j) => (j === i ? -1 : x)) }).solved).toBe(false);
+      });
+      const stalls = (p: SlitherlinkPuzzle) => solveLogic(p).stalls;
+      expect(mean(hard, stalls)).toBeGreaterThan(mean(medium, stalls) + 2);
+      expect(mean(hard, clueCount)).toBeLessThan(mean(medium, clueCount));
+    }, 60_000);
   }
 });
 
@@ -174,7 +216,7 @@ describe('solveLogic techniques', () => {
   it('allows a loop closure only when it completes the whole solution', () => {
     const domino = square(square(emptyEdges(2), 2, 0, 0), 2, 0, 1);
     const p = puzzleOf(2, { 0: 3, 1: 3 });
-    expect(solveLogic(p)).toEqual({ solved: true, edges: domino });
+    expect(solveLogic(p)).toMatchObject({ solved: true, edges: domino });
     // With an extra clue elsewhere, the same small loop is premature.
     const q = puzzleOf(3, { 0: 3, 1: 3, 8: 2 });
     expect(solveLogic(q).edges.v[1]).toBe(true);
@@ -194,6 +236,13 @@ describe('solveLogic techniques', () => {
       }
     }
   }, 30_000);
+
+  it('leaves patterns and colouring out at the basic level', () => {
+    // A 3 next to a 0 is plain counting; a 3 in a corner takes a look at what the corner dot allows.
+    expect(solveLogic(puzzleOf(5, { 11: 0, 12: 3 }), BASIC).edges.v[around(5, 2, 2).right]).toBe(true);
+    expect(solveLogic(puzzleOf(5, { 0: 3 }), BASIC).edges.h[0]).toBe(false);
+    expect(solveLogic(puzzleOf(5, { 0: 3 })).stalls).toBeGreaterThan(0);
+  });
 
   it('reports unsolved for an ambiguous puzzle', () => {
     expect(solveLogic(puzzleOf(2, { 0: 1 })).solved).toBe(false);

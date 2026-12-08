@@ -3,6 +3,7 @@
  * of exactly one domino: it has exactly one shaded orthogonal neighbour (so dominoes never touch side by side).
  */
 import { ANY, countBetween, fixpoint, gridNeighbours, NO, probe, search, YES, type Doms, type Propagator } from '../../core/csp';
+import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
 
 export interface NorinoriPuzzle {
@@ -15,11 +16,19 @@ export interface NorinoriPuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '5', label: '5×5' },
   { id: '6', label: '6×6' },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '6';
+
+/** Border nudges tried to move a solved layout towards Easy or Hard. */
+const RESHAPE_MOVES = 600;
+/** Hard should need lookahead at least this many times. */
+export const hardLookaheads = (n: number): number => n - 2;
+/** Layouts Hard reshapes before settling for the best one seen. */
+const HARD_LAYOUTS = 6;
 
 type Shape = Pick<NorinoriPuzzle, 'size' | 'regions'>;
 
@@ -95,8 +104,9 @@ function deduce(d: Doms, props: Propagator[], lookahead: boolean): { ok: boolean
 }
 
 /**
- * Human-style solver (no guessing): region counts and the domino rule, plus one-step lookahead (assume a cell is
- * shaded or not and rule it out if that contradicts). `shaded` marks the cells known to be shaded.
+ * Human-style solver (no guessing): region counts and the domino rule, plus one-step lookahead whenever those stall
+ * (assume a cell is shaded or not and rule it out if that contradicts). `shaded` marks the cells known to be shaded;
+ * `lookaheads` and `open` say how much the lookahead had to do.
  */
 export function solveLogic(p: Shape, lookahead = true): { solved: boolean; shaded: boolean[]; lookaheads: number; open: number } {
   const d = startDoms(p);
@@ -154,13 +164,57 @@ function connectedWithout(o: number[][], regions: number[], g: number, skip: num
   return seen.size === cells.length;
 }
 
-/** Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed). */
+/** How many regions have just two cells: dominoes given away for free. */
+export function twoCellRegions(regions: number[]): number {
+  const sizes = new Map<number, number>();
+  for (const g of regions) sizes.set(g, (sizes.get(g) ?? 0) + 1);
+  return [...sizes.values()].filter((size) => size === 2).length;
+}
+
+/** A copy of `regions` with a random unshaded border cell handed to a neighbouring region, or null if it can't move. */
+function nudge(rng: Rng, o: number[][], regions: number[], shaded: boolean[]): number[] | null {
+  const i = randInt(rng, regions.length);
+  if (shaded[i]) return null;
+  const g = regions[i];
+  const targets = [...new Set(o[i].map((j) => regions[j]).filter((x) => x !== g))];
+  if (targets.length === 0 || !connectedWithout(o, regions, g, i)) return null;
+  const next = regions.slice();
+  next[i] = targets[randInt(rng, targets.length)];
+  return next;
+}
+
+/**
+ * Nudges the borders of a solved layout towards its level, keeping a change when the solver still finishes and the
+ * layout suits the level at least as well. Easy allows no lookahead and collects two-cell regions; Hard wants
+ * lookahead as often as possible, then few two-cell regions, then little for the plain deductions to decide.
+ */
+function reshape(rng: Rng, o: number[][], start: number[], shaded: boolean[], easy: boolean): number[] {
+  const fit = (regions: number[]): number => {
+    const res = solveLogic({ size: Math.sqrt(regions.length), regions }, !easy);
+    if (!res.solved) return -Infinity;
+    return easy ? twoCellRegions(regions) : res.lookaheads * 1000 - twoCellRegions(regions) * 50 + res.open;
+  };
+  let regions = start;
+  let cur = fit(regions);
+  for (let move = 0; move < RESHAPE_MOVES; move++) {
+    const next = nudge(rng, o, regions, shaded);
+    const f = next ? fit(next) : -Infinity;
+    if (next && f >= cur) [regions, cur] = [next, f];
+  }
+  return regions;
+}
+
+/**
+ * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
+ * Medium is the layout the border nudging first solves; Easy and Hard reshape it further (see `reshape`).
+ */
 export function generate(variant: string, seed: number): NorinoriPuzzle {
-  const id = VARIANTS.some((v) => v.id === variant) ? variant : DEFAULT_VARIANT;
-  const n = Number(id);
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const n = Number(size);
   const rng = mulberry32(seed);
   const o = gridNeighbours(n, n);
-  for (;;) {
+  let best: { p: NorinoriPuzzle; lookaheads: number } | null = null;
+  for (let layouts = 1; ; ) {
     const planted = plant(rng, n);
     let regions = planted.regions;
     // How many cells the deductions leave undecided (0 = solved); the planted solution always stays valid.
@@ -175,20 +229,15 @@ export function generate(variant: string, seed: number): NorinoriPuzzle {
     let tried = 99;
     for (let iter = 0; iter < 2500 && !done; iter++) {
       if (cur <= 8 && cur < tried) {
-        // Close enough: let lookahead try to finish the grid (once per improvement).
+        // Close enough: let lookahead try to finish the grid (once per improvement); Easy does without it.
         tried = cur;
-        if (solveLogic({ size: n, regions }).solved) {
+        if (solveLogic({ size: n, regions }, difficulty !== 'e').solved) {
           done = true;
           break;
         }
       }
-      const i = randInt(rng, n * n);
-      if (planted.shaded[i]) continue;
-      const g = regions[i];
-      const targets = [...new Set(o[i].map((j) => regions[j]).filter((x) => x !== g))];
-      if (targets.length === 0 || !connectedWithout(o, regions, g, i)) continue;
-      const next = regions.slice();
-      next[i] = targets[randInt(rng, targets.length)];
+      const next = nudge(rng, o, regions, planted.shaded);
+      if (!next) continue;
       const s2 = score(next);
       if (s2 <= cur) {
         regions = next;
@@ -196,8 +245,13 @@ export function generate(variant: string, seed: number): NorinoriPuzzle {
       }
     }
     if (!done) continue;
-    const p: NorinoriPuzzle = { size: n, regions, solution: [], variant: id, seed };
+    if (difficulty) regions = reshape(rng, o, regions, planted.shaded, difficulty === 'e');
+    const p: NorinoriPuzzle = { size: n, regions, solution: [], variant: size + difficulty, seed };
     const res = solveLogic(p);
-    if (res.solved && countSolutions(p) === 1) return { ...p, solution: res.shaded };
+    if (!res.solved || countSolutions(p) !== 1) continue;
+    const puzzle = { ...p, solution: res.shaded };
+    if (difficulty !== 'h') return puzzle;
+    if (!best || res.lookaheads > best.lookaheads) best = { p: puzzle, lookaheads: res.lookaheads };
+    if (best.lookaheads >= hardLookaheads(n) || layouts++ >= HARD_LAYOUTS) return best.p;
   }
 }

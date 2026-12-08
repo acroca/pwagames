@@ -535,34 +535,26 @@ const TECHNIQUES = [
   islandBottlenecks,
   islandCompletions,
 ];
+/** Technique levels: everything up to reachability, then sea and island bottlenecks, then island completions. */
 export const BASIC = 0;
 export const BOTTLENECKS = 1;
 export const COMPLETIONS = 2;
-const LEVEL_OF = [0, 0, 0, 0, 0, 1, 1, 2];
-
-/** What a run of the solver needed. */
-interface Stats {
-  /** Per technique, the times it was needed because nothing cheaper applied. */
-  steps: number[];
-  /** Cells still undecided when the basic techniques first got stuck (0 if they never did). */
-  open: number;
-}
+/** The level of each technique. */
+const LEVEL_OF = [BASIC, BASIC, BASIC, BASIC, BASIC, BOTTLENECKS, BOTTLENECKS, COMPLETIONS];
 
 /**
  * Applies the deduction techniques up to `maxLevel`, cheapest first, until nothing changes. Returns false on
- * contradiction. Every technique is a sound consequence of the rules, so no branching is involved. `steps[t]` counts
- * the times technique t was needed because nothing cheaper applied.
+ * contradiction. Every technique is a sound consequence of the rules, so no branching is involved. `steps[level]`
+ * counts the times a technique of that level was needed because nothing cheaper applied.
  */
-function propagate(ctx: Ctx, g: Uint8Array, maxLevel = COMPLETIONS, stats?: Stats): boolean {
+function propagate(ctx: Ctx, g: Uint8Array, maxLevel = COMPLETIONS, steps?: number[]): boolean {
   try {
     for (;;) {
       if (fillByCount(ctx, g)) continue;
       const a = analyze(ctx, g);
       const used = TECHNIQUES.findIndex((technique, t) => LEVEL_OF[t] <= maxLevel && technique(ctx, a, g));
       if (used < 0) return true;
-      if (!stats) continue;
-      if (LEVEL_OF[used] > BASIC && !stats.open) stats.open = a.grid.reduce((sum, v) => sum + (v === UNKNOWN ? 1 : 0), 0);
-      stats.steps[used]++;
+      if (steps) steps[LEVEL_OF[used]]++;
     }
   } catch (e) {
     if (e === CONTRADICTION) return false;
@@ -575,15 +567,19 @@ const initialGrid = (ctx: Ctx): Uint8Array => Uint8Array.from(ctx.clues, (v) => 
 /**
  * Human-style solver: repeatedly applies sound deductions (complete/overgrown islands, cells touching two islands,
  * unreachable cells, forced island and sea exits, 2×2 pools, sea and island bottlenecks, and a small enumeration of
- * the ways each island can be completed) without guessing. `sea[i]` is true for cells proven to be sea.
+ * the ways each island can be completed) without guessing. `sea[i]` is true for cells proven to be sea. `maxLevel`
+ * restricts the techniques; `steps[level]` is how often each level was needed (see `propagate`).
  */
-export function solveLogic(puzzle: NurikabePuzzle, maxLevel = COMPLETIONS): { solved: boolean; sea: boolean[] } & Stats {
+export function solveLogic(
+  puzzle: NurikabePuzzle,
+  maxLevel = COMPLETIONS,
+): { solved: boolean; sea: boolean[]; steps: number[] } {
   const ctx = makeCtx(puzzle.size, puzzle.clues);
   const g = initialGrid(ctx);
-  const stats: Stats = { steps: TECHNIQUES.map(() => 0), open: 0 };
-  const ok = propagate(ctx, g, maxLevel, stats);
+  const steps = [0, 0, 0];
+  const ok = propagate(ctx, g, maxLevel, steps);
   const sea = Array.from(g, (v) => v === SEA);
-  return { solved: ok && !g.includes(UNKNOWN) && validate(puzzle, sea), sea, ...stats };
+  return { solved: ok && !g.includes(UNKNOWN) && validate(puzzle, sea), sea, steps };
 }
 
 /** Counts solutions up to `limit` by propagation plus branching on an unknown cell next to land. */
@@ -803,13 +799,13 @@ const cluesOf = (d: Draft): number[] => {
  * Runs the logic solver (techniques up to `maxLevel`) on a draft's clues, returning the resulting knowledge grid, its
  * unknown count and how many times the basic techniques were stuck.
  */
-const attempt = (n: number, d: Draft, maxLevel: number): { grid: Uint8Array; unknown: number; stuck: number; open: number } => {
+const attempt = (n: number, d: Draft, maxLevel: number): { grid: Uint8Array; unknown: number; stuck: number } => {
   const ctx = makeCtx(n, cluesOf(d));
   const grid = initialGrid(ctx);
-  const stats: Stats = { steps: TECHNIQUES.map(() => 0), open: 0 };
-  if (!propagate(ctx, grid, maxLevel, stats)) return { grid, unknown: Infinity, stuck: 0, open: 0 };
-  const stuck = stats.steps.reduce((sum, v, t) => sum + (LEVEL_OF[t] > BASIC ? v : 0), 0);
-  return { grid, unknown: grid.reduce((s, v) => s + (v === UNKNOWN ? 1 : 0), 0), stuck, open: stats.open };
+  const steps = [0, 0, 0];
+  if (!propagate(ctx, grid, maxLevel, steps)) return { grid, unknown: Infinity, stuck: 0 };
+  const unknown = grid.reduce((s, v) => s + (v === UNKNOWN ? 1 : 0), 0);
+  return { grid, unknown, stuck: steps[BOTTLENECKS] + steps[COMPLETIONS] };
 };
 
 /**
@@ -859,11 +855,10 @@ function densify(rng: Rng, d: Draft, n: number, adj: number[][], maxLevel: numbe
   return d;
 }
 
-export const KNOB = { fine: false, tries: 200, layouts: 24, off: 2 };
 /** Hard puzzles make the basic techniques get stuck at least this many times. */
-const hardTarget = (n: number): number => n - KNOB.off;
+const hardTarget = (n: number): number => n - 2;
 /** Changes tried on one solved layout to make it hard. */
-const HARDEN_TRIES = 200;
+const HARDEN_TRIES = 150;
 /** Layouts a Hard puzzle may go through before the hardest one found is taken. */
 const HARD_LAYOUTS = 24;
 
@@ -873,8 +868,8 @@ const HARD_LAYOUTS = 24;
  * often as before.
  */
 function harden(rng: Rng, d: Draft, n: number, adj: number[][], target: number): { d: Draft; stuck: number } {
-  let { stuck, open } = attempt(n, d, COMPLETIONS);
-  for (let tries = 0; tries < KNOB.tries && stuck < target; tries++) {
+  let { stuck } = attempt(n, d, COMPLETIONS);
+  for (let tries = 0; tries < HARDEN_TRIES && stuck < target; tries++) {
     const next: Draft = { owner: d.owner.slice(), numberAt: [...d.numberAt] };
     if (rng() < 0.5) {
       const id = randInt(rng, next.numberAt.length);
@@ -883,10 +878,9 @@ function harden(rng: Rng, d: Draft, n: number, adj: number[][], target: number):
       next.numberAt[id] = pick(rng, others);
     } else if (!flip(rng, next, n, adj, randInt(rng, n * n))) continue;
     const r = attempt(n, next, COMPLETIONS);
-    if (r.unknown > 0 || r.stuck < stuck || (KNOB.fine && r.stuck === stuck && r.open < open)) continue;
+    if (r.unknown > 0 || r.stuck < stuck) continue;
     d = next;
     stuck = r.stuck;
-    open = r.open;
   }
   return { d, stuck };
 }
@@ -911,7 +905,7 @@ export function generate(variant: string, seed: number): NurikabePuzzle {
   const target = difficulty === 'h' ? hardTarget(size) : 0;
   let hardest: { puzzle: NurikabePuzzle; stuck: number } | null = null;
   for (let layouts = 1; ; layouts++) {
-    if (hardest && layouts > KNOB.layouts) return hardest.puzzle;
+    if (hardest && layouts > HARD_LAYOUTS) return hardest.puzzle;
     let d = layout(rng, size, adj);
     if (!d) continue;
     let best = attempt(size, d, maxLevel);

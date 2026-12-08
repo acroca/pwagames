@@ -3,7 +3,8 @@
  * - A black pearl is a turn, and the loop goes straight for at least one more cell on both sides of it.
  * - A white pearl is passed straight through, and the loop turns in at least one of the cells right before or after it.
  */
-import { ANY, fixpoint, NO, probe, search, YES, type Doms, type Propagator } from '../../core/csp';
+import { ANY, fixpoint, NO, search, YES, type Doms, type Propagator } from '../../core/csp';
+import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
 
 export const NONE = 0;
@@ -20,11 +21,12 @@ export interface MasyuPuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '6', label: '6×6' },
   { id: '7', label: '7×7' },
   { id: '8', label: '8×8' },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '8';
 
 /** Horizontal edges first (`r * (n - 1) + c` joins cell (r, c) and (r, c + 1)), then vertical ones (`n(n-1) + r * n + c`). */
@@ -257,20 +259,50 @@ export function validate(p: Shape, loop: boolean[]): boolean {
   return true;
 }
 
+/** Technique levels for `solveLogic`: the pearl, degree and one-loop rules, then one-step lookahead. */
+export const RULES = 0;
+export const LOOKAHEAD = 1;
+
+/**
+ * One-step lookahead: assumes an open edge drawn or empty, and rules that out if it propagates to a contradiction.
+ * The rules run again after every such deduction, so the count returned is how many times they were stuck (-1 on a
+ * contradiction).
+ */
+function lookahead(d: Doms, props: Propagator[]): number {
+  const copy = new Uint32Array(d.length);
+  for (let found = 0; ; ) {
+    const before = found;
+    for (let e = 0; e < d.length; e++) {
+      for (const v of [NO, YES]) {
+        if (d[e] !== ANY) break;
+        copy.set(d);
+        copy[e] = v;
+        if (fixpoint(copy, props)) continue;
+        d[e] = ANY & ~v;
+        found++;
+        if (!fixpoint(d, props)) return -1;
+      }
+    }
+    if (found === before) return found;
+  }
+}
+
 /**
  * Human-style solver (no guessing): the pearl, degree and one-loop deductions, plus one-step lookahead (assume an edge,
- * and rule it out if that leads to a contradiction). `loop` marks the edges known to be drawn.
+ * and rule it out if that leads to a contradiction) unless `maxLevel` is RULES. `loop` marks the edges known to be
+ * drawn; `lookaheads` is how many times the rules were stuck and a lookahead moved things on.
  */
-export function solveLogic(p: Shape): { solved: boolean; loop: boolean[] } {
+export function solveLogic(p: Shape, maxLevel = LOOKAHEAD): { solved: boolean; loop: boolean[]; lookaheads: number } {
   const d = startDoms(p);
   const props = propagators(p);
   let ok = fixpoint(d, props);
-  if (ok && d.some((m) => m === ANY)) {
-    const open = Array.from(d.keys()).filter((e) => d[e] === ANY);
-    ok = probe(d, props, open);
+  let lookaheads = 0;
+  if (ok && maxLevel >= LOOKAHEAD && d.some((m) => m === ANY)) {
+    lookaheads = lookahead(d, props);
+    ok = lookaheads >= 0;
   }
   const loop = Array.from(d, (m) => m === YES);
-  return { solved: ok && d.every((m) => m === YES || m === NO) && validate(p, loop), loop };
+  return { solved: ok && d.every((m) => m === YES || m === NO) && validate(p, loop), loop, lookaheads: Math.max(0, lookaheads) };
 }
 
 /** Counts solutions (up to `limit`) by propagation plus backtracking. */
@@ -424,10 +456,11 @@ function fullPuzzle(n: number, region: Uint8Array): MasyuPuzzle {
   return { size: n, pearls, solution: loop, variant: '', seed: 0 };
 }
 
+export const KNOB = { passes: 0, prio: null as number[] | null, log: [] as number[][] };
 /** Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed). */
 export function generate(variant: string, seed: number): MasyuPuzzle {
-  const id = VARIANTS.some((v) => v.id === variant) ? variant : DEFAULT_VARIANT;
-  const n = Number(id);
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const n = Number(size);
   const m = n - 1;
   const rng = mulberry32(seed);
   for (;;) {
@@ -452,9 +485,28 @@ export function generate(variant: string, seed: number): MasyuPuzzle {
       }
     }
     if (cur.s !== 1) continue;
-    const p = { ...cur.p, variant: id, seed };
+    const p = { ...cur.p, variant: size + difficulty, seed };
     const sites = p.pearls.flatMap((x, i) => (x ? [i] : []));
     if (sites.length < n) continue;
+    if (KNOB.passes) {
+      const full = p.pearls.slice();
+      const row: number[] = [];
+      for (let k = 0; k < KNOB.passes; k++) {
+        p.pearls = full.slice();
+        const t0 = performance.now();
+        const order = shuffle(rng, sites.slice());
+        if (KNOB.prio) order.sort((a, b) => KNOB.prio![full[a]] - KNOB.prio![full[b]]);
+        for (const i of order) {
+          const keep = p.pearls[i];
+          p.pearls[i] = NONE;
+          if (!solveLogic(p).solved) p.pearls[i] = keep;
+        }
+        row.push(solveLogic(p).lookaheads, p.pearls.filter(Boolean).length, performance.now() - t0);
+      }
+      row.push(solveLogic({ size: n, pearls: full }).lookaheads, sites.length);
+      KNOB.log.push(row);
+      return p;
+    }
     for (const i of shuffle(rng, sites)) {
       const keep = p.pearls[i];
       p.pearls[i] = NONE;

@@ -3,6 +3,7 @@
  * dominoes so every pair of numbers (0-0, 0-1, … N-N) appears exactly once.
  */
 import { ANY, countBetween, fixpoint, NO, probe, search, YES, type Doms, type Propagator } from '../../core/csp';
+import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
 
 export interface DominosaPuzzle {
@@ -20,13 +21,21 @@ export interface DominosaPuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '3', label: 'Double 3' },
   { id: '4', label: 'Double 4' },
   { id: '5', label: 'Double 5' },
   { id: '6', label: 'Double 6' },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '5';
+
+/** Hard needs lookahead at least this many times. */
+export const hardLookaheads = (max: number): number => Math.max(2, max - 2);
+/** Deals tried before Hard settles for the best one seen. */
+const MAX_DEALS = 3000;
+/** Swaps tried to give an Easy board more openings. */
+const EASY_SWAPS = 600;
 
 /** All pairs of neighbouring cells of a rows × cols grid: horizontal first, then vertical. */
 export function edgesFor(rows: number, cols: number): [number, number][] {
@@ -76,6 +85,16 @@ export function validate(p: Shape, layout: boolean[]): boolean {
   return covered.every((c) => c === 1);
 }
 
+/** The openings: how many number pairs touch in a single place on the untouched board, so can be placed at once. */
+export function openings(p: Shape): number {
+  const places = new Map<number, number>();
+  for (const [a, b] of p.edges) {
+    const key = pairKey(p.max, p.numbers[a], p.numbers[b]);
+    places.set(key, (places.get(key) ?? 0) + 1);
+  }
+  return [...places.values()].filter((count) => count === 1).length;
+}
+
 /**
  * Runs the plain deductions to exhaustion; each time they stall, one-step lookahead on a single variable (assume a
  * value, rule it out if that contradicts) gets them going again. `lookaheads` counts those stalls and `open` is how
@@ -97,8 +116,8 @@ function deduce(d: Doms, props: Propagator[], lookahead: boolean): { ok: boolean
 }
 
 /**
- * Human-style solver (no guessing): one domino per cell, one per number pair, plus one-step lookahead.
- * `layout` marks the dominoes known to be placed.
+ * Human-style solver (no guessing): one domino per cell, one per number pair, plus one-step lookahead whenever those
+ * stall. `layout` marks the dominoes known to be placed; `lookaheads` and `open` say how much the lookahead had to do.
  */
 export function solveLogic(p: Shape, lookahead = true): { solved: boolean; layout: boolean[]; lookaheads: number; open: number } {
   const d = startDoms(p);
@@ -136,17 +155,22 @@ function randomTiling(rng: Rng, rows: number, cols: number): [number, number][] 
   return tiles;
 }
 
-/** Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed). */
+/**
+ * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
+ * Medium and Easy are solved by the plain deductions, and Easy is re-dealt to have many openings; Hard is a deal
+ * that needs lookahead several times.
+ */
 export function generate(variant: string, seed: number): DominosaPuzzle {
-  const id = VARIANTS.some((v) => v.id === variant) ? variant : DEFAULT_VARIANT;
-  const max = Number(id);
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const max = Number(size);
   const [rows, cols] = [max + 1, max + 2];
   const rng = mulberry32(seed);
   const edges = edgesFor(rows, cols);
   const edgeOf = new Map(edges.map(([a, b], e) => [`${a}:${b}`, e]));
   const pairs: [number, number][] = [];
   for (let a = 0; a <= max; a++) for (let b = a; b <= max; b++) pairs.push([a, b]);
-  for (;;) {
+  let best: { p: DominosaPuzzle; lookaheads: number } | null = null;
+  for (let deals = 1; ; deals++) {
     const tiles = randomTiling(rng, rows, cols);
     const labels = shuffle(rng, pairs.slice());
     const numbers = new Array<number>(rows * cols).fill(0);
@@ -157,13 +181,16 @@ export function generate(variant: string, seed: number): DominosaPuzzle {
       numbers[b] = labels[k][flip ? 0 : 1];
       solution[edgeOf.get(`${a}:${b}`)!] = true;
     });
-    const p: DominosaPuzzle = { max, rows, cols, numbers, edges, solution, variant: id, seed };
-    // Re-deal the numbers over the same tiling (swap two dominoes' labels) until the deductions solve it.
-    let score = (() => {
-      const d = startDoms(p);
-      return fixpoint(d, propagators(p)) ? d.filter((m) => m === ANY).length : 999;
-    })();
-    for (let iter = 0; iter < 600 && score > 0; iter++) {
+    const p: DominosaPuzzle = { max, rows, cols, numbers, edges, solution, variant: size + difficulty, seed };
+    if (difficulty === 'h') {
+      const { solved, lookaheads } = solveLogic(p);
+      if (!solved || countSolutions(p) !== 1) continue;
+      if (!best || lookaheads > best.lookaheads) best = { p, lookaheads };
+      if (lookaheads >= hardLookaheads(max) || deals >= MAX_DEALS) return best.p;
+      continue;
+    }
+    /** Swaps two dominoes' numbers, or turns one round; returns the numbers as they were. */
+    const redeal = (): number[] => {
       const [x, y] = [randInt(rng, tiles.length), randInt(rng, tiles.length)];
       const saved = numbers.slice();
       if (x !== y && rng() < 0.7) {
@@ -173,12 +200,31 @@ export function generate(variant: string, seed: number): DominosaPuzzle {
         const [a, b] = tiles[x];
         [numbers[a], numbers[b]] = [saved[b], saved[a]];
       }
+      return saved;
+    };
+    const undecided = (): number => {
       const d = startDoms(p);
-      const s = fixpoint(d, propagators(p)) ? d.filter((m) => m === ANY).length : 999;
+      return fixpoint(d, propagators(p)) ? d.filter((m) => m === ANY).length : 999;
+    };
+    // Re-deal the numbers over the same tiling until the deductions solve it.
+    let score = undecided();
+    for (let iter = 0; iter < 600 && score > 0; iter++) {
+      const saved = redeal();
+      const s = undecided();
       if (s <= score) score = s;
       else numbers.splice(0, numbers.length, ...saved);
     }
-    const res = solveLogic(p);
-    if (res.solved && countSolutions(p) === 1) return p;
+    if (!solveLogic(p, difficulty === '').solved || countSolutions(p) !== 1) continue;
+    if (difficulty === 'e') {
+      // Keep re-dealing, now towards more openings, without losing what the plain deductions can do.
+      let most = openings(p);
+      for (let iter = 0; iter < EASY_SWAPS; iter++) {
+        const saved = redeal();
+        const count = openings(p);
+        if (count >= most && solveLogic(p, false).solved) most = count;
+        else numbers.splice(0, numbers.length, ...saved);
+      }
+    }
+    return p;
   }
 }

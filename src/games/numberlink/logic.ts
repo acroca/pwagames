@@ -3,8 +3,9 @@
  * together they cover every cell of the grid.
  */
 import { ANY, countBetween, fixpoint, NO, probe, search, YES, type Doms, type Propagator } from '../../core/csp';
+import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
-import { cellEdges, edgeCells, edgeCount } from '../masyu/logic';
+import { cellEdges, edgeCells, edgeCount, hEdge, vEdge } from '../masyu/logic';
 
 export interface NumberlinkPuzzle {
   size: number;
@@ -20,12 +21,23 @@ export interface NumberlinkPuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '5', label: '5×5' },
   { id: '6', label: '6×6' },
   { id: '7', label: '7×7' },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '6';
+
+/** Ways of cutting one random path that Easy and Hard try before drawing another (Medium draws one per try). */
+const CUTS_PER_PATH = 20;
+/** Tries after which Easy stops insisting on a layout that needs no lookahead. */
+const EASY_TRIES = 20_000;
+/** Changes tried to make a Hard layout harder, and the fewest lookaheads it should end up needing. */
+const HARDEN_MOVES = 150;
+export const hardLookaheads = (n: number): number => n - 3;
+/** Layouts Hard hardens before settling for the best one seen. */
+const HARD_LAYOUTS = 8;
 
 type Shape = Pick<NumberlinkPuzzle, 'size' | 'pairs' | 'ends'>;
 
@@ -116,7 +128,8 @@ function deduce(d: Doms, props: Propagator[], lookahead: boolean): { ok: boolean
 
 /**
  * Human-style solver (no guessing): every cell has its path's two neighbours, no closed loops, no joining different
- * pairs, plus one-step lookahead. `links` marks the edges known to be part of a path.
+ * pairs, plus one-step lookahead whenever those stall. `links` marks the edges known to be part of a path;
+ * `lookaheads` and `open` say how much the lookahead had to do.
  */
 export function solveLogic(p: Shape, lookahead = true): { solved: boolean; links: boolean[]; lookaheads: number; open: number } {
   const d = startDoms(p);
@@ -147,34 +160,76 @@ function hamiltonianPath(rng: Rng, n: number): number[] {
   return path;
 }
 
-/** Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed). */
-export function generate(variant: string, seed: number): NumberlinkPuzzle {
-  const id = VARIANTS.some((v) => v.id === variant) ? variant : DEFAULT_VARIANT;
-  const n = Number(id);
-  const rng = mulberry32(seed);
-  for (;;) {
-    const path = hamiltonianPath(rng, n);
-    const pairs = Math.round(n * (0.9 + 0.5 * rng()));
-    // Cut the path into `pairs` pieces of at least two cells.
-    const cuts = shuffle(rng, Array.from({ length: n * n - 3 }, (_, i) => i + 2)).slice(0, pairs - 1).sort((a, b) => a - b);
-    if (cuts.some((c, k) => k > 0 && c - cuts[k - 1] < 2)) continue;
-    const bounds = [0, ...cuts, n * n];
-    const solution = new Array<number>(n * n).fill(0);
-    const ends = new Array<number>(n * n).fill(0);
-    const links = new Array<boolean>(edgeCount(n)).fill(false);
-    const edgeIndex = new Map(Array.from({ length: edgeCount(n) }, (_, e) => [edgeCells(n, e).join(':'), e] as const));
-    for (let k = 0; k < pairs; k++) {
-      const piece = path.slice(bounds[k], bounds[k + 1]);
-      piece.forEach((cell, m) => {
-        solution[cell] = k + 1;
-        if (m > 0) links[edgeIndex.get([piece[m - 1], cell].sort((a, b) => a - b).join(':'))!] = true;
-      });
-      ends[piece[0]] = ends[piece[piece.length - 1]] = k + 1;
+/** The puzzle whose paths are the pieces of `path` between the `cuts` (ascending positions along it). */
+function cutPath(n: number, path: number[], cuts: number[], variant: string, seed: number): NumberlinkPuzzle {
+  const bounds = [0, ...cuts, n * n];
+  const solution = new Array<number>(n * n).fill(0);
+  const ends = new Array<number>(n * n).fill(0);
+  const links = new Array<boolean>(edgeCount(n)).fill(false);
+  path.forEach((cell, m) => {
+    const k = bounds.findIndex((b) => b > m);
+    solution[cell] = k;
+    if (m === bounds[k - 1] || m === bounds[k] - 1) ends[cell] = k;
+    if (m > bounds[k - 1]) {
+      const first = Math.min(cell, path[m - 1]);
+      const [r, c] = [Math.floor(first / n), first % n];
+      links[Math.abs(cell - path[m - 1]) === 1 ? hEdge(n, r, c) : vEdge(n, r, c)] = true;
     }
-    const p: NumberlinkPuzzle = { size: n, pairs, ends, solution, links, variant: id, seed };
-    // Cheap filter first: skip layouts the plain deductions barely dent before spending time on lookahead.
-    const d = startDoms(p);
-    if (!fixpoint(d, propagators(p)) || d.filter((m) => m === ANY).length > edgeCount(n) * 0.3) continue;
-    if (solveLogic(p).solved && countSolutions(p) === 1) return p;
+  });
+  return { size: n, pairs: cuts.length + 1, ends, solution, links, variant, seed };
+}
+
+/**
+ * Makes a solvable layout harder: joins two neighbouring pieces of the path into one, or moves a cut by one cell, and
+ * keeps the change when the solver still finishes and needs lookahead at least as often. Stops at one per row.
+ */
+function harden(rng: Rng, path: number[], cuts: number[], base: NumberlinkPuzzle): { p: NumberlinkPuzzle; lookaheads: number } {
+  const n = base.size;
+  let p = base;
+  let { lookaheads } = solveLogic(p);
+  for (let move = 0; move < HARDEN_MOVES && lookaheads < n; move++) {
+    const next = cuts.slice();
+    const k = randInt(rng, next.length);
+    if (rng() < 0.5) next.splice(k, 1);
+    else next[k] += rng() < 0.5 ? 1 : -1;
+    // At least three pairs, and pieces of at least two cells.
+    if (next.length < 2 || [...next, n * n].some((c, j) => c - (j ? next[j - 1] : 0) < 2)) continue;
+    const q = cutPath(n, path, next, p.variant, p.seed);
+    const res = solveLogic(q);
+    if (!res.solved || res.lookaheads < lookaheads || countSolutions(q) !== 1) continue;
+    [cuts, p, lookaheads] = [next, q, res.lookaheads];
+  }
+  return { p, lookaheads };
+}
+
+/**
+ * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
+ * Easy has more pairs and needs no lookahead; Hard starts from a Medium layout and has pairs taken away until it
+ * needs lookahead repeatedly.
+ */
+export function generate(variant: string, seed: number): NumberlinkPuzzle {
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const n = Number(size);
+  const rng = mulberry32(seed);
+  let best: { p: NumberlinkPuzzle; lookaheads: number } | null = null;
+  for (let tries = 0, layouts = 0; ; ) {
+    const path = hamiltonianPath(rng, n);
+    for (let k = 0; k < (difficulty ? CUTS_PER_PATH : 1); k++, tries++) {
+      const pairs = Math.round(n * (difficulty === 'e' ? 1.4 + 0.2 * rng() : 0.9 + 0.5 * rng()));
+      // Cut the path into `pairs` pieces of at least two cells.
+      const cuts = shuffle(rng, Array.from({ length: n * n - 3 }, (_, i) => i + 2)).slice(0, pairs - 1).sort((a, b) => a - b);
+      if (cuts.some((c, j) => j > 0 && c - cuts[j - 1] < 2)) continue;
+      const p = cutPath(n, path, cuts, size + difficulty, seed);
+      if (difficulty !== 'e') {
+        // Cheap filter first: skip layouts the plain deductions barely dent before spending time on lookahead.
+        const d = startDoms(p);
+        if (!fixpoint(d, propagators(p)) || d.filter((m) => m === ANY).length > edgeCount(n) * 0.3) continue;
+      }
+      if (!solveLogic(p, difficulty !== 'e' || tries >= EASY_TRIES).solved || countSolutions(p) !== 1) continue;
+      if (difficulty !== 'h') return p;
+      const hard = harden(rng, path, cuts, p);
+      if (!best || hard.lookaheads > best.lookaheads) best = hard;
+      if (best.lookaheads >= hardLookaheads(n) || ++layouts >= HARD_LAYOUTS) return best.p;
+    }
   }
 }

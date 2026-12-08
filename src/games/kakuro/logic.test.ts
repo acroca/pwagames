@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_VARIANT,
+  SIZES,
+  SUMS,
   VARIANTS,
   combinations,
   countSolutions,
@@ -118,7 +120,15 @@ describe('solveLogic', () => {
   it('combines crossing runs through shared cells', () => {
     // Across 3 = {1,2} and down 4 = {1,3} share only the 1 in the top-left cell.
     const p = fromSolution(3, [0, 0, 0, 0, 1, 2, 0, 3, 1]);
-    expect(solveLogic(p)).toEqual({ solved: true, grid: p.solution });
+    expect(solveLogic(p)).toEqual({ solved: true, grid: p.solution, steps: 0 });
+    expect(solveLogic(p, SUMS).solved).toBe(true);
+  });
+
+  it('weighs the candidates of a run against each other only when the sums are stuck', () => {
+    // 3 across is {1,2} and so are both cells under 6 and 5 down: only 5 + 3 = 8 below tells them apart.
+    const p = fromSolution(3, [0, 0, 0, 0, 1, 2, 0, 5, 3]);
+    expect(solveLogic(p, SUMS)).toEqual({ solved: false, grid: new Array(9).fill(0), steps: 0 });
+    expect(solveLogic(p)).toEqual({ solved: true, grid: p.solution, steps: 1 });
   });
 
   it('gets stuck rather than guessing on an ambiguous puzzle', () => {
@@ -171,8 +181,10 @@ describe('validate', () => {
 });
 
 describe('generate', () => {
-  it('has a default variant', () => {
-    expect(VARIANTS.map((v) => v.id)).toContain(DEFAULT_VARIANT);
+  it('offers every size at every difficulty, Medium under the bare size', () => {
+    expect(VARIANTS.map((v) => v.id)).toEqual(['6e', '6', '6h', '8e', '8', '8h']);
+    expect(VARIANTS.find((v) => v.id === '8')?.label).toBe('8×8 Medium');
+    expect(SIZES.map((v) => v.id)).toContain(DEFAULT_VARIANT);
   });
 
   it('is deterministic for a seed', () => {
@@ -181,15 +193,33 @@ describe('generate', () => {
     expect(generate('8', 1)).not.toEqual(generate('8', 2));
   });
 
+  it('falls back to the default variant', () => {
+    expect(generate('nope', 3)).toEqual(generate(DEFAULT_VARIANT, 3));
+  });
+
+  // Per variant: the longest run allowed and how often the solver must have weighed candidates.
+  const limits: Record<string, { maxRun: number; minSteps: number }> = {
+    '6e': { maxRun: 4, minSteps: 0 },
+    '6': { maxRun: 4, minSteps: 0 },
+    '6h': { maxRun: 4, minSteps: 10 },
+    '8e': { maxRun: 5, minSteps: 0 },
+    '8': { maxRun: 6, minSteps: 0 },
+    '8h': { maxRun: 6, minSteps: 22 },
+  };
+  /** Steps per puzzle over the seeds of each variant, collected by the tests below. */
+  const meanSteps: Record<string, number> = {};
   for (const { id } of VARIANTS) {
     it(
-      `variant ${id}: unique, logic-solvable and consistent`,
+      `variant ${id}: unique, logic-solvable, consistent and of the right difficulty`,
       () => {
-        const maxRun = id === '6' ? 4 : 6;
-        for (let seed = 1; seed <= 30; seed++) {
+        const { maxRun, minSteps } = limits[id];
+        // Hard puzzles take longer to make.
+        const seeds = id.endsWith('h') ? 4 : 10;
+        meanSteps[id] = 0;
+        for (let seed = 1; seed <= seeds; seed++) {
           const p = generate(id, seed);
           const { size, blocks, solution } = p;
-          expect(size).toBe(Number(id));
+          expect(size).toBe(parseInt(id, 10));
           expect(p.variant).toBe(id);
           expect(p.seed).toBe(seed);
           for (let k = 0; k < size; k++) expect(blocks[k] && blocks[k * size]).toBe(true);
@@ -214,10 +244,24 @@ describe('generate', () => {
 
           expect(validate(p, solution)).toBe(true);
           expect(countSolutions(p)).toBe(1);
-          expect(solveLogic(p)).toEqual({ solved: true, grid: solution });
+          const { steps, ...solved } = solveLogic(p);
+          expect(solved).toEqual({ solved: true, grid: solution });
+          // Easy falls to the sums alone; Hard is far from it.
+          expect(steps).toBeGreaterThanOrEqual(minSteps);
+          if (id.endsWith('e')) expect(solveLogic(p, SUMS).solved).toBe(true);
+          if (id.endsWith('h')) expect(solveLogic(p, SUMS).solved).toBe(false);
+          meanSteps[id] += steps / seeds;
         }
       },
       60_000,
     );
   }
+
+  it('takes more steps the harder the level', () => {
+    for (const { id } of SIZES) {
+      expect(meanSteps[`${id}e`]).toBe(0);
+      expect(meanSteps[id]).toBeGreaterThan(0);
+      expect(meanSteps[`${id}h`]).toBeGreaterThan(2 * meanSteps[id]);
+    }
+  });
 });

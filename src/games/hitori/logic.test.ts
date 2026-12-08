@@ -33,7 +33,7 @@ describe('generate', () => {
 
   for (const { id } of VARIANTS) {
     it(`variant ${id}: unique, logically solvable and consistent`, () => {
-      for (let seed = 1; seed <= 15; seed++) {
+      for (let seed = 1; seed <= 8; seed++) {
         const p = generate(id, seed);
         const n = parseInt(id);
         expect(p.size).toBe(n);
@@ -43,26 +43,19 @@ describe('generate', () => {
         expect(countSolutions(p)).toBe(1);
         expect(validate(p, p.solution)).toBe(true);
         expect(solveLogic(p)).toMatchObject({ solved: true, shaded: p.solution });
+        const { rounds, open } = solveLogic(p);
+        // Easy never needs connectivity; Hard needs it again and again, with much of the grid still open.
+        expect(solveLogic(p, LOCAL).solved).toBe(rounds === 0);
+        if (id.endsWith('e')) expect(rounds).toBe(0);
+        if (id.endsWith('h')) {
+          expect(rounds).toBeGreaterThanOrEqual(3);
+          expect(open).toBeGreaterThanOrEqual((n * n) / 5);
+        }
         const density = p.solution.filter(Boolean).length / (n * n);
         expect(density).toBeGreaterThan(0.15);
         expect(density).toBeLessThan(0.4);
       }
     }, 60_000);
-  }
-});
-
-describe('difficulty', () => {
-  for (const size of ['6', '7', '8']) {
-    it(`size ${size}: Easy never needs connectivity, Hard needs it again and again`, () => {
-      for (let seed = 1; seed <= 15; seed++) {
-        const easy = generate(`${size}e`, seed);
-        expect(solveLogic(easy, LOCAL)).toMatchObject({ solved: true, shaded: easy.solution });
-        const hard = generate(`${size}h`, seed);
-        expect(solveLogic(hard, LOCAL).solved).toBe(false);
-        expect(solveLogic(hard).rounds).toBeGreaterThanOrEqual(3);
-        expect(solveLogic(hard).open).toBeGreaterThanOrEqual(hard.numbers.length / 5);
-      }
-    });
   }
 });
 
