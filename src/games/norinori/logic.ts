@@ -23,6 +23,8 @@ export const SIZES: { id: string; label: string }[] = [
 export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '6';
 
+/** Nudges Easy and Hard give a planted layout to become solvable: the ones that make it mostly do so early. */
+const QUICK_CLIMB = 700;
 /** Border nudges tried to move a solved layout towards Easy or Hard. */
 const RESHAPE_MOVES = 600;
 /** Hard should need lookahead at least this many times. */
@@ -108,7 +110,10 @@ function deduce(d: Doms, props: Propagator[], lookahead: boolean): { ok: boolean
  * (assume a cell is shaded or not and rule it out if that contradicts). `shaded` marks the cells known to be shaded;
  * `lookaheads` and `open` say how much the lookahead had to do.
  */
-export function solveLogic(p: Shape, lookahead = true): { solved: boolean; shaded: boolean[]; lookaheads: number; open: number } {
+export function solveLogic(
+  p: Shape,
+  lookahead = true,
+): { solved: boolean; shaded: boolean[]; lookaheads: number; open: number } {
   const d = startDoms(p);
   const { ok, lookaheads, open } = deduce(d, propagators(p), lookahead);
   const shaded = Array.from(d, (m) => m === YES);
@@ -188,9 +193,9 @@ function nudge(rng: Rng, o: number[][], regions: number[], shaded: boolean[]): n
  * layout suits the level at least as well. Easy allows no lookahead and collects two-cell regions; Hard wants
  * lookahead as often as possible, then few two-cell regions, then little for the plain deductions to decide.
  */
-function reshape(rng: Rng, o: number[][], start: number[], shaded: boolean[], easy: boolean): number[] {
+function reshape(rng: Rng, n: number, o: number[][], start: number[], shaded: boolean[], easy: boolean): number[] {
   const fit = (regions: number[]): number => {
-    const res = solveLogic({ size: Math.sqrt(regions.length), regions }, !easy);
+    const res = solveLogic({ size: n, regions }, !easy);
     if (!res.solved) return -Infinity;
     return easy ? twoCellRegions(regions) : res.lookaheads * 1000 - twoCellRegions(regions) * 50 + res.open;
   };
@@ -214,7 +219,7 @@ export function generate(variant: string, seed: number): NorinoriPuzzle {
   const rng = mulberry32(seed);
   const o = gridNeighbours(n, n);
   let best: { p: NorinoriPuzzle; lookaheads: number } | null = null;
-  for (let layouts = 1; ; ) {
+  for (let layouts = 0; ; ) {
     const planted = plant(rng, n);
     let regions = planted.regions;
     // How many cells the deductions leave undecided (0 = solved); the planted solution always stays valid.
@@ -227,8 +232,8 @@ export function generate(variant: string, seed: number): NorinoriPuzzle {
     let cur = score(regions);
     let done = false;
     let tried = 99;
-    for (let iter = 0; iter < (difficulty ? Number(process.env.CLIMB) : 2500) && !done; iter++) {
-      if (cur <= (difficulty === "h" ? Number(process.env.TRYAT) : 8) && cur < tried) {
+    for (let iter = 0; iter < (difficulty ? QUICK_CLIMB : 2500) && !done; iter++) {
+      if (cur <= 8 && cur < tried) {
         // Close enough: let lookahead try to finish the grid (once per improvement); Easy does without it.
         tried = cur;
         if (solveLogic({ size: n, regions }, difficulty !== 'e').solved) {
@@ -245,13 +250,13 @@ export function generate(variant: string, seed: number): NorinoriPuzzle {
       }
     }
     if (!done) continue;
-    if (difficulty) regions = reshape(rng, o, regions, planted.shaded, difficulty === 'e');
+    if (difficulty) regions = reshape(rng, n, o, regions, planted.shaded, difficulty === 'e');
     const p: NorinoriPuzzle = { size: n, regions, solution: [], variant: size + difficulty, seed };
     const res = solveLogic(p);
     if (!res.solved || countSolutions(p) !== 1) continue;
     const puzzle = { ...p, solution: res.shaded };
     if (difficulty !== 'h') return puzzle;
     if (!best || res.lookaheads > best.lookaheads) best = { p: puzzle, lookaheads: res.lookaheads };
-    if (best.lookaheads >= hardLookaheads(n) || layouts++ >= HARD_LAYOUTS) return best.p;
+    if (best.lookaheads >= hardLookaheads(n) || ++layouts >= HARD_LAYOUTS) return best.p;
   }
 }

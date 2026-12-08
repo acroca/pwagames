@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { edgeCells, edgeCount } from '../masyu/logic';
-import { coloursOf, countSolutions, DEFAULT_VARIANT, generate, type NumberlinkPuzzle, solveLogic, validate, VARIANTS } from './logic';
+import {
+  coloursOf, countSolutions, DEFAULT_VARIANT, generate, hardLookaheads, type NumberlinkPuzzle, SIZES, solveLogic,
+  validate, VARIANTS,
+} from './logic';
 
 /** Links drawn along the given cell paths. */
 const linksFrom = (n: number, paths: number[][]): boolean[] => {
@@ -30,28 +33,48 @@ const PATHS_3 = [[0, 3, 4, 5, 2, 1], [6, 7, 8]];
 
 describe('generate', () => {
   it('is deterministic for a seed', () => {
-    expect(generate('6', 42)).toEqual(generate('6', 42));
+    for (const id of ['6e', '6', '6h']) expect(generate(id, 42)).toEqual(generate(id, 42));
     expect(generate('6', 42).ends).not.toEqual(generate('6', 43).ends);
   });
 
   it('falls back to the default variant', () => {
     expect(generate('nope', 1).variant).toBe(DEFAULT_VARIANT);
+    expect(generate('8h', 1).variant).toBe(DEFAULT_VARIANT);
   });
 
-  for (const { id } of VARIANTS) {
-    it(`variant ${id}: unique, logically solvable and consistent`, () => {
-      for (let seed = 1; seed <= 12; seed++) {
-        const p = generate(id, seed);
-        const n = Number(id);
-        expect(p.size).toBe(n);
-        expect(p.solution).toHaveLength(n * n);
-        expect(p.solution.every((c) => c >= 1 && c <= p.pairs)).toBe(true);
-        for (let k = 1; k <= p.pairs; k++) expect(p.ends.filter((x) => x === k)).toHaveLength(2);
-        expect(countSolutions(p)).toBe(1);
-        expect(validate(p, p.links)).toBe(true);
-        expect(coloursOf(p, p.links)).toEqual(p.solution);
-        expect(solveLogic(p)).toEqual({ solved: true, links: p.links });
-      }
+  it('offers every size at every difficulty, Medium under the bare size', () => {
+    expect(VARIANTS.map((v) => v.id)).toEqual(SIZES.flatMap((s) => [`${s.id}e`, s.id, `${s.id}h`]));
+    expect(VARIANTS.find((v) => v.id === '7h')?.label).toBe('7×7 Hard');
+  });
+
+  for (const { id: size } of SIZES) {
+    it(`size ${size}: unique, logically solvable, consistent and of the right difficulty`, () => {
+      const n = Number(size);
+      // Pairs per puzzle at [Easy, Medium, Hard], added up over the seeds.
+      const pairs = ['e', '', 'h'].map((difficulty) => {
+        let sum = 0;
+        for (let seed = 1; seed <= 8; seed++) {
+          const p = generate(size + difficulty, seed);
+          expect(p.size).toBe(n);
+          expect(p.variant).toBe(size + difficulty);
+          expect(p.solution).toHaveLength(n * n);
+          expect(p.solution.every((c) => c >= 1 && c <= p.pairs)).toBe(true);
+          for (let k = 1; k <= p.pairs; k++) expect(p.ends.filter((x) => x === k)).toHaveLength(2);
+          expect(countSolutions(p)).toBe(1);
+          expect(validate(p, p.links)).toBe(true);
+          expect(coloursOf(p, p.links)).toEqual(p.solution);
+          const res = solveLogic(p);
+          expect(res).toMatchObject({ solved: true, links: p.links });
+          // Easy falls to the plain deductions; on Hard they stall again and again.
+          if (difficulty === 'e') expect(solveLogic(p, false)).toMatchObject({ solved: true, lookaheads: 0, open: 0 });
+          if (difficulty === 'h') expect(res.lookaheads).toBeGreaterThanOrEqual(hardLookaheads(n));
+          sum += p.pairs;
+        }
+        return sum;
+      });
+      // More pairs make shorter paths: Easy has the most, Hard the fewest.
+      expect(pairs[0]).toBeGreaterThan(pairs[1]);
+      expect(pairs[1]).toBeGreaterThan(pairs[2]);
     }, 120_000);
   }
 });
@@ -81,7 +104,7 @@ describe('validate', () => {
 describe('solveLogic and countSolutions', () => {
   it('counts one solution for the 3×3 and finds it by deduction', () => {
     expect(countSolutions(P3)).toBe(1);
-    expect(solveLogic(P3)).toEqual({ solved: true, links: linksFrom(3, PATHS_3) });
+    expect(solveLogic(P3)).toEqual({ solved: true, links: linksFrom(3, PATHS_3), lookaheads: 0, open: 0 });
   });
 
   it('counts 2 for an ambiguous puzzle and does not guess it', () => {

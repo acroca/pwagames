@@ -1,8 +1,9 @@
+import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { trackStrokes } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, VARIANTS, type DominosaPuzzle } from './logic';
+import { DEFAULT_VARIANT, SIZES, VARIANTS, type DominosaPuzzle } from './logic';
 
 export interface DominosaState {
   /** Per possible domino (see `puzzle.edges`): 1 = placed. */
@@ -16,6 +17,7 @@ export const dominosa: GameModule<DominosaPuzzle, DominosaState> = {
   icon: `<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="26" height="11" rx="3"/><path d="M15 3v11"/><rect x="2" y="17" width="11" height="11" rx="3"/><path d="M2 22.500h11"/><g fill="currentColor" stroke="none"><circle cx="8" cy="8.500" r="1.600"/><circle cx="21" cy="6.500" r="1.600"/><circle cx="24" cy="10.500" r="1.600"/><circle cx="18" cy="10.500" r="1.600"/></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ edges: new Array(p.edges.length).fill(0) }),
   isSolved: (p, s) => p.solution.every((on, e) => (s.edges[e] === 1) === on),
   mistakes: (p, s) => s.edges.flatMap((v, e) => (v === 1 && !p.solution[e] ? [e] : [])),

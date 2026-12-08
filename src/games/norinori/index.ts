@@ -1,9 +1,10 @@
+import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { cyclePaint } from '../../core/pointer';
 import { REGION_HUES, regionWalls, tintRegions } from '../../core/regions';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, VARIANTS, type NorinoriPuzzle } from './logic';
+import { DEFAULT_VARIANT, SIZES, VARIANTS, type NorinoriPuzzle } from './logic';
 
 const EMPTY = 0;
 const SHADED = 1;
@@ -22,6 +23,7 @@ export const norinori: GameModule<NorinoriPuzzle, NorinoriState> = {
   icon: `<svg viewBox="0 0 30 30"><rect x="2" y="2" width="26" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 2v13H2M15 15v13" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="5" width="7" height="3.5" rx="1" fill="currentColor"/><rect x="19" y="5" width="3.5" height="7" rx="1" fill="currentColor"/><rect x="5" y="19.5" width="3.5" height="7" rx="1" fill="currentColor"/><rect x="18" y="22" width="7" height="3.5" rx="1" fill="currentColor"/></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ cells: new Array(p.size * p.size).fill(EMPTY) }),
   isSolved: (p, s) => s.cells.every((v, i) => (v === SHADED) === p.solution[i]),
   mistakes: (p, s) =>

@@ -119,7 +119,10 @@ function deduce(d: Doms, props: Propagator[], lookahead: boolean): { ok: boolean
  * Human-style solver (no guessing): one domino per cell, one per number pair, plus one-step lookahead whenever those
  * stall. `layout` marks the dominoes known to be placed; `lookaheads` and `open` say how much the lookahead had to do.
  */
-export function solveLogic(p: Shape, lookahead = true): { solved: boolean; layout: boolean[]; lookaheads: number; open: number } {
+export function solveLogic(
+  p: Shape,
+  lookahead = true,
+): { solved: boolean; layout: boolean[]; lookaheads: number; open: number } {
   const d = startDoms(p);
   const { ok, lookaheads, open } = deduce(d, propagators(p), lookahead);
   const layout = Array.from(d, (m) => m === YES);
@@ -157,8 +160,8 @@ function randomTiling(rng: Rng, rows: number, cols: number): [number, number][] 
 
 /**
  * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
- * Medium and Easy are solved by the plain deductions, and Easy is re-dealt to have many openings; Hard is a deal
- * that needs lookahead several times.
+ * Easy and Medium re-deal the numbers until the plain deductions solve the board, and Easy carries on until it has
+ * many openings; Hard is a deal that needs lookahead several times.
  */
 export function generate(variant: string, seed: number): DominosaPuzzle {
   const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);

@@ -1,9 +1,10 @@
+import { sizeAxes } from '../../core/difficulty';
 import { buildEdgeBoard } from '../../core/edgeboard';
 import { t } from '../../core/i18n';
 import { cyclePaint } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, VARIANTS, type ThermometersPuzzle } from './logic';
+import { DEFAULT_VARIANT, SIZES, VARIANTS, type ThermometersPuzzle } from './logic';
 
 const EMPTY = 0;
 const FILLED = 1;
@@ -28,6 +29,7 @@ export const thermometers: GameModule<ThermometersPuzzle, ThermometersState> = {
   icon: `<svg viewBox="0 0 30 30"><rect x="11" y="3" width="8" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2.200"/><circle cx="15" cy="22" r="6" fill="currentColor"/><rect x="13.200" y="10" width="3.600" height="12" rx="1.800" fill="currentColor"/><path d="M22 7h4M22 11h3M22 15h4" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ cells: new Array(p.size * p.size).fill(EMPTY) }),
   isSolved: (p, s) => s.cells.every((v, i) => (v === FILLED) === p.solution[i]),
   mistakes: (p, s) =>

@@ -131,7 +131,10 @@ function deduce(d: Doms, props: Propagator[], lookahead: boolean): { ok: boolean
  * pairs, plus one-step lookahead whenever those stall. `links` marks the edges known to be part of a path;
  * `lookaheads` and `open` say how much the lookahead had to do.
  */
-export function solveLogic(p: Shape, lookahead = true): { solved: boolean; links: boolean[]; lookaheads: number; open: number } {
+export function solveLogic(
+  p: Shape,
+  lookahead = true,
+): { solved: boolean; links: boolean[]; lookaheads: number; open: number } {
   const d = startDoms(p);
   const { ok, lookaheads, open } = deduce(d, propagators(p), lookahead);
   const links = Array.from(d, (m) => m === YES);
@@ -181,9 +184,14 @@ function cutPath(n: number, path: number[], cuts: number[], variant: string, see
 
 /**
  * Makes a solvable layout harder: joins two neighbouring pieces of the path into one, or moves a cut by one cell, and
- * keeps the change when the solver still finishes and needs lookahead at least as often. Stops at one per row.
+ * keeps the change when the solver still finishes and needs lookahead at least as often, up to once per row.
  */
-function harden(rng: Rng, path: number[], cuts: number[], base: NumberlinkPuzzle): { p: NumberlinkPuzzle; lookaheads: number } {
+function harden(
+  rng: Rng,
+  path: number[],
+  cuts: number[],
+  base: NumberlinkPuzzle,
+): { p: NumberlinkPuzzle; lookaheads: number } {
   const n = base.size;
   let p = base;
   let { lookaheads } = solveLogic(p);

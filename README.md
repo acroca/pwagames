@@ -416,7 +416,9 @@ solver and an independent rule checker.
 - **Norinori**: non-touching dominoes are planted and regions are grown around them, then region borders
   are nudged (never breaking the planted answer) to minimise what the solver can't decide; kept once a solver
   using region counts, the domino rule and one-step lookahead finishes the grid. Only small sizes: larger
-  grids are too slow to find.
+  grids are too slow to find. Easy and Hard nudge the borders of a solved layout further: Easy while the
+  plain deductions alone still solve it, collecting two-cell regions (dominoes given away); Hard while the
+  solver still finishes, towards needing lookahead as often as possible and having few two-cell regions.
 - **Fillomino**: the grid is cut into random polyominoes (equal-sized neighbours are rejected) and each
   cell holds its piece's size; numbers are then removed in random order, first while plain deductions
   (group capacity, closed groups, forced growth) still solve it, then again allowing one-step lookahead.
@@ -432,15 +434,23 @@ solver and an independent rule checker.
   one where they get stuck most.
 - **Dominosa**: a random domino tiling is dealt a shuffled, randomly flipped copy of the full set; the
   numbers are kept when a solver using one-domino-per-cell, one-domino-per-pair and one-step lookahead
-  solves the board (otherwise two dominoes' numbers are swapped and it is tried again).
+  solves the board (otherwise two dominoes' numbers are swapped and it is tried again). Easy and
+  Medium are solved by those two rules alone; Easy is re-dealt further until about four dominoes in
+  ten touch in only one place, so there are many places to start. Hard is a deal with almost no such
+  openings that needs lookahead several times (2 to 4, by size).
 - **Numberlink**: a random Hamiltonian path of the grid (a snake shuffled by random "backbite" moves) is cut
   into pieces, whose ends become the pairs. A layout is kept when a solver using cell degrees (1 at a number,
   2 elsewhere), no closed loops, no joining different pairs and one-step lookahead solves it and the counting
-  solver agrees it is unique. 8×8 and larger were too slow to find, so they are not offered.
+  solver agrees it is unique. 8×8 and larger were too slow to find, so they are not offered. Easy cuts the
+  path into more pieces (about half as many again) and keeps layouts that need no lookahead. Hard takes a
+  Medium layout and joins neighbouring pieces or shifts their ends while the solver still finishes, until
+  fewer, longer paths are left and lookahead is needed again and again.
 - **Thermometers**: the grid is covered by random snaking thermometers, each filled to a random level, and the
   row/column counts are read off; layouts are kept when plain deductions are enough to make real progress and
   a solver using counts, the mercury rule and one-step lookahead solves them. 10×10 was too slow to find, so it
-  is not offered.
+  is not offered. The difficulty follows how far the plain deductions get: Easy has longer thermometers and
+  never needs lookahead, Medium keeps layouts where the plain deductions settle at least half the grid, and
+  Hard needs lookahead at least once per row, with the plain deductions settling next to nothing.
 - **Mosaic**: a blobby random picture (noise smoothed by majority votes) is numbered everywhere, then numbers
   are dropped in random order, first while plain block-count deductions still solve it and then while one-step
   lookahead does. Easy stops at the plain block-count pass and then puts back one number for every two it

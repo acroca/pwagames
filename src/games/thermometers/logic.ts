@@ -97,7 +97,10 @@ function deduce(d: Doms, props: Propagator[], lookahead: boolean): { ok: boolean
  * Human-style solver (no guessing): row/column counts and the mercury rule, plus one-step lookahead whenever those
  * stall. `filled` marks the cells known to be filled; `lookaheads` and `open` say how much the lookahead had to do.
  */
-export function solveLogic(p: Shape, lookahead = true): { solved: boolean; filled: boolean[]; lookaheads: number; open: number } {
+export function solveLogic(
+  p: Shape,
+  lookahead = true,
+): { solved: boolean; filled: boolean[]; lookaheads: number; open: number } {
   const d = startDoms(p);
   const { ok, lookaheads, open } = deduce(d, propagators(p), lookahead);
   const filled = Array.from(d, (m) => m === YES);
@@ -151,7 +154,8 @@ export function generate(variant: string, seed: number): ThermometersPuzzle {
     }
     const rowCounts = Array.from({ length: n }, (_, r) => solution.slice(r * n, r * n + n).filter(Boolean).length);
     const colCounts = Array.from({ length: n }, (_, c) => solution.filter((s, i) => s && i % n === c).length);
-    const p: ThermometersPuzzle = { size: n, thermometers, rowCounts, colCounts, solution, variant: size + difficulty, seed };
+    const variant = size + difficulty;
+    const p: ThermometersPuzzle = { size: n, thermometers, rowCounts, colCounts, solution, variant, seed };
     if (difficulty === '') {
       // Medium keeps the layouts where the plain deductions settle at least half the grid.
       const d = startDoms(p);
