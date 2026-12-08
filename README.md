@@ -313,21 +313,36 @@ solver and an independent rule checker.
   puzzles that need only singles are rejected as too easy. The difficulty follows what the
   solver needed: Easy stops at regions that fit a single line, Medium needs more, and Hard has
   no regions under three cells and is reshaped further until the solver gets stuck many times.
-- **Sudoku**: clues are removed from a random grid while the solution stays unique and a human-
-  style solver still finishes it at the chosen level: singles (easy); locked candidates and
-  pairs (medium, singles alone must fail); triples, X-Wing, Swordfish and XY-Wing (hard,
-  medium techniques must fail).
+- **Sudoku**: clues are removed from a random grid while the solution stays unique and a
+  human-style solver still finishes it at the chosen level. On 9×9 that is singles (Easy);
+  locked candidates and pairs (Medium, singles alone must fail); triples, X-Wing, Swordfish and
+  XY-Wing (Hard, Medium techniques must fail). Smaller grids leave little room for technique, so
+  there the levels mostly differ in how many clues are left: 8–10, about 6 or the minimum of 4
+  on 4×4, all solvable by singles; 16–18 or 12–14 on 6×6, both by singles, while a 6×6 Hard
+  keeps 9–12 and needs a locked candidate or a pair.
 - **Killer Sudoku**: cages are grown over a random grid, then split (or, on easy, given a
   digit) wherever the solver gets stuck. Levels add cage combinations, the rule of 45 over
   houses and groups of houses, and innie/outie differences; medium and hard have no givens.
 - **KenKen**: random cages over a random Latin square, with operations re-picked (then cages
-  redrawn) until a solver using cage enumeration, cage-confined digits and naked/hidden
-  subsets solves it; puzzles that fall to cage arithmetic plus singles are rejected.
-- **Futoshiki**: signs and a few givens are drawn from a random Latin square and thinned while
-  a solver using inequality chains, singles and subsets still solves it.
+  redrawn) until a solver using cage enumeration, hidden singles, cage-confined digits and naked
+  subsets solves it. The difficulty follows what the solver needed, trying each technique only
+  when the simpler ones are stuck: Easy has smaller cages and a few given digits and falls to
+  cage arithmetic and naked singles; Medium must need more than that; Hard has larger cages and
+  no given digits, and needs a cage-confined digit or a naked pair or triple at least once,
+  twice or three times (4×4, 5×5, 6×6), within a bounded number of tries.
+- **Futoshiki**: signs and a few givens are drawn from a random Latin square and thinned while a
+  solver using inequality chains, singles and subsets still solves it. Easy is thinned using
+  only bounds passed along the signs and singles, then gets clues back (14 signs and 4 givens on
+  5×5, 20 and 6 on 6×6); Medium is the above; Hard starts from all the signs instead of half, so
+  it ends up with hardly any givens and no clue to spare, and is re-rolled until those simple
+  techniques run dry at least twice (three times on 6×6), within a bounded number of tries.
 - **Kakuro**: a symmetric layout of runs is filled with random digits; runs the solver can't
-  crack are refilled with low/high digits (fewer combinations) until per-run combination
-  logic solves the whole grid.
+  crack are refilled with low/high digits (fewer combinations) until per-run combination logic
+  solves the whole grid. Easy must fall to what each sum allows given the digits already placed
+  in its run (on 8×8 with runs of at most five cells); Medium is the above; Hard then has runs
+  refilled for as long as the solve doesn't get shorter, until the solver has had to weigh the
+  candidates of a run against each other at least 10 times (6×6) or 22 times (8×8), about twice
+  a typical Medium.
 - **Hitori**: a random connected, non-touching shading is laid over a random Latin square and
   each shaded cell copies a number from its row or column; layouts are re-rolled until a solver
   using sandwich/pair patterns, shade/unshade propagation and connectivity (cut cells) solves it.
@@ -367,8 +382,11 @@ solver and an independent rule checker.
   with many "at least one" steps in between.
 - **Skyscrapers**: all edge clues are read off a random Latin square, then dropped in random order
   while a solver (all-different with hidden singles, plus every row/column arrangement consistent
-  with a clue and the remaining candidates) still solves it; a third of the dropped clues are handed
-  back so the puzzle isn't a bare minimum.
+  with a clue and the remaining candidates) still solves it. The difficulty sets how many of the
+  dropped clues are handed back and how often the solver has to go round the clues again after
+  reading each one on its own: Easy hands back 70% and needs no further round (one on 6×6); Medium
+  hands back 30%; Hard hands back none and needs at least 2, 3 or 4 rounds (4×4, 5×5, 6×6), each
+  building on what the last one found.
 - **Battleships**: the fleet (on 10×10: four ships of length 1, three of 2, two of 3 and one of 4) is
   placed at random without touching; revealed cells (water, single, round ends, middles) are added at
   random until a solver using row/column counts, diagonal exclusion, straightness and "which fleet

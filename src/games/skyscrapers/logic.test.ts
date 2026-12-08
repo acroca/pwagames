@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { countSolutions, DEFAULT_VARIANT, generate, SIZES, type SkyscrapersPuzzle, solveLogic, validate, VARIANTS, visible } from './logic';
+import {
+  countSolutions,
+  DEFAULT_VARIANT,
+  generate,
+  SIZES,
+  type SkyscrapersPuzzle,
+  solveLogic,
+  validate,
+  VARIANTS,
+  visible,
+} from './logic';
 
 const GRID = [1, 2, 3, 4, 2, 3, 4, 1, 3, 4, 1, 2, 4, 1, 2, 3];
 
@@ -129,7 +139,8 @@ describe('solveLogic and countSolutions', () => {
     // A 4 is read off by itself; the 3 and the 2 next to it only help once the first column is known.
     expect(solveLogic({ ...p, top: [4, 0, 0, 0] }).rounds).toBe(0);
     expect(solveLogic({ ...p, top: [4, 3, 2, 0] })).toEqual({ solved: true, grid: GRID, rounds: 1 });
-    expect(solveLogic({ ...p, top: [4, 0, 2, 0], bottom: [0, 2, 0, 0], left: [0, 3, 0, 0] })).toEqual({ solved: true, grid: GRID, rounds: 2 });
+    const sparse = { ...p, top: [4, 0, 2, 0], bottom: [0, 2, 0, 0], left: [0, 3, 0, 0] };
+    expect(solveLogic(sparse)).toEqual({ solved: true, grid: GRID, rounds: 2 });
   });
 
   it('solves the full clue set', () => {

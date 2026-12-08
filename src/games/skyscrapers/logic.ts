@@ -84,7 +84,7 @@ function lines(p: Shape): { cells: number[]; clue: number }[] {
   return out;
 }
 
-/** Every row and column holds each height once: placed heights leave their line, and a height with one place left goes there. */
+/** Each row and column holds each height once: a placed one leaves its line, one with a single place goes there. */
 function latin(n: number): Propagator[] {
   const props: Propagator[] = [];
   for (let k = 0; k < n; k++) {
@@ -106,7 +106,8 @@ function narrowLine(d: Doms, cells: number[], perms: number[][]): number[][] {
 }
 
 /** Per position of a line, the heights that some arrangement in `perms` puts there. */
-const heightsUsed = (perms: number[][]): number[] => perms[0].map((_, k) => perms.reduce((m, perm) => m | bit(perm[k]), 0));
+const heightsUsed = (perms: number[][]): number[] =>
+  perms[0].map((_, k) => perms.reduce((m, perm) => m | bit(perm[k]), 0));
 
 const aloneCache = new Map<number, number[][]>();
 /** What a clue says about a line nothing else is known of: per clue and position, the heights it allows. */
@@ -123,7 +124,8 @@ function clueLines(p: Shape): { cells: number[]; clue: number; perms: number[][]
 }
 
 function propagators(p: Shape): Propagator[] {
-  return [...latin(p.size), ...clueLines(p).map(({ cells, perms }): Propagator => (d) => narrowLine(d, cells, perms).length > 0)];
+  const clues = clueLines(p).map(({ cells, perms }): Propagator => (d) => narrowLine(d, cells, perms).length > 0);
+  return [...latin(p.size), ...clues];
 }
 
 const startDoms = (p: Shape): Doms => new Uint32Array(p.size * p.size).fill(((1 << (p.size + 1)) - 1) & ~1);

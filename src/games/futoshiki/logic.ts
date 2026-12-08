@@ -210,7 +210,10 @@ export function deduceCandidates(puzzle: FutoshikiClues, advanced = true): numbe
  * the basic ones. `grid` holds the values it could determine (0 = unknown); `solved` is true when every cell is
  * determined and the result is valid; `steps` counts the times it needed an advanced technique.
  */
-export function solveLogic(puzzle: FutoshikiClues, advanced = true): { solved: boolean; grid: number[]; steps: number } {
+export function solveLogic(
+  puzzle: FutoshikiClues,
+  advanced = true,
+): { solved: boolean; grid: number[]; steps: number } {
   const ctx = makeCtx(puzzle);
   const cand = initialCands(puzzle, ctx.full);
   const steps = cand ? propagate(ctx, cand, advanced) : -1;

@@ -365,7 +365,10 @@ function deduce(puzzle: KenKenPuzzle): { solved: boolean; grid: number[] } {
  * the simpler tiers. A technique is only tried when the ones before it are stuck, and `steps[tier]` counts how
  * often a tier then got things going again. Unsolved cells are 0 in `grid`.
  */
-export function solveLogic(puzzle: KenKenPuzzle, maxTier = SUBSETS): { solved: boolean; grid: number[]; steps: number[] } {
+export function solveLogic(
+  puzzle: KenKenPuzzle,
+  maxTier = SUBSETS,
+): { solved: boolean; grid: number[]; steps: number[] } {
   const ctx = createContext(puzzle);
   const cand = new Uint16Array(ctx.n * ctx.n).fill(ctx.full);
   const techniques = TECHNIQUES.filter((t) => t.tier <= maxTier);
@@ -551,9 +554,24 @@ export const HARD_STEPS: Record<number, number> = { 4: 1, 5: 2, 6: 3 };
  * no given digits, and needs the two hardest tiers again and again.
  */
 const LEVELS: Record<Difficulty, Level> = {
-  e: { two: 0.7, three: 0.95, maxSingles: (n) => (n <= 4 ? 3 : 4), miss: ([, ...beyond]) => beyond.reduce((a, b) => a + b) },
-  '': { two: 0.45, three: 0.85, maxSingles: (n) => (n <= 4 ? 1 : 2), miss: ([, ...beyond]) => (beyond.some(Boolean) ? 0 : 1) },
-  h: { two: 0.25, three: 0.7, maxSingles: () => 0, miss: (steps, n) => Math.max(HARD_STEPS[n] - steps[CONFINED] - steps[SUBSETS], 0) },
+  e: {
+    two: 0.7,
+    three: 0.95,
+    maxSingles: (n) => (n <= 4 ? 3 : 4),
+    miss: ([, ...beyond]) => beyond.reduce((a, b) => a + b),
+  },
+  '': {
+    two: 0.45,
+    three: 0.85,
+    maxSingles: (n) => (n <= 4 ? 1 : 2),
+    miss: ([, ...beyond]) => (beyond.some(Boolean) ? 0 : 1),
+  },
+  h: {
+    two: 0.25,
+    three: 0.7,
+    maxSingles: () => 0,
+    miss: (steps, n) => Math.max(HARD_STEPS[n] - steps[CONFINED] - steps[SUBSETS], 0),
+  },
 };
 /** Solvable puzzles to look at before settling for the one closest to the level. */
 const TRIES = 100;

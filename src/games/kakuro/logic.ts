@@ -244,7 +244,9 @@ function solveByTier(cand: Uint16Array, model: Model, maxTier: number): number {
   for (let steps = 0; ; steps++) {
     if (!propagate(cand, model, SUMS)) return -1;
     let res = 0;
-    for (let ri = 0; ri < model.cells.length && !res && maxTier > SUMS; ri++) res = narrowRun(cand, model.cells[ri], model.sums[ri]);
+    for (let ri = 0; ri < model.cells.length && !res && maxTier > SUMS; ri++) {
+      res = narrowRun(cand, model.cells[ri], model.sums[ri]);
+    }
     if (res <= 0) return res < 0 ? -1 : steps;
   }
 }
@@ -260,7 +262,10 @@ const countKnown = (cand: Uint16Array) => cand.reduce((n, m) => n + (isSingle(m)
  * (0 elsewhere); `steps` counts the times it had to weigh the candidates of a run against each other because the
  * sums alone were stuck.
  */
-export function solveLogic(puzzle: KakuroPuzzle, maxTier = CANDIDATES): { solved: boolean; grid: number[]; steps: number } {
+export function solveLogic(
+  puzzle: KakuroPuzzle,
+  maxTier = CANDIDATES,
+): { solved: boolean; grid: number[]; steps: number } {
   const cand = initialCandidates(puzzle.blocks);
   const steps = solveByTier(cand, buildModel(puzzle.size, runs(puzzle)), maxTier);
   const grid = toGrid(cand);

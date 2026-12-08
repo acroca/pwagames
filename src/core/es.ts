@@ -113,13 +113,8 @@ export const ES: Record<string, string> = {
   'Easy': 'Fácil',
   'Medium': 'Media',
   'Hard': 'Difícil',
-  'Small 6×6': 'Pequeño 6×6',
-  'Medium 8×8': 'Mediano 8×8',
   'Size': 'Tamaño',
   'Difficulty': 'Dificultad',
-  '9×9 Easy': '9×9 Fácil',
-  '9×9 Medium': '9×9 Media',
-  '9×9 Hard': '9×9 Difícil',
 
   // Shared controls
   'Number pad': 'Teclado numérico',
