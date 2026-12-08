@@ -1,3 +1,4 @@
+import { splitVariant, withDifficulties, type Difficulty } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
 
 /** Someone a clue talks about: a person by name, or whoever has an item of a category. */
@@ -36,13 +37,14 @@ export interface LogicGridPuzzle {
   seed: number;
 }
 
-/** Variant ids are `<people>x<categories>`; the labels give the board as columns × rows. */
-export const VARIANTS: { id: string; label: string }[] = [
+/** Size ids are `<people>x<categories>`; the labels give the board as columns × rows. */
+export const SIZES: { id: string; label: string }[] = [
   { id: '5x1', label: '5×5' },
   { id: '4x2', label: '4×8' },
   { id: '5x2', label: '5×10' },
   { id: '4x3', label: '4×12' },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '4x2';
 
 export const NAMES = ['Ana', 'Bruno', 'Carla', 'Dani', 'Elsa', 'Fidel', 'Gala', 'Hugo'];
@@ -185,12 +187,15 @@ export interface LogicResult {
   solution: number[][];
   /** Squares still undecided (0 when solved). */
   open: number;
+  /** Times the list of clues was read through and told something new. */
+  rounds: number;
 }
 
 /**
  * Solves the way the player does, on the grid of people against items: `can[k][person]` is the set of items of
  * category k the person may still have. Each clue is read on its own, over and over, until nothing changes; nothing
- * is ever tried out.
+ * is ever tried out. A round reads every clue against the grid as the round found it, so `rounds` (the rounds that
+ * told something: how long the longest chain of deductions is) doesn't depend on the order of the clues.
  */
 export function solveLogic(p: Pick<LogicGridPuzzle, 'size' | 'cats' | 'clues'>): LogicResult {
   const n = p.size;
@@ -198,8 +203,11 @@ export function solveLogic(p: Pick<LogicGridPuzzle, 'size' | 'cats' | 'clues'>):
   const all = (1 << n) - 1;
   const ages = ageCat(p);
   const can = p.cats.map(() => new Array<number>(n).fill(all));
+  // The grid as it was when the current round began.
+  let seen = can;
   let changed = true;
   let sound = true;
+  let rounds = 0;
 
   const single = (m: number) => m !== 0 && (m & (m - 1)) === 0;
   const drop = (k: number, person: number, items: number) => {
@@ -212,7 +220,7 @@ export function solveLogic(p: Pick<LogicGridPuzzle, 'size' | 'cats' | 'clues'>):
   const who = (e: Entity): number => {
     if (isPerson(e)) return 1 << e.person;
     let m = 0;
-    for (let q = 0; q < n; q++) if (can[e.cat][q] & (1 << e.item)) m |= 1 << q;
+    for (let q = 0; q < n; q++) if (seen[e.cat][q] & (1 << e.item)) m |= 1 << q;
     return m;
   };
   const restrict = (e: Entity, people: number) => {
@@ -232,11 +240,11 @@ export function solveLogic(p: Pick<LogicGridPuzzle, 'size' | 'cats' | 'clues'>):
       if (!(xs & (1 << q))) continue;
       let fitting = 0;
       for (let i = 0; i < n; i++) {
-        if (!(can[ages][q] & (1 << i))) continue;
+        if (!(seen[ages][q] & (1 << i))) continue;
         for (let r = 0; r < n && !(fitting & (1 << i)); r++) {
           if (r === q || !(ys & (1 << r))) continue;
           for (let j = 0; j < n; j++) {
-            if (can[ages][r] & (1 << j) && ageFits(kind, i - j)) {
+            if (seen[ages][r] & (1 << j) && ageFits(kind, i - j)) {
               fitting |= 1 << i;
               break;
             }
@@ -244,7 +252,7 @@ export function solveLogic(p: Pick<LogicGridPuzzle, 'size' | 'cats' | 'clues'>):
         }
       }
       if (fitting) keep |= 1 << q;
-      if (xs === 1 << q) drop(ages, q, can[ages][q] & ~fitting);
+      if (xs === 1 << q) drop(ages, q, seen[ages][q] & ~fitting);
     }
     restrict(x, keep);
   };
@@ -252,12 +260,13 @@ export function solveLogic(p: Pick<LogicGridPuzzle, 'size' | 'cats' | 'clues'>):
 
   while (changed && sound) {
     changed = false;
+    seen = can.map((row) => row.slice());
 
     // An item nobody else can have, and a person with one item left.
     for (let k = 0; k < K; k++) {
       for (let q = 0; q < n; q++) {
-        if (!single(can[k][q])) continue;
-        for (let r = 0; r < n; r++) if (r !== q) drop(k, r, can[k][q]);
+        if (!single(seen[k][q])) continue;
+        for (let r = 0; r < n; r++) if (r !== q) drop(k, r, seen[k][q]);
       }
       for (let i = 0; i < n; i++) {
         const people = who({ cat: k, item: i });
@@ -272,7 +281,7 @@ export function solveLogic(p: Pick<LogicGridPuzzle, 'size' | 'cats' | 'clues'>):
       if (clue.kind === 'either') {
         const pair = (1 << clue.items[0]) | (1 << clue.items[1]);
         let keep = 0;
-        for (let q = 0; q < n; q++) if (as & (1 << q) && can[clue.cat][q] & pair) keep |= 1 << q;
+        for (let q = 0; q < n; q++) if (as & (1 << q) && seen[clue.cat][q] & pair) keep |= 1 << q;
         restrict(clue.a, keep);
         if (single(keep)) drop(clue.cat, 31 - Math.clz32(keep), all & ~pair);
         continue;
@@ -290,6 +299,7 @@ export function solveLogic(p: Pick<LogicGridPuzzle, 'size' | 'cats' | 'clues'>):
         compare(clue.b, clue.a, MIRROR[clue.kind]);
       }
     }
+    if (changed) rounds++;
   }
 
   let open = 0;
@@ -302,14 +312,44 @@ export function solveLogic(p: Pick<LogicGridPuzzle, 'size' | 'cats' | 'clues'>):
       return 31 - Math.clz32(m);
     }),
   );
-  return { solved: sound && open === 0, solution, open };
+  return { solved: sound && open === 0, solution, open, rounds };
 }
 
 /** How readily each sort of clue is picked. `given` is a `same` that simply names a person and their item. */
 const WEIGHT = { given: 0.25, link: 2.5, not: 1.2, unlink: 1, either: 1.4, age: 2.2, age1: 1.6 };
-type Sort = keyof typeof WEIGHT;
+export type Sort = keyof typeof WEIGHT;
 
-const sortOf = (clue: Clue): Sort => {
+/** Rounds an Easy puzzle of each size may take at most, and a Hard one at least; a typical Medium one lies between. */
+export const EASY_ROUNDS: Record<string, number> = { '5x1': 2, '4x2': 3, '5x2': 4, '4x3': 4 };
+export const HARD_ROUNDS: Record<string, number> = { '5x1': 3, '4x2': 8, '5x2': 10, '4x3': 11 };
+/** Puzzles built for one request before settling for the one that came closest to its level. */
+const ATTEMPTS = 60;
+
+interface Level {
+  /** A sort with no weight is never used. */
+  weight: Record<Sort, number>;
+  /** Plain "Ana has a dog" clues a puzzle of `K` categories may keep. */
+  maxGiven: (K: number) => number;
+  /** The rounds the solver may take, from fewest to most, for a size. */
+  rounds: (size: string) => [number, number];
+}
+
+/**
+ * What each difficulty (by variant suffix) asks of a puzzle. Easy picks plain clues more readily and only drops a
+ * clue while the solver still gets through in a few rounds, so two or three of them stay. Hard has no plain clues,
+ * leans on what someone doesn't have, choices of two and ages, and takes many rounds of going back over the clues.
+ */
+const LEVELS: Record<Difficulty, Level> = {
+  e: { weight: { ...WEIGHT, given: 1.5 }, maxGiven: (K) => K + 1, rounds: (size) => [0, EASY_ROUNDS[size]] },
+  '': { weight: WEIGHT, maxGiven: (K) => (K === 1 ? 2 : 1), rounds: () => [0, Infinity] },
+  h: {
+    weight: { ...WEIGHT, given: 0, link: 0.5, not: 1.6, unlink: 1.6, either: 1.8 },
+    maxGiven: () => 0,
+    rounds: (size) => [HARD_ROUNDS[size], Infinity],
+  },
+};
+
+export const sortOf = (clue: Clue): Sort => {
   if (clue.kind === 'either') return 'either';
   if (clue.kind === 'same') return isPerson(clue.a) ? 'given' : 'link';
   if (clue.kind === 'diff') return isPerson(clue.a) ? 'not' : 'unlink';
@@ -371,20 +411,26 @@ function spoils(either: Clue, other: Clue): boolean {
 
 /**
  * Picks clues: walks the true clues in a weighted random order, keeping each one that settles more squares, until
- * the solver finishes; then drops every clue the solver can do without. Returns null when too many of what is left
- * simply name someone's item.
+ * the solver finishes; then drops every clue the solver can do without, as long as it doesn't take it more than
+ * `maxRounds` rounds (or than it took with every clue, if that was more). Returns the clues and the rounds they
+ * take, or null when too many of what is left simply name someone's item.
  */
-function chooseClues(p: Shape, sol: number[][], rng: Rng): Clue[] | null {
-  const pool = trueClues(p, sol, rng);
+function chooseClues(
+  p: Shape,
+  sol: number[][],
+  rng: Rng,
+  level: Level,
+  maxRounds: number,
+): { clues: Clue[]; rounds: number } | null {
+  const pool = trueClues(p, sol, rng).filter((clue) => level.weight[sortOf(clue)] > 0);
   const sizes: Partial<Record<Sort, number>> = {};
   for (const clue of pool) sizes[sortOf(clue)] = (sizes[sortOf(clue)] ?? 0) + 1;
   // Each sort gets its weight as a whole, however many clues of that sort there are.
   const order = pool
-    .map((clue) => ({ clue, key: -Math.log(1 - rng()) / (WEIGHT[sortOf(clue)] / sizes[sortOf(clue)]!) }))
+    .map((clue) => ({ clue, key: -Math.log(1 - rng()) / (level.weight[sortOf(clue)] / sizes[sortOf(clue)]!) }))
     .sort((x, y) => x.key - y.key)
     .map((x) => x.clue);
 
-  const maxGiven = p.cats.length === 1 ? 2 : 1;
   let clues: Clue[] = [];
   let res = solveLogic({ ...p, clues });
   for (let pass = 0; pass < 3 && !res.solved; pass++) {
@@ -401,21 +447,31 @@ function chooseClues(p: Shape, sol: number[][], rng: Rng): Clue[] | null {
   if (!res.solved) return null;
 
   // Try the plain givens first, so as few as possible survive.
+  const limit = Math.max(maxRounds, res.rounds);
   const givens = clues.filter((clue) => sortOf(clue) === 'given');
   for (const clue of [...shuffle(rng, givens), ...shuffle(rng, clues.filter((c) => !givens.includes(c)))]) {
     const without = clues.filter((c) => c !== clue);
-    if (solveLogic({ ...p, clues: without }).solved) clues = without;
+    const next = solveLogic({ ...p, clues: without });
+    if (next.solved && next.rounds <= limit) [clues, res] = [without, next];
   }
-  if (clues.filter((clue) => sortOf(clue) === 'given').length > maxGiven) return null;
-  return shuffle(rng, clues);
+  if (clues.filter((clue) => sortOf(clue) === 'given').length > level.maxGiven(p.cats.length)) return null;
+  return { clues: shuffle(rng, clues), rounds: res.rounds };
 }
 
+/**
+ * Builds a puzzle with a single solution that `solveLogic` reaches. The variant is a size followed by a difficulty
+ * suffix (see `VARIANTS` and `LEVELS`); when no puzzle built fits the level, the closest one is used.
+ */
 export function generate(variant: string, seed: number): LogicGridPuzzle {
-  const id = VARIANTS.some((v) => v.id === variant) ? variant : DEFAULT_VARIANT;
-  const [n, K] = id.split('x').map(Number);
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const [n, K] = size.split('x').map(Number);
+  const level = LEVELS[difficulty];
+  const [minRounds, maxRounds] = level.rounds(size);
   const rng = mulberry32(seed);
   const range = (count: number) => Array.from({ length: count }, (_, i) => i);
-  for (;;) {
+  let best: LogicGridPuzzle | null = null;
+  let bestMiss = Infinity;
+  for (let attempt = 1; ; ) {
     const plain = shuffle(rng, range(CATEGORIES.length).filter((type) => type !== AGES));
     // Ages come with three categories, and more often than not with two.
     const withAges = K === 3 || (K === 2 && rng() < 0.65);
@@ -426,8 +482,14 @@ export function generate(variant: string, seed: number): LogicGridPuzzle {
       items: type === AGES ? range(n).map((i) => firstAge + i) : shuffle(rng, range(CATEGORIES[type].items.length)).slice(0, n),
     }));
     const solution = cats.map(() => shuffle(rng, range(n)));
-    const clues = chooseClues({ size: n, cats }, solution, rng);
-    if (!clues) continue;
-    return { size: n, names: shuffle(rng, range(NAMES.length)).slice(0, n).sort((a, b) => a - b), cats, clues, solution, variant: id, seed };
+    const chosen = chooseClues({ size: n, cats }, solution, rng, level, maxRounds);
+    if (!chosen) continue;
+    const names = shuffle(rng, range(NAMES.length)).slice(0, n).sort((a, b) => a - b);
+    const miss = Math.max(0, minRounds - chosen.rounds, chosen.rounds - maxRounds);
+    if (miss < bestMiss) {
+      best = { size: n, names, cats, clues: chosen.clues, solution, variant: size + difficulty, seed };
+      bestMiss = miss;
+    }
+    if (!bestMiss || attempt++ >= ATTEMPTS) return best!;
   }
 }

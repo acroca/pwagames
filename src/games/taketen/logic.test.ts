@@ -1,17 +1,22 @@
 import { describe, expect, it } from 'vitest';
+import { mulberry32 } from '../../core/rng';
 import {
   addNumbers,
   canPair,
   clearPair,
   COLS,
+  countPairs,
   DEFAULT_VARIANT,
   findPair,
   generate,
   linked,
+  playCarelessly,
   remaining,
   replay,
+  SIZES,
   VARIANTS,
   type Sheet,
+  type TakeTenPuzzle,
 } from './logic';
 
 /** A sheet from rows of digits; `x` followed by a digit is a crossed-out number. */
@@ -31,11 +36,19 @@ describe('generate', () => {
     expect(generate('nope', 1).variant).toBe(DEFAULT_VARIANT);
   });
 
+  it('offers every size at every difficulty, Medium under the bare size', () => {
+    expect(VARIANTS.map((v) => v.id)).toEqual(['4e', '4', '4h', '6e', '6', '6h', '8e', '8', '8h']);
+    expect(VARIANTS.find((v) => v.id === '8h')?.label).toBe('8 rows Hard');
+    expect(generate('4h', 3).variant).toBe('4h');
+  });
+
   for (const { id } of VARIANTS) {
     it(`variant ${id}: every sheet can be cleared without adding numbers`, () => {
-      for (let seed = 1; seed <= 100; seed++) {
+      // Easy and Hard build several sheets for each one they keep.
+      for (let seed = 1; seed <= (id === String(parseInt(id, 10)) ? 100 : 6); seed++) {
         const p = generate(id, seed);
-        expect(p.rows).toBe(Number(id));
+        expect(p.variant).toBe(id);
+        expect(p.rows).toBe(parseInt(id, 10));
         expect(p.cells).toHaveLength(p.rows * COLS);
         expect(p.cells.every((v) => Number.isInteger(v) && v >= 1 && v <= 9)).toBe(true);
         expect(p.solution).toHaveLength(p.cells.length / 2);
@@ -45,6 +58,59 @@ describe('generate', () => {
       }
     });
   }
+});
+
+describe('difficulty', () => {
+  /** How many moves of the stored solution take two numbers that were not neighbours on the untouched sheet. */
+  const lateMoves = (p: TakeTenPuzzle): number => {
+    let ids: Sheet = p.cells.map((_, i) => i + 1);
+    let late = 0;
+    for (const [a, b] of p.solution) {
+      if (!linked(p.cells, ids[a] - 1, ids[b] - 1)) late++;
+      ids = clearPair(ids, a, b);
+    }
+    return late;
+  };
+
+  for (const { id: size } of SIZES) {
+    it(`${size} rows: Easy sheets are the most forgiving and Hard ones the least`, () => {
+      const [easy, medium, hard] = ['e', '', 'h'].map((suffix) => {
+        const total = { pairs: 0, late: 0, stranded: 0, cleared: 0 };
+        for (let seed = 1; seed <= 8; seed++) {
+          const p = generate(size + suffix, seed);
+          const rng = mulberry32(seed);
+          total.pairs += countPairs(p.cells);
+          total.late += lateMoves(p);
+          for (let game = 0; game < 8; game++) {
+            const left = playCarelessly(p.cells, rng);
+            total.stranded += left;
+            if (!left) total.cleared++;
+          }
+        }
+        return total;
+      });
+      // Pairs to take from the start.
+      expect(easy.pairs).toBeGreaterThan(2 * medium.pairs);
+      expect(medium.pairs).toBeGreaterThan(1.5 * hard.pairs);
+      // Moves of the stored solution that only open up once other numbers are gone.
+      expect(easy.late).toBeLessThan(medium.late / 3);
+      expect(medium.late).toBeLessThan(hard.late);
+      // Taking pairs at random.
+      expect(easy.stranded).toBeLessThan(medium.stranded / 2);
+      expect(hard.stranded).toBeGreaterThan(1.3 * medium.stranded);
+      expect(easy.cleared).toBeGreaterThan(2 * medium.cleared);
+    });
+  }
+});
+
+describe('playCarelessly', () => {
+  it('takes pairs until none is left and counts the numbers stranded', () => {
+    const rng = mulberry32(1);
+    expect(playCarelessly(sheet('3 7 x1 4 4'), rng)).toBe(0);
+    expect(playCarelessly(sheet('3 7 1 4 5'), rng)).toBe(3);
+    // Either the 4s go together or one of them goes with the 6: the 6 or a 4 is left over.
+    expect(playCarelessly(sheet('4 4 6'), rng)).toBe(1);
+  });
 });
 
 describe('pairs', () => {

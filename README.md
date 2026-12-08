@@ -385,7 +385,12 @@ solver and an independent rule checker.
 - **Take Ten**: not a one-solution puzzle. A whole game is played on a sheet of blanks, picking a random pair of
   squares with a clear line between them at each step (preferring pairs that only open up once others are gone) and
   only then deciding their two digits, favouring digits that add few ready-made pairs to the starting sheet. The
-  moves are stored with the puzzle, and tests replay them against the rules to confirm the sheet empties.
+  moves are stored with the puzzle, and tests replay them against the rules to confirm the sheet empties. The
+  difficulty is how forgiving the sheet is. Easy takes neighbouring pairs wherever there is one and favours digits
+  that add ready-made pairs; Hard takes a pair that only opens up later whenever there is one and tries harder to
+  avoid ready-made pairs. For those two, six sheets are built and a few careless games (any open pair, at random)
+  are played on each: Easy keeps the sheet where they strand the fewest numbers, Hard the one where they strand the
+  most.
 - **Alibi**: the house is cut into rectangular rooms, which are named so that the roomier kinds (a lounge, a
   garage) get the bigger ones, and objects are scattered over it: a few kinds that repeat plus one or two single
   pieces, each in a room it suits (a bathtub only in the bathroom, a car only in the garage). People are
@@ -394,13 +399,23 @@ solver and an independent rule checker.
   are favoured); statements of whoever the solver can't place are then swapped or given a second one, keeping a
   change only if it leaves fewer candidate squares. The solver uses "this square leaves someone else nowhere to
   stand", rows and columns only one person can reach and the one-suspect-in-the-victim's-room rule. One-step
-  lookahead is deliberately left out, so no case needs trying squares out.
+  lookahead is deliberately left out, so no case needs trying squares out. The difficulty follows what the
+  solver needs beyond reading the statements one at a time and keeping out of the row and column of people
+  already placed. Easy cases need nothing else, and more of their statements name a room or a neighbouring
+  object. Hard cases name at most two rooms and hand out at most half as many second statements; their
+  statements are then swapped or dropped until reading alone gets stuck about twice as often as in a typical
+  Medium case.
 - **Logic Grid**: items are dealt to the people at random and every true clue is listed: who has (or doesn't
   have) what, which items of two groups go together (or don't), a choice of two items, and age comparisons. Clues
   are taken in a weighted random order, keeping each one that settles more squares, until the solver finishes;
   then every clue the solver can do without is dropped, plain "Ana has a dog" clues first. The solver works on
   the grid the player sees and reads one clue at a time, plus "one item left for this person" and "one person
   left for this item", so nothing needs trying out. The counting solver tries every way to hand out the items.
+  The difficulty follows the clue mix and how many rounds of going back over the clues the solver needs. Easy
+  picks plain "Ana has a dog" clues more readily and only drops a clue while the puzzle is still solved in two to
+  four rounds, so two or three plain clues stay. Hard never uses plain clues, uses fewer "whoever has a dog plays
+  tennis" links in favour of negatives, choices of two and ages, and must take clearly more rounds than a typical
+  Medium puzzle.
 
 ## Project layout
 

@@ -1,3 +1,4 @@
+import { splitVariant, withDifficulties, type Difficulty } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
 
 /**
@@ -39,13 +40,14 @@ export interface AlibiPuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '5', label: '5×5' },
   { id: '6', label: '6×6' },
   { id: '7', label: '7×7' },
   { id: '8', label: '8×8' },
   { id: '9', label: '9×9' },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '6';
 
 export const VICTIM = 0;
@@ -104,9 +106,18 @@ export const OBJECTS: { name: string; icon: string; rooms: number[]; once?: bool
   { name: 'a chair', icon: '🪑', rooms: [...LIVING, KITCHEN, ATTIC] },
 ];
 
-/** Technique levels reported by `solveLogic`. */
-export const PLAIN = 0;
-export const LOOKAHEAD = 1;
+/**
+ * Technique levels of `solveLogic`. The plain ones, simplest first: reading the statements (and keeping out of the
+ * row and column of anyone already placed), a square that leaves someone else nowhere to stand, a row or column only
+ * one person can reach, and the one suspect in the victim's room.
+ */
+export const READING = 0;
+export const CROWDING = 1;
+export const LINES = 2;
+export const SCENE = 3;
+/** Everything short of trying squares out. */
+export const PLAIN = SCENE;
+export const LOOKAHEAD = 4;
 
 type Layout = Pick<AlibiPuzzle, 'size' | 'rooms' | 'objects'>;
 
@@ -206,17 +217,23 @@ interface Model {
   lineBits: Int32Array;
   start: Int32Array;
   allow: Int32Array;
+  /** `linked[a * P + b]`: whether a statement is about a and b. */
+  linked: Uint8Array;
 }
 
 /** The part of the model that depends only on the house, shared by every set of statements tried on it. */
 interface Base {
   layout: Layout;
   W: number;
+  /** The cells without an object. */
+  free: Int32Array;
   roomBits: Int32Array;
   /** Rows first, then columns. */
   lineBits: Int32Array;
   /** Per cell: the free cells in another row and column. */
   apart: Int32Array;
+  /** The squares each statement met so far leaves; see `ownBits` and `pairBits`. */
+  seen: Map<string, Int32Array>;
 }
 
 function makeBase(layout: Layout): Base {
@@ -224,11 +241,13 @@ function makeBase(layout: Layout): Base {
   const C = n * n;
   const W = Math.ceil(C / 32);
   const set = (a: Int32Array, at: number, cell: number) => (a[at * W + (cell >> 5)] |= 1 << (cell & 31));
+  const free = new Int32Array(W);
   const roomBits = new Int32Array((Math.max(...layout.rooms) + 1) * W);
   const lineBits = new Int32Array(2 * n * W);
   const apart = new Int32Array(C * W);
   for (let i = 0; i < C; i++) {
     if (layout.objects[i] >= 0) continue;
+    set(free, 0, i);
     set(roomBits, layout.rooms[i], i);
     set(lineBits, Math.floor(i / n), i);
     set(lineBits, n + (i % n), i);
@@ -236,56 +255,80 @@ function makeBase(layout: Layout): Base {
       if (Math.floor(j / n) !== Math.floor(i / n) && j % n !== i % n) set(apart, j, i);
     }
   }
-  return { layout, W, roomBits, lineBits, apart };
+  return { layout, W, free, roomBits, lineBits, apart, seen: new Map() };
+}
+
+/** The cells a statement leaves its own speaker: all of them unless it is about their square alone. */
+function ownBits(base: Base, clue: Clue): Int32Array {
+  const { layout, W, seen } = base;
+  const key = clue.kind + ('room' in clue ? clue.room : 'object' in clue ? clue.object : '');
+  let bits = seen.get(key);
+  if (!bits) {
+    bits = new Int32Array(W);
+    for (let i = 0; i < layout.objects.length; i++) {
+      if (unaryHolds(layout, clue, i) !== false) bits[i >> 5] |= 1 << (i & 31);
+    }
+    seen.set(key, bits);
+  }
+  return bits;
+}
+
+/** Per cell: where the other may be when I am there, for a kind of two-person statement. */
+function pairBits(base: Base, kind: string): Int32Array {
+  const { layout, W, seen } = base;
+  const n = layout.size;
+  const C = n * n;
+  let bits = seen.get(`pair ${kind}`);
+  if (!bits) {
+    bits = new Int32Array(C * W);
+    for (let cell = 0; cell < C; cell++) {
+      for (let j = 0; j < C; j++) {
+        const dr = Math.floor(j / n) - Math.floor(cell / n);
+        const dc = (j % n) - (cell % n);
+        const ok =
+          kind === 'with'
+            ? layout.rooms[j] === layout.rooms[cell]
+            : kind === 'apart'
+              ? layout.rooms[j] !== layout.rooms[cell]
+              : kind === 'diag'
+                ? Math.abs(dr) === 1 && Math.abs(dc) === 1
+                : kind === 'above'
+                  ? dr > 0
+                  : kind === 'below'
+                    ? dr < 0
+                    : kind === 'left'
+                      ? dc > 0
+                      : dc < 0;
+        if (ok) bits[cell * W + (j >> 5)] |= 1 << (j & 31);
+      }
+    }
+    seen.set(`pair ${kind}`, bits);
+  }
+  return bits;
 }
 
 const MIRROR: Record<string, string> = { with: 'with', apart: 'apart', diag: 'diag', above: 'below', below: 'above', left: 'right', right: 'left' };
 
 function buildModel(base: Base, clues: Clue[][]): Model {
-  const { layout, W, roomBits, lineBits, apart } = base;
+  const { layout, W, free, roomBits, lineBits, apart } = base;
   const n = layout.size;
   const P = n;
   const C = n * n;
 
   const start = new Int32Array(P * W);
-  for (let a = 0; a < P; a++) {
-    for (let i = 0; i < C; i++) {
-      if (layout.objects[i] < 0 && clues[a].every((clue) => unaryHolds(layout, clue, i) !== false)) {
-        start[a * W + (i >> 5)] |= 1 << (i & 31);
-      }
-    }
-  }
-
-  // Whether the other may be on cell j when I am on `cell`, for each kind of two-person statement.
-  const rel = (kind: string, cell: number, j: number): boolean => {
-    const dr = Math.floor(j / n) - Math.floor(cell / n);
-    const dc = (j % n) - (cell % n);
-    switch (kind) {
-      case 'with':
-        return layout.rooms[j] === layout.rooms[cell];
-      case 'apart':
-        return layout.rooms[j] !== layout.rooms[cell];
-      case 'diag':
-        return Math.abs(dr) === 1 && Math.abs(dc) === 1;
-      case 'above':
-        return dr > 0;
-      case 'below':
-        return dr < 0;
-      case 'left':
-        return dc > 0;
-      default:
-        return dc < 0;
-    }
-  };
+  clues.forEach((list, a) => {
+    start.set(free, a * W);
+    for (const clue of list) ownBits(base, clue).forEach((bits, k) => (start[a * W + k] &= bits));
+  });
 
   // Everyone stands in a different row and column.
   const allow = new Int32Array(P * P * C * W);
   for (let pair = 0; pair < P * P; pair++) allow.set(apart, pair * C * W);
+  const linked = new Uint8Array(P * P);
   const restrict = (a: number, b: number, kind: string) => {
-    for (let i = 0; i < C; i++) {
-      const at = ((a * P + b) * C + i) * W;
-      for (let j = 0; j < C; j++) if (!rel(kind, i, j)) allow[at + (j >> 5)] &= ~(1 << (j & 31));
-    }
+    linked[a * P + b] = 1;
+    const at = (a * P + b) * C * W;
+    pairBits(base, kind).forEach((bits, k) => (allow[at + k] &= bits));
   };
   clues.forEach((list, a) => {
     for (const clue of list) {
@@ -302,7 +345,7 @@ function buildModel(base: Base, clues: Clue[][]): Model {
     }
   });
 
-  return { n, P, C, W, layout, roomBits, lineBits, start, allow };
+  return { n, P, C, W, layout, roomBits, lineBits, start, allow, linked };
 }
 
 const sizeOf = (d: Int32Array, from: number, W: number): number => {
@@ -318,119 +361,158 @@ const onlyCell = (d: Int32Array, from: number, W: number): number => {
 };
 
 /**
- * Plain deductions, run until nothing changes: a square is out for someone if it leaves another person nowhere to
- * stand; a row or column only one person can reach is theirs; and the victim's room holds exactly one suspect.
- * Returns false on a contradiction.
+ * A square is out for someone if it leaves another person nowhere to stand. With `reading`, only as far as a
+ * statement about the two says so or the other's square is known; otherwise also because the other is down to
+ * squares in the same row or column. Stops after the first person who loses squares. Returns 1 if anyone did, 0 if
+ * not and -1 on a contradiction, as do the other rules.
  */
-function propagate(m: Model, d: Int32Array): boolean {
-  const { P, C, W, allow, roomBits, lineBits, n } = m;
-  for (let changed = true; changed; ) {
-    changed = false;
-
-    for (let a = 0; a < P; a++) {
-      let left = 0;
-      for (let k = 0; k < W; k++) {
-        for (let bits = d[a * W + k]; bits; bits &= bits - 1) {
-          const cell = k * 32 + 31 - Math.clz32(bits & -bits);
-          let ok = true;
-          for (let b = 0; b < P && ok; b++) {
-            if (b === a) continue;
-            const at = ((a * P + b) * C + cell) * W;
-            let support = 0;
-            for (let j = 0; j < W; j++) support |= allow[at + j] & d[b * W + j];
-            ok = support !== 0;
-          }
-          if (ok) left++;
-          else {
-            d[a * W + k] &= ~(bits & -bits);
-            changed = true;
-          }
-        }
-      }
-      if (!left) return false;
-    }
-
-    for (let line = 0; line < 2 * n; line++) {
-      let who = -1;
-      let count = 0;
-      for (let a = 0; a < P; a++) {
-        let hit = 0;
-        for (let k = 0; k < W; k++) hit |= d[a * W + k] & lineBits[line * W + k];
-        if (hit) {
-          who = a;
-          count++;
-        }
-      }
-      if (!count) return false;
-      if (count > 1) continue;
-      for (let k = 0; k < W; k++) {
-        const kept = d[who * W + k] & lineBits[line * W + k];
-        if (kept !== d[who * W + k]) {
-          d[who * W + k] = kept;
-          changed = true;
-        }
-      }
-    }
-
-    // Per room: who could be in it and who certainly is.
-    let room = -1;
-    let oneRoom = true;
+function crowdRule(m: Model, d: Int32Array, reading: boolean): number {
+  const { P, C, W, allow, linked } = m;
+  const placed: boolean[] = [];
+  for (let b = 0; b < P; b++) placed.push(sizeOf(d, b * W, W) === 1);
+  for (let a = 0; a < P; a++) {
     let left = 0;
+    let changed = 0;
     for (let k = 0; k < W; k++) {
-      for (let bits = d[k]; bits; bits &= bits - 1) {
+      for (let bits = d[a * W + k]; bits; bits &= bits - 1) {
         const cell = k * 32 + 31 - Math.clz32(bits & -bits);
-        const g = m.layout.rooms[cell];
-        let possible = 0;
-        let certain = 0;
-        for (let b = 1; b < P; b++) {
-          const at = (b * C + cell) * W;
-          let inside = 0;
-          let outside = 0;
-          for (let j = 0; j < W; j++) {
-            inside |= d[b * W + j] & roomBits[g * W + j] & allow[at + j];
-            outside |= d[b * W + j] & ~roomBits[g * W + j];
-          }
-          if (inside) possible++;
-          if (!outside) certain++;
+        let ok = true;
+        for (let b = 0; b < P && ok; b++) {
+          if (b === a || (reading && !placed[b] && !linked[a * P + b])) continue;
+          const at = ((a * P + b) * C + cell) * W;
+          let support = 0;
+          for (let j = 0; j < W; j++) support |= allow[at + j] & d[b * W + j];
+          ok = support !== 0;
         }
-        if (!possible || certain > 1) {
-          d[k] &= ~(bits & -bits);
-          changed = true;
-          continue;
+        if (ok) left++;
+        else {
+          d[a * W + k] &= ~(bits & -bits);
+          changed = 1;
         }
-        left++;
-        if (room >= 0 && room !== g) oneRoom = false;
-        room = g;
       }
     }
-    if (!left) return false;
-    if (oneRoom) {
-      // The victim's room is known: its one suspect keeps the others out, or is the only one who can be there.
-      const inside: number[] = [];
-      const certain: number[] = [];
+    if (!left) return -1;
+    if (changed) return 1;
+  }
+  return 0;
+}
+
+/** A row or column only one person can reach is theirs. Stops after the first line that tells something. */
+function lineRule(m: Model, d: Int32Array): number {
+  const { P, W, lineBits, n } = m;
+  for (let line = 0; line < 2 * n; line++) {
+    let who = -1;
+    let count = 0;
+    for (let a = 0; a < P; a++) {
+      let hit = 0;
+      for (let k = 0; k < W; k++) hit |= d[a * W + k] & lineBits[line * W + k];
+      if (hit) {
+        who = a;
+        count++;
+      }
+    }
+    if (!count) return -1;
+    if (count > 1) continue;
+    let changed = 0;
+    for (let k = 0; k < W; k++) {
+      const kept = d[who * W + k] & lineBits[line * W + k];
+      if (kept !== d[who * W + k]) {
+        d[who * W + k] = kept;
+        changed = 1;
+      }
+    }
+    if (changed) return 1;
+  }
+  return 0;
+}
+
+/** The victim's room holds exactly one suspect. */
+function sceneRule(m: Model, d: Int32Array): number {
+  const { P, C, W, allow, roomBits } = m;
+  let changed = 0;
+  // Per room: who could be in it and who certainly is.
+  let room = -1;
+  let oneRoom = true;
+  let left = 0;
+  for (let k = 0; k < W; k++) {
+    for (let bits = d[k]; bits; bits &= bits - 1) {
+      const cell = k * 32 + 31 - Math.clz32(bits & -bits);
+      const g = m.layout.rooms[cell];
+      let possible = 0;
+      let certain = 0;
       for (let b = 1; b < P; b++) {
-        let hit = 0;
+        const at = (b * C + cell) * W;
+        let inside = 0;
         let outside = 0;
         for (let j = 0; j < W; j++) {
-          hit |= d[b * W + j] & roomBits[room * W + j];
-          outside |= d[b * W + j] & ~roomBits[room * W + j];
+          inside |= d[b * W + j] & roomBits[g * W + j] & allow[at + j];
+          outside |= d[b * W + j] & ~roomBits[g * W + j];
         }
-        if (hit) inside.push(b);
-        if (!outside) certain.push(b);
+        if (inside) possible++;
+        if (!outside) certain++;
       }
-      if (!inside.length || certain.length > 1) return false;
-      for (const b of inside) {
-        const stays = inside.length === 1;
-        if (!stays && (certain.length !== 1 || certain[0] === b)) continue;
-        for (let j = 0; j < W; j++) {
-          const kept = d[b * W + j] & (stays ? roomBits[room * W + j] : ~roomBits[room * W + j]);
-          if (kept !== d[b * W + j]) {
-            d[b * W + j] = kept;
-            changed = true;
-          }
-        }
-        if (!sizeOf(d, b * W, W)) return false;
+      if (!possible || certain > 1) {
+        d[k] &= ~(bits & -bits);
+        changed = 1;
+        continue;
       }
+      left++;
+      if (room >= 0 && room !== g) oneRoom = false;
+      room = g;
+    }
+  }
+  if (!left) return -1;
+  if (!oneRoom) return changed;
+  // The victim's room is known: its one suspect keeps the others out, or is the only one who can be there.
+  const inside: number[] = [];
+  const certain: number[] = [];
+  for (let b = 1; b < P; b++) {
+    let hit = 0;
+    let outside = 0;
+    for (let j = 0; j < W; j++) {
+      hit |= d[b * W + j] & roomBits[room * W + j];
+      outside |= d[b * W + j] & ~roomBits[room * W + j];
+    }
+    if (hit) inside.push(b);
+    if (!outside) certain.push(b);
+  }
+  if (!inside.length || certain.length > 1) return -1;
+  for (const b of inside) {
+    const stays = inside.length === 1;
+    if (!stays && (certain.length !== 1 || certain[0] === b)) continue;
+    for (let j = 0; j < W; j++) {
+      const kept = d[b * W + j] & (stays ? roomBits[room * W + j] : ~roomBits[room * W + j]);
+      if (kept !== d[b * W + j]) {
+        d[b * W + j] = kept;
+        changed = 1;
+      }
+    }
+    if (!sizeOf(d, b * W, W)) return -1;
+  }
+  return changed;
+}
+
+/** The plain deductions in the order of the technique levels. */
+const RULES: ((m: Model, d: Int32Array) => number)[] = [
+  (m, d) => crowdRule(m, d, true),
+  (m, d) => crowdRule(m, d, false),
+  lineRule,
+  sceneRule,
+];
+
+/**
+ * Plain deductions, simplest first and starting over after each one, until nothing changes. `steps[level]` counts
+ * how often that technique was the simplest one that told something, and `maxLevel` leaves out the ones above it.
+ * Returns false on a contradiction.
+ */
+function propagate(m: Model, d: Int32Array, steps?: number[], maxLevel = PLAIN): boolean {
+  for (let level = 0; level <= Math.min(maxLevel, PLAIN); ) {
+    const told = RULES[level](m, d);
+    if (told < 0) return false;
+    if (!told) level++;
+    else {
+      if (steps) steps[level]++;
+      level = 0;
     }
   }
   return true;
@@ -464,6 +546,8 @@ export interface LogicResult {
   positions: number[];
   /** Hardest technique used. */
   level: number;
+  /** Per plain technique: how often it was needed because nothing simpler told anything. */
+  steps: number[];
   /** Candidate squares left over, summed over the people (0 when solved). */
   open: number;
 }
@@ -477,8 +561,9 @@ function solveWith(base: Base, clues: Clue[][], maxLevel = LOOKAHEAD): LogicResu
   const m = buildModel(base, clues);
   const { P, W } = m;
   const d = m.start.slice();
-  let level = PLAIN;
-  let sound = propagate(m, d);
+  const steps = new Array<number>(PLAIN + 1).fill(0);
+  let sound = propagate(m, d, steps, maxLevel);
+  let level = steps.reduce((top, count, k) => (count ? k : top), READING);
   while (sound && maxLevel >= LOOKAHEAD) {
     let open = 0;
     for (let a = 0; a < P; a++) open += sizeOf(d, a * W, W) - 1;
@@ -489,7 +574,7 @@ function solveWith(base: Base, clues: Clue[][], maxLevel = LOOKAHEAD): LogicResu
       break;
     }
     level = LOOKAHEAD;
-    sound = propagate(m, d);
+    sound = propagate(m, d, steps);
   }
   const positions: number[] = [];
   let open = 0;
@@ -498,7 +583,7 @@ function solveWith(base: Base, clues: Clue[][], maxLevel = LOOKAHEAD): LogicResu
     positions.push(size === 1 ? onlyCell(d, a * W, W) : -1);
     open += sound ? size - 1 : m.C;
   }
-  return { solved: sound && open === 0, positions, level, open };
+  return { solved: sound && open === 0, positions, level, steps, open };
 }
 
 /** Counts solutions up to `limit`: the plain deductions plus backtracking, with `validate` checking every leaf. */
@@ -695,6 +780,54 @@ const WEIGHT: Record<Clue['kind'], number> = {
   right: 0.4,
 };
 
+/**
+ * How much work a solve is, from the `steps` of `solveLogic`: the number of times reading the statements told
+ * nothing more and one of the other techniques had to get things going again.
+ */
+export const effort = (steps: number[]): number => steps[CROWDING] + steps[LINES] + steps[SCENE];
+
+interface Level {
+  weight: Record<Clue['kind'], number>;
+  /** Statements naming a room, at most. */
+  maxRooms: (n: number) => number;
+  /** Second statements, at most. */
+  maxExtra: (n: number) => number;
+  /** The hardest technique the statements are chosen to need. */
+  solver: number;
+  /** Effort to rework the statements up to. */
+  minEffort: (n: number) => number;
+}
+
+/** Effort a Hard case of each size must reach: about twice what a typical Medium one takes. */
+export const HARD_EFFORT: Record<number, number> = { 5: 5, 6: 5, 7: 7, 8: 10, 9: 12 };
+/** Changes tried per person when reworking a Hard case. */
+const HARDEN_STEPS = 20;
+/** Cases built for one puzzle before settling for the one that came closest to its level. */
+const ATTEMPTS = 8;
+
+/**
+ * What each difficulty (by variant suffix) asks of a case. Easy can be solved by reading the statements alone, and
+ * more of them name a room or a neighbouring object. Hard names few rooms, hands out half as many second statements
+ * at most and is reworked until its effort reaches `HARD_EFFORT`.
+ */
+const LEVELS: Record<Difficulty, Level> = {
+  e: {
+    weight: { ...WEIGHT, room: 5, beside: 5 },
+    maxRooms: (n) => n,
+    maxExtra: (n) => n,
+    solver: READING,
+    minEffort: () => 0,
+  },
+  '': { weight: WEIGHT, maxRooms: (n) => Math.ceil(n / 2), maxExtra: (n) => n, solver: PLAIN, minEffort: () => 0 },
+  h: {
+    weight: { ...WEIGHT, room: 1, beside: 2, clear: 1.5, outer: 1.5, above: 0.8, below: 0.8, left: 0.8, right: 0.8 },
+    maxRooms: () => 2,
+    maxExtra: (n) => Math.floor(n / 2),
+    solver: PLAIN,
+    minEffort: (n) => HARD_EFFORT[n],
+  },
+};
+
 /** Every true statement about one person. Nothing links the victim to a room-mate: that is for the player to find. */
 function trueClues(layout: Layout, solution: number[], who: number): Clue[] {
   const n = layout.size;
@@ -722,17 +855,24 @@ function trueClues(layout: Layout, solution: number[], who: number): Clue[] {
 }
 
 /**
- * Hands out statements: one each to start with, then swaps or adds statements for whoever the plain deductions
+ * Hands out statements: one each to start with, then swaps or adds statements for whoever the level's deductions
  * can't place, keeping a change only when it leaves fewer open squares. Lookahead is never counted on, so a case
- * can be worked through without trying squares out. Returns null when that doesn't reach a solved puzzle.
+ * can be worked through without trying squares out. Returns null when that doesn't reach a solved puzzle. A Hard
+ * case is then reworked, dropping second statements and swapping others while it stays solved and its effort
+ * doesn't fall.
  */
-function chooseClues(layout: Layout, solution: number[], rng: Rng): Clue[][] | null {
+function chooseClues(
+  layout: Layout,
+  solution: number[],
+  rng: Rng,
+  level: Level,
+): { clues: Clue[][]; effort: number } | null {
   const n = layout.size;
   const base = makeBase(layout);
   const pools = solution.map((_, who) => trueClues(layout, solution, who));
   const clues: Clue[][] = solution.map(() => []);
-  const maxRooms = Math.ceil(n / 2);
-  const maxExtra = n;
+  const maxRooms = level.maxRooms(n);
+  const maxExtra = level.maxExtra(n);
 
   const allowed = (who: number, clue: Clue, skip?: Clue): boolean => {
     const mine = clues[who].filter((x) => x !== skip);
@@ -747,9 +887,9 @@ function chooseClues(layout: Layout, solution: number[], rng: Rng): Clue[][] | n
   };
   const draw = (who: number, skip?: Clue): Clue | null => {
     const options = pools[who].filter((clue) => clue !== skip && allowed(who, clue, skip));
-    let roll = rng() * options.reduce((sum, clue) => sum + WEIGHT[clue.kind], 0);
+    let roll = rng() * options.reduce((sum, clue) => sum + level.weight[clue.kind], 0);
     for (const clue of options) {
-      roll -= WEIGHT[clue.kind];
+      roll -= level.weight[clue.kind];
       if (roll < 0) return clue;
     }
     return options[options.length - 1] ?? null;
@@ -761,7 +901,7 @@ function chooseClues(layout: Layout, solution: number[], rng: Rng): Clue[][] | n
     clues[who].push(clue);
   }
 
-  let res = solveWith(base, clues, PLAIN);
+  let res = solveWith(base, clues, level.solver);
   for (let step = 0; step < 14 * n && !res.solved; step++) {
     const stuck = res.positions.flatMap((cell, who) => (cell < 0 ? [who] : []));
     const who = stuck[randInt(rng, stuck.length)];
@@ -777,20 +917,43 @@ function chooseClues(layout: Layout, solution: number[], rng: Rng): Clue[][] | n
       if (!clue) continue;
       clues[who][at] = clue;
     }
-    const next = solveWith(base, clues, PLAIN);
+    const next = solveWith(base, clues, level.solver);
     if (next.open < res.open) res = next;
     else clues[who] = before;
   }
   if (!res.solved) return null;
 
-  return clues;
+  const target = level.minEffort(n);
+  let reached = effort(res.steps);
+  for (let step = 0; step < HARDEN_STEPS * n && reached < target; step++) {
+    const who = randInt(rng, n);
+    const before = clues[who].slice();
+    if (before.length > 1 && rng() < 0.5) clues[who].splice(randInt(rng, 2), 1);
+    else {
+      const at = randInt(rng, before.length);
+      const clue = draw(who, before[at]);
+      if (!clue) continue;
+      clues[who][at] = clue;
+    }
+    const next = solveWith(base, clues, PLAIN);
+    if (next.solved && effort(next.steps) >= reached) reached = effort(next.steps);
+    else clues[who] = before;
+  }
+  return { clues, effort: reached };
 }
 
+/**
+ * Builds a case with a single solution that the plain deductions reach. The variant is a size followed by a
+ * difficulty suffix (see `VARIANTS` and `LEVELS`); when no case built fits the level, the closest one is used.
+ */
 export function generate(variant: string, seed: number): AlibiPuzzle {
-  const id = VARIANTS.some((v) => v.id === variant) ? variant : DEFAULT_VARIANT;
-  const n = Number(id);
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const n = Number(size);
+  const level = LEVELS[difficulty];
   const rng = mulberry32(seed);
-  for (;;) {
+  let best: AlibiPuzzle | null = null;
+  let bestMiss = Infinity;
+  for (let attempt = 1; ; ) {
     const rooms = makeRooms(n, rng);
     const roomNames = nameRooms(rooms, rng);
     const objects = makeObjects(n, rooms, roomNames, rng);
@@ -798,17 +961,20 @@ export function generate(variant: string, seed: number): AlibiPuzzle {
     const layout: Layout = { size: n, rooms, objects };
     const placed = makeSolution(layout, rng);
     if (!placed) continue;
-    const clues = chooseClues(layout, placed.solution, rng);
-    if (!clues) continue;
-    return {
+    const chosen = chooseClues(layout, placed.solution, rng, level);
+    if (!chosen) continue;
+    const puzzle: AlibiPuzzle = {
       ...layout,
       roomNames,
-      clues,
+      clues: chosen.clues,
       solution: placed.solution,
       culprit: placed.culprit,
       victimName: randInt(rng, VICTIM_NAMES.length),
-      variant: id,
+      variant: size + difficulty,
       seed,
     };
+    const miss = Math.max(0, level.minEffort(n) - chosen.effort);
+    if (miss < bestMiss) [best, bestMiss] = [puzzle, miss];
+    if (!bestMiss || attempt++ >= ATTEMPTS) return best!;
   }
 }
