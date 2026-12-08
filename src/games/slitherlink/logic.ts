@@ -695,8 +695,9 @@ export function generate(variant: string, seed: number): SlitherlinkPuzzle {
     const solution: Edges = { h: on.slice(0, t.nh), v: on.slice(t.nh) };
     const clues = Array.from({ length: t.nCells }, (_, c) => cellEdgeCount(solution, n, c));
     const puzzle: SlitherlinkPuzzle = { size: n, clues, solution, variant: size + difficulty, seed };
-    let { solved, stalls } = solveLogic(puzzle, maxLevel);
-    if (!solved) continue;
+    const full = solveLogic(puzzle, maxLevel);
+    if (!full.solved) continue;
+    let stalls = full.stalls;
     const order = shuffle(rng, Array.from(clues.keys()));
     if (difficulty === 'h') order.sort((a, b) => HARD_ORDER[clues[a]] - HARD_ORDER[clues[b]]);
     let count = clues.length;

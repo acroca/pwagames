@@ -346,12 +346,24 @@ solver and an independent rule checker.
 - **Hitori**: a random connected, non-touching shading is laid over a random Latin square and
   each shaded cell copies a number from its row or column; layouts are re-rolled until a solver
   using sandwich/pair patterns, shade/unshade propagation and connectivity (cut cells) solves it.
+  Easy keeps re-rolling until the patterns and propagation solve it alone, with no connectivity.
+  Medium takes the first layout that works. Hard re-rolls until connectivity is needed at least
+  three separate times, with at least a fifth of the grid still undecided when the simple rules
+  first run dry.
 - **Nurikabe**: islands are grown on an all-sea grid (no 2×2 pools, connected sea), then a
   local search flips cells or moves numbers near whatever the solver can't decide, until a solver
   using reachability, sea/island bottlenecks, pool rules and per-island completions solves it.
+  Easy runs the whole search with the basic techniques only (touching and complete islands,
+  pools, forced exits, reachability), so nothing else is ever needed. Hard takes a finished
+  layout and keeps flipping cells and moving numbers, while it stays solvable, until those basic
+  techniques get stuck at least size − 2 times and bottlenecks or island completions have to step
+  in; a layout that won't get there is swapped for another.
 - **Slitherlink**: the loop is the outline of a random hole-free region; clues are removed in
   random order while a solver using cell counts, dot degrees, no premature loops, inside/outside
-  colouring and 2×2 block enumeration still solves it.
+  colouring and 2×2 block enumeration still solves it. Easy removes clues only while plain
+  counting (cell counts, dot degrees, no early loop) still solves it, and keeps about 15% more
+  of them than Medium. Hard removes every clue the solver can spare, 0s first and 3s last, and
+  redraws the loop until counting stalls often (at least 7, 10 or 13 times on 5×5, 6×6, 7×7).
 - **Minesweeper**: mines are placed after your first tap, outside its 3×3 area; while a
   simulated player using single/pair rules, frontier enumeration and the mine count gets stuck,
   a mine is moved off the stuck frontier (or the layout is redrawn). Easy has fewer mines (8 on
@@ -397,7 +409,10 @@ solver and an independent rule checker.
 - **Masyu**: the loop is the outline of a random region; the region is hill-climbed (one cell flipped
   at a time) until the puzzle with a pearl on every legal site has a single solution that the solver
   finds, then pearls are thinned in random order while it still does. The solver uses degree-0-or-2,
-  black/white pearl rules, no premature loops, and one-step lookahead.
+  black/white pearl rules, no premature loops, and one-step lookahead. Easy never uses lookahead,
+  neither when shaping the loop nor when thinning, which leaves a few more pearls. Hard makes puzzles
+  the Medium way until one needs lookahead often (at least 3, 5 or 7 times on 6×6, 7×7, 8×8), keeping
+  the most demanding one if none gets there.
 - **Norinori**: non-touching dominoes are planted and regions are grown around them, then region borders
   are nudged (never breaking the planted answer) to minimise what the solver can't decide; kept once a solver
   using region counts, the domino rule and one-step lookahead finishes the grid. Only small sizes: larger

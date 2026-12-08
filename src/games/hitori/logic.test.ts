@@ -42,8 +42,8 @@ describe('generate', () => {
         expect(p.solution).toHaveLength(n * n);
         expect(countSolutions(p)).toBe(1);
         expect(validate(p, p.solution)).toBe(true);
-        expect(solveLogic(p)).toMatchObject({ solved: true, shaded: p.solution });
-        const { rounds, open } = solveLogic(p);
+        const { rounds, open, ...result } = solveLogic(p);
+        expect(result).toEqual({ solved: true, shaded: p.solution });
         // Easy never needs connectivity; Hard needs it again and again, with much of the grid still open.
         expect(solveLogic(p, LOCAL).solved).toBe(rounds === 0);
         if (id.endsWith('e')) expect(rounds).toBe(0);

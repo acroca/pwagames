@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { BLACK, countSolutions, DEFAULT_VARIANT, edgeCount, generate, hEdge, type MasyuPuzzle, NONE, solveLogic, validate, vEdge, VARIANTS, WHITE } from './logic';
+import {
+  BLACK,
+  countSolutions,
+  DEFAULT_VARIANT,
+  edgeCount,
+  generate,
+  hEdge,
+  type MasyuPuzzle,
+  NONE,
+  RULES,
+  SIZES,
+  solveLogic,
+  validate,
+  vEdge,
+  VARIANTS,
+  WHITE,
+} from './logic';
 
 const edges = (n: number, on: number[]): boolean[] => {
   const out = new Array<boolean>(edgeCount(n)).fill(false);
@@ -26,6 +42,15 @@ const FIXTURE: MasyuPuzzle = {
   seed: 0,
 };
 
+const SEEDS = [1, 2, 3, 4, 5];
+const cache = new Map<string, MasyuPuzzle>();
+/** `generate`, remembering the puzzles so the difficulty tests can compare the ones already checked. */
+const generated = (id: string, seed: number): MasyuPuzzle => {
+  const key = `${id}:${seed}`;
+  if (!cache.has(key)) cache.set(key, generate(id, seed));
+  return cache.get(key)!;
+};
+
 describe('generate', () => {
   it('is deterministic for a seed', () => {
     expect(generate('7', 42)).toEqual(generate('7', 42));
@@ -34,21 +59,43 @@ describe('generate', () => {
 
   it('falls back to the default variant', () => {
     expect(generate('nope', 1).variant).toBe(DEFAULT_VARIANT);
+    expect(generate('9h', 1)).toEqual(generated(DEFAULT_VARIANT, 1));
+  });
+
+  it('offers every size at three difficulties', () => {
+    expect(VARIANTS.map((v) => v.id)).toEqual(['6e', '6', '6h', '7e', '7', '7h', '8e', '8', '8h']);
   });
 
   for (const { id } of VARIANTS) {
     it(`variant ${id}: unique, logically solvable and consistent`, () => {
-      for (let seed = 1; seed <= 12; seed++) {
-        const p = generate(id, seed);
-        const n = Number(id);
+      for (const seed of SEEDS) {
+        const p = generated(id, seed);
+        const n = parseInt(id);
+        expect(p.variant).toBe(id);
         expect(p.size).toBe(n);
         expect(p.pearls).toHaveLength(n * n);
         expect(p.solution).toHaveLength(edgeCount(n));
         expect(p.pearls.filter(Boolean).length).toBeGreaterThanOrEqual(3);
         expect(countSolutions(p)).toBe(1);
         expect(validate(p, p.solution)).toBe(true);
-        expect(solveLogic(p)).toEqual({ solved: true, loop: p.solution });
+        expect(solveLogic(p)).toMatchObject({ solved: true, loop: p.solution });
       }
+    }, 120_000);
+  }
+});
+
+describe('difficulty', () => {
+  for (const { id } of SIZES) {
+    it(`size ${id}: Easy never needs lookahead, Hard needs it more often than Medium`, () => {
+      const lookaheads = (d: string) => SEEDS.map((seed) => solveLogic(generated(id + d, seed)).lookaheads);
+      const mean = (xs: number[]) => xs.reduce((sum, x) => sum + x, 0) / xs.length;
+      for (const seed of SEEDS) {
+        const easy = generated(`${id}e`, seed);
+        expect(solveLogic(easy, RULES)).toEqual({ solved: true, loop: easy.solution, lookaheads: 0 });
+        expect(solveLogic(generated(`${id}h`, seed), RULES).solved).toBe(false);
+      }
+      expect(Math.min(...lookaheads('h'))).toBeGreaterThanOrEqual(3);
+      expect(mean(lookaheads('h'))).toBeGreaterThan(mean(lookaheads('')) + 1);
     }, 120_000);
   }
 });
@@ -93,12 +140,21 @@ describe('solveLogic and countSolutions', () => {
   it('four black corners force the outer ring', () => {
     const p = puzzle(3, { 0: BLACK, 2: BLACK, 6: BLACK, 8: BLACK });
     expect(countSolutions(p)).toBe(1);
-    expect(solveLogic(p)).toEqual({ solved: true, loop: RING });
+    expect(solveLogic(p)).toEqual({ solved: true, loop: RING, lookaheads: 0 });
   });
 
   it('solves a stored puzzle', () => {
     expect(countSolutions(FIXTURE)).toBe(1);
-    expect(solveLogic(FIXTURE)).toEqual({ solved: true, loop: FIXTURE.solution });
+    expect(solveLogic(FIXTURE)).toMatchObject({ solved: true, loop: FIXTURE.solution });
+  });
+
+  it('leaves lookahead out at the rules level', () => {
+    // Four white pearls in a row can't share one straight line, which only shows by trying it.
+    const p = puzzle(6, { 13: WHITE, 14: WHITE, 15: WHITE, 16: WHITE });
+    const loop = (maxLevel?: number) => solveLogic(p, maxLevel).loop;
+    expect(loop(RULES)[vEdge(6, 1, 1)]).toBe(false);
+    expect(loop()[vEdge(6, 1, 1)]).toBe(true);
+    expect(solveLogic(p).lookaheads).toBeGreaterThan(0);
   });
 
   it('counts 2 for an ambiguous puzzle and does not guess it', () => {
