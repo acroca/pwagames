@@ -3,7 +3,7 @@
  * its row and column until a shaded cell or the edge. Shaded cells never touch side by side, numbered cells are never
  * shaded, and all unshaded cells form one connected area.
  */
-import { ANY, bit, connectedGroup, fixpoint, gridNeighbours, isSingle, NO, search, YES, type Doms, type Propagator } from '../../core/csp';
+import { ANY, connectedGroup, deduce, gridNeighbours, isSingle, NO, search, YES, type Doms, type Propagator } from '../../core/csp';
 import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, shuffle, type Rng } from '../../core/rng';
 
@@ -120,31 +120,6 @@ export function validate(p: Shape, grid: boolean[]): boolean {
     }
   }
   return reached.size === grid.filter((s) => !s).length;
-}
-
-/**
- * Runs the propagators to a standstill and, with `lookahead`, gets them going again each time by trying the open
- * values one by one and removing the first that propagates to a contradiction. `lookaheads` is how many times that
- * took (0 = plain deductions were enough); `ok` is false on a contradiction.
- */
-function deduce(d: Doms, props: Propagator[], lookahead: boolean): { ok: boolean; lookaheads: number } {
-  let lookaheads = 0;
-  if (!fixpoint(d, props)) return { ok: false, lookaheads };
-  const copy = new Uint32Array(d.length);
-  // Goes round the variables until a whole round removes nothing.
-  for (let i = 0, quiet = 0; lookahead && quiet < d.length; i = (i + 1) % d.length, quiet++) {
-    for (let v = 0; v < 32; v++) {
-      if (isSingle(d[i]) || !(d[i] & bit(v))) continue;
-      copy.set(d);
-      copy[i] = bit(v);
-      if (fixpoint(copy, props)) continue;
-      d[i] &= ~bit(v);
-      if (!fixpoint(d, props)) return { ok: false, lookaheads };
-      lookaheads++;
-      quiet = -1;
-    }
-  }
-  return { ok: true, lookaheads };
 }
 
 /**

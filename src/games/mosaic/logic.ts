@@ -2,7 +2,7 @@
  * Mosaic (a.k.a. Fill-a-Pix): shade cells so that every number counts the shaded cells in the 3×3 block around it
  * (itself included; cells off the board don't count). Shading all numbers correctly reveals a picture.
  */
-import { ANY, bit, countBetween, fixpoint, isSingle, search, YES, type Doms, type Propagator } from '../../core/csp';
+import { ANY, countBetween, deduce, isSingle, search, YES, type Doms, type Propagator } from '../../core/csp';
 import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, shuffle, type Rng } from '../../core/rng';
 
@@ -46,31 +46,6 @@ const startDoms = (p: Shape): Doms => new Uint32Array(p.size * p.size).fill(ANY)
 export function validate(p: Shape, grid: boolean[]): boolean {
   if (grid.length !== p.size * p.size) return false;
   return p.clues.every((k, i) => k < 0 || block(p.size, i).filter((j) => grid[j]).length === k);
-}
-
-/**
- * Runs the propagators to a standstill and, with `lookahead`, gets them going again each time by trying the open
- * values one by one and removing the first that propagates to a contradiction. `lookaheads` is how many times that
- * took (0 = plain deductions were enough); `ok` is false on a contradiction.
- */
-function deduce(d: Doms, props: Propagator[], lookahead: boolean): { ok: boolean; lookaheads: number } {
-  let lookaheads = 0;
-  if (!fixpoint(d, props)) return { ok: false, lookaheads };
-  const copy = new Uint32Array(d.length);
-  // Goes round the variables until a whole round removes nothing.
-  for (let i = 0, quiet = 0; lookahead && quiet < d.length; i = (i + 1) % d.length, quiet++) {
-    for (let v = 0; v < 32; v++) {
-      if (isSingle(d[i]) || !(d[i] & bit(v))) continue;
-      copy.set(d);
-      copy[i] = bit(v);
-      if (fixpoint(copy, props)) continue;
-      d[i] &= ~bit(v);
-      if (!fixpoint(d, props)) return { ok: false, lookaheads };
-      lookaheads++;
-      quiet = -1;
-    }
-  }
-  return { ok: true, lookaheads };
 }
 
 /**

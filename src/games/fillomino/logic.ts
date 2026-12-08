@@ -2,7 +2,7 @@
  * Fillomino: write a number in every cell so that each orthogonally connected group of equal numbers contains exactly
  * that many cells. A few numbers are given.
  */
-import { bit, fixpoint, gridNeighbours, isSingle, lowest, search, type Doms, type Propagator } from '../../core/csp';
+import { bit, deduce, gridNeighbours, isSingle, lowest, search, type Doms, type Propagator } from '../../core/csp';
 import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
 
@@ -140,31 +140,6 @@ export function validate(p: Shape, grid: number[]): boolean {
     if (comp.length !== grid[s]) return false;
   }
   return true;
-}
-
-/**
- * Runs the propagators to a standstill and, with `lookahead`, gets them going again each time by trying the open
- * values one by one and removing the first that propagates to a contradiction. `lookaheads` is how many times that
- * took (0 = plain deductions were enough); `ok` is false on a contradiction.
- */
-function deduce(d: Doms, props: Propagator[], lookahead: boolean): { ok: boolean; lookaheads: number } {
-  let lookaheads = 0;
-  if (!fixpoint(d, props)) return { ok: false, lookaheads };
-  const copy = new Uint32Array(d.length);
-  // Goes round the variables until a whole round removes nothing.
-  for (let i = 0, quiet = 0; lookahead && quiet < d.length; i = (i + 1) % d.length, quiet++) {
-    for (let v = 0; v < 32; v++) {
-      if (isSingle(d[i]) || !(d[i] & bit(v))) continue;
-      copy.set(d);
-      copy[i] = bit(v);
-      if (fixpoint(copy, props)) continue;
-      d[i] &= ~bit(v);
-      if (!fixpoint(d, props)) return { ok: false, lookaheads };
-      lookaheads++;
-      quiet = -1;
-    }
-  }
-  return { ok: true, lookaheads };
 }
 
 /**

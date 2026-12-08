@@ -2,7 +2,7 @@
  * Norinori: shade cells so that every outlined region holds exactly two shaded cells, and every shaded cell is part
  * of exactly one domino: it has exactly one shaded orthogonal neighbour (so dominoes never touch side by side).
  */
-import { ANY, countBetween, fixpoint, gridNeighbours, NO, probe, search, YES, type Doms, type Propagator } from '../../core/csp';
+import { ANY, countBetween, deduce, fixpoint, gridNeighbours, NO, search, YES, type Doms, type Propagator } from '../../core/csp';
 import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
 
@@ -83,26 +83,6 @@ export function validate(p: Shape, grid: boolean[]): boolean {
     }
   }
   return true;
-}
-
-/**
- * Runs the plain deductions to exhaustion; each time they stall, one-step lookahead on a single variable (assume a
- * value, rule it out if that contradicts) gets them going again. `lookaheads` counts those stalls and `open` is how
- * many variables the plain deductions left undecided at the first one.
- */
-function deduce(d: Doms, props: Propagator[], lookahead: boolean): { ok: boolean; lookaheads: number; open: number } {
-  if (!fixpoint(d, props)) return { ok: false, lookaheads: 0, open: 0 };
-  const open = d.filter((m) => m === ANY).length;
-  let lookaheads = 0;
-  for (let i = 0, idle = 0; lookahead && idle < d.length; i = (i + 1) % d.length, idle++) {
-    if (d[i] !== ANY) continue;
-    if (!probe(d, props, [i])) return { ok: false, lookaheads, open };
-    if (d[i] !== ANY) {
-      lookaheads++;
-      idle = 0;
-    }
-  }
-  return { ok: true, lookaheads, open };
 }
 
 /**

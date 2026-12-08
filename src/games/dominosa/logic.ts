@@ -2,7 +2,7 @@
  * Dominosa: a rectangle of numbers 0..N is the surface of a full double-N domino set laid out flat. Cut it into
  * dominoes so every pair of numbers (0-0, 0-1, … N-N) appears exactly once.
  */
-import { ANY, countBetween, fixpoint, NO, probe, search, YES, type Doms, type Propagator } from '../../core/csp';
+import { ANY, countBetween, deduce, fixpoint, NO, search, YES, type Doms, type Propagator } from '../../core/csp';
 import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
 
@@ -93,26 +93,6 @@ export function openings(p: Shape): number {
     places.set(key, (places.get(key) ?? 0) + 1);
   }
   return [...places.values()].filter((count) => count === 1).length;
-}
-
-/**
- * Runs the plain deductions to exhaustion; each time they stall, one-step lookahead on a single variable (assume a
- * value, rule it out if that contradicts) gets them going again. `lookaheads` counts those stalls and `open` is how
- * many variables the plain deductions left undecided at the first one.
- */
-function deduce(d: Doms, props: Propagator[], lookahead: boolean): { ok: boolean; lookaheads: number; open: number } {
-  if (!fixpoint(d, props)) return { ok: false, lookaheads: 0, open: 0 };
-  const open = d.filter((m) => m === ANY).length;
-  let lookaheads = 0;
-  for (let i = 0, idle = 0; lookahead && idle < d.length; i = (i + 1) % d.length, idle++) {
-    if (d[i] !== ANY) continue;
-    if (!probe(d, props, [i])) return { ok: false, lookaheads, open };
-    if (d[i] !== ANY) {
-      lookaheads++;
-      idle = 0;
-    }
-  }
-  return { ok: true, lookaheads, open };
 }
 
 /**

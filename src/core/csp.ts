@@ -43,31 +43,29 @@ export function fixpoint(d: Doms, props: Propagator[]): boolean {
 }
 
 /**
- * One-step lookahead: tries every remaining value of the given variables (all by default) and removes the ones that
- * propagate to a contradiction. Repeats until nothing is removed. Returns false on a contradiction.
+ * What a human-style solve comes to: the propagators alone, then (with `lookahead`) one-step lookahead on one value
+ * at a time, going back to the propagators after every value it rules out. `lookaheads` counts those values, i.e. how
+ * often the plain deductions were stuck, and `open` the variables they had left undecided when they first were.
  */
-export function probe(d: Doms, props: Propagator[], vars?: ArrayLike<number>): boolean {
-  const n = vars ? vars.length : d.length;
+export function deduce(d: Doms, props: Propagator[], lookahead: boolean): { ok: boolean; lookaheads: number; open: number } {
+  if (!fixpoint(d, props)) return { ok: false, lookaheads: 0, open: 0 };
+  const open = d.reduce((count, m) => count + Number(!isSingle(m)), 0);
+  let lookaheads = 0;
   const copy = new Uint32Array(d.length);
-  for (;;) {
-    let progress = false;
-    for (let k = 0; k < n; k++) {
-      const i = vars ? vars[k] : k;
-      if (isSingle(d[i])) continue;
-      for (let v = 0; v < 32; v++) {
-        if (!(d[i] & bit(v)) || isSingle(d[i])) continue;
-        copy.set(d);
-        copy[i] = bit(v);
-        if (!fixpoint(copy, props)) {
-          d[i] &= ~bit(v);
-          progress = true;
-        }
-      }
-      if (d[i] === 0) return false;
+  // Goes round the variables until a whole round removes nothing.
+  for (let i = 0, quiet = 0; lookahead && quiet < d.length; i = (i + 1) % d.length, quiet++) {
+    for (let v = 0; v < 32; v++) {
+      if (isSingle(d[i]) || !(d[i] & bit(v))) continue;
+      copy.set(d);
+      copy[i] = bit(v);
+      if (fixpoint(copy, props)) continue;
+      d[i] &= ~bit(v);
+      if (!fixpoint(d, props)) return { ok: false, lookaheads, open };
+      lookaheads++;
+      quiet = -1;
     }
-    if (!progress) return true;
-    if (!fixpoint(d, props)) return false;
   }
+  return { ok: true, lookaheads, open };
 }
 
 /**
