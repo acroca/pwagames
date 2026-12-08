@@ -1,4 +1,5 @@
-import type { VariantAxis } from './types';
+import { t } from './i18n';
+import type { GameModule, VariantAxis } from './types';
 
 /** Formats a duration as m:ss (or h:mm:ss). */
 export function formatTime(ms: number): string {
@@ -28,6 +29,15 @@ export function axisPicks(axes: VariantAxis[], variant: string): string[] {
     return null;
   };
   return find(0, variant) ?? axes.map((axis) => axis.options[0].id);
+}
+
+/** A variant's name in the current language: its option on each axis, or its own label. */
+export function variantLabel(game: Pick<GameModule, 'variants' | 'variantAxes'>, variant: string): string {
+  const { variantAxes: axes } = game;
+  if (!axes) return t(game.variants.find((v) => v.id === variant)?.label ?? variant);
+  const picks = axisPicks(axes, variant);
+  // An axis with a single option (one size) says nothing.
+  return axes.flatMap((axis, a) => (axis.options.length > 1 ? [t(axis.options.find((o) => o.id === picks[a])!.label)] : [])).join(' ');
 }
 
 export function plural(n: number, word: string): string {

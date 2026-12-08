@@ -1,3 +1,4 @@
+import { withDifficulties } from '../../core/difficulty';
 import { mulberry32, pick, randInt, shuffle, type Rng } from '../../core/rng';
 
 export interface QueensPuzzle {
@@ -16,16 +17,7 @@ export const SIZES: { id: string; label: string }[] = [
   { id: '9', label: '9×9' },
   { id: '10', label: '10×10' },
 ];
-/** Medium has no suffix: it is what the sizes meant before there were difficulties, so old saves and best times fit. */
-export const DIFFICULTIES: { id: string; label: string }[] = [
-  { id: 'e', label: 'Easy' },
-  { id: '', label: 'Medium' },
-  { id: 'h', label: 'Hard' },
-];
-/** Every size at every difficulty; the id is the size followed by the difficulty's suffix, as in `9h`. */
-export const VARIANTS: { id: string; label: string }[] = SIZES.flatMap((size) =>
-  DIFFICULTIES.map((d) => ({ id: size.id + d.id, label: `${size.label} ${d.label}` })),
-);
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '8';
 
 /** Technique levels reported by `solveLogic`: 0 = singles, 1..4 = confinement of k units, 5 = lookahead. */
