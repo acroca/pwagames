@@ -11,6 +11,7 @@ import {
   DEFAULT_VARIANT,
   findPair,
   isLive,
+  isStuck,
   remaining,
   SIZES,
   VARIANTS,
@@ -104,13 +105,15 @@ export const taketen: GameModule<TakeTenPuzzle, TakeTenState> = {
       ctx.fit(COLS, Math.max(rows, ctx.puzzle.rows));
 
       const left = remaining(sheet);
-      const stuck = left > 0 && !findPair(sheet);
+      const stuck = isStuck(sheet);
       info.textContent = stuck
         ? t('No pairs left. Add the remaining numbers again, or undo.')
         : t('{n} numbers left', { n: left });
       info.classList.toggle('alert', stuck);
       addBtn.classList.toggle('suggest', stuck);
-      addBtn.disabled = hintBtn.disabled = ctx.finished || left === 0;
+      hintBtn.disabled = ctx.finished || left === 0;
+      // Adding while pairs remain only makes the sheet grow until its squares are too small to play.
+      addBtn.disabled = ctx.finished || !stuck;
     };
 
     const pair = (a: number, b: number) => {
@@ -159,7 +162,7 @@ export const taketen: GameModule<TakeTenPuzzle, TakeTenState> = {
     });
 
     addBtn.addEventListener('click', () => {
-      if (ctx.finished) return;
+      if (ctx.finished || !isStuck(ctx.state.cells)) return;
       ctx.checkpoint();
       ctx.state.cells = addNumbers(ctx.state.cells);
       ctx.state.adds++;

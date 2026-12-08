@@ -1596,7 +1596,7 @@ const RAW: Record<string, RawGuide> = {
         'Crossed-out numbers no longer count. A pair can also be taken across them, in a straight line along a row, a column or a diagonal, as long as no other number is in the way.',
         'The sheet reads like text: the end of each row continues at the start of the next. Two numbers that follow each other in that order, with only crossed-out numbers between them, also make a pair.',
         'A row with every number crossed out disappears, and the rows below move up.',
-        'Add numbers copies the numbers still on the sheet to the end, in reading order. Every sheet can be cleared without it.',
+        'Add numbers copies the numbers still on the sheet to the end, in reading order. It only works when no pair is left. Every sheet can be cleared without it.',
       ],
       es: [
         'Dos números forman pareja cuando son iguales o suman 10.',
@@ -1604,7 +1604,7 @@ const RAW: Record<string, RawGuide> = {
         'Los números tachados ya no cuentan. También se puede formar pareja pasando por encima de ellos, en línea recta por una fila, una columna o una diagonal, siempre que no haya otro número en medio.',
         'La hoja se lee como un texto: el final de cada fila continúa al principio de la siguiente. Dos números seguidos en ese orden, con solo números tachados entre ellos, también forman pareja.',
         'Una fila con todos sus números tachados desaparece, y las filas de abajo suben.',
-        'Añadir números copia al final los números que quedan en la hoja, en orden de lectura. Toda hoja se puede vaciar sin usarlo.',
+        'Añadir números copia al final los números que quedan en la hoja, en orden de lectura. Solo funciona cuando no queda ninguna pareja. Toda hoja se puede vaciar sin usarlo.',
       ],
     },
     controls: {

@@ -9,6 +9,7 @@ import {
   DEFAULT_VARIANT,
   findPair,
   generate,
+  isStuck,
   linked,
   playCarelessly,
   remaining,
@@ -206,5 +207,14 @@ describe('findPair', () => {
     const again = addNumbers(s);
     const found = findPair(again)!;
     expect(canPair(again, ...found)).toBe(true);
+  });
+});
+
+describe('isStuck', () => {
+  it('is true only while numbers are left and none can be paired', () => {
+    const s = sheet('1 2 3 4 1 2 3 4 1');
+    expect(isStuck(s)).toBe(true);
+    expect(isStuck(addNumbers(s))).toBe(false);
+    expect(isStuck([])).toBe(false);
   });
 });
