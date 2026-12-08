@@ -339,7 +339,10 @@ solver and an independent rule checker.
   colouring and 2×2 block enumeration still solves it.
 - **Minesweeper**: mines are placed after your first tap, outside its 3×3 area; while a
   simulated player using single/pair rules, frontier enumeration and the mine count gets stuck,
-  a mine is moved off the stuck frontier (or the layout is redrawn).
+  a mine is moved off the stuck frontier (or the layout is redrawn). Easy has fewer mines (8 on
+  9×9, 18 on 9×16) and its simulated player knows only the single-number rules. Medium has 10
+  and 25 with the full player. Hard has 14 and 32, and a board is redrawn until it needs a whole
+  frontier or the mine count worked out at least once, with enough stuck moments besides.
 - **Tents**: non-touching tents are placed first, each with a tree beside it, and the row/column
   counts are read off; layouts are re-rolled until a solver using counts, tree adjacency, tent
   exclusion and "common neighbour of a tree's candidates" reasoning solves them. The difficulty
@@ -358,6 +361,10 @@ solver and an independent rule checker.
   (never crossing, never touching another island), then extra bridges are added between facing
   islands; numbers are the resulting bridge counts. Puzzles are kept when a solver using island
   counts, crossing exclusion and "no closed group / only one way out" connectivity solves them.
+  Easy has fewer islands and always one whose number settles all its bridges at once. Medium may
+  also need "at least one bridge this way". Hard has more islands and is redrawn until it needs
+  the rule that a bridge may not complete a group and cut it off from the rest at least twice,
+  with many "at least one" steps in between.
 - **Skyscrapers**: all edge clues are read off a random Latin square, then dropped in random order
   while a solver (all-different with hidden singles, plus every row/column arrangement consistent
   with a clue and the remaining candidates) still solves it; a third of the dropped clues are handed
@@ -366,6 +373,9 @@ solver and an independent rule checker.
   placed at random without touching; revealed cells (water, single, round ends, middles) are added at
   random until a solver using row/column counts, diagonal exclusion, straightness and "which fleet
   ship can this run still be" reasoning finishes the grid, then thinned again while it still does.
+  Easy reveals only ship parts, keeps every one and never needs the fleet reasoning. Medium reveals
+  any cell and thins. Hard reveals only water, thins, and is redrawn until the fleet reasoning is
+  needed at least three times (twice on 6×6).
 - **Masyu**: the loop is the outline of a random region; the region is hill-climbed (one cell flipped
   at a time) until the puzzle with a pearl on every legal site has a single solution that the solver
   finds, then pearls are thinned in random order while it still does. The solver uses degree-0-or-2,
