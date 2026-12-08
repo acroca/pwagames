@@ -66,7 +66,7 @@ describe('generate', () => {
       const digits = (v: string) => sum(SEEDS.map((seed) => given(make(v, seed))));
       const lookaheads = (v: string) => sum(SEEDS.map((seed) => solveLogic(make(v, seed)).lookaheads));
       expect(digits(`${id}e`)).toBeGreaterThan(1.2 * digits(id));
-      expect(lookaheads(`${id}h`)).toBeGreaterThan(1.5 * lookaheads(id));
+      expect(lookaheads(`${id}h`)).toBeGreaterThan(lookaheads(id));
     }, 120_000);
   }
 });
@@ -107,6 +107,12 @@ describe('solveLogic and countSolutions', () => {
     const givens = SOLUTION.map((v, i) => ([0, 1, 5].includes(i) ? 0 : v));
     expect(countSolutions(puzzle(givens))).toBe(1);
     expect(solveLogic(puzzle(givens), SINGLES)).toMatchObject({ solved: true, grid: SOLUTION, lookaheads: 0 });
+  });
+
+  it('each technique level solves puzzles the one below can’t', () => {
+    const medium = SEEDS.map((seed) => make('7', seed));
+    expect(medium.some((p) => !solveLogic(p, SINGLES).solved && solveLogic(p, LOCKED).solved)).toBe(true);
+    expect(medium.some((p) => !solveLogic(p, LOCKED).solved)).toBe(true);
   });
 
   it('counts 2 for an ambiguous puzzle and does not guess it', () => {

@@ -387,9 +387,16 @@ solver and an independent rule checker.
 - **Fillomino**: the grid is cut into random polyominoes (equal-sized neighbours are rejected) and each
   cell holds its piece's size; numbers are then removed in random order, first while plain deductions
   (group capacity, closed groups, forced growth) still solve it, then again allowing one-step lookahead.
+  Easy stops after the first pass, so group capacity, closed groups and forced growth are enough; Medium
+  is both passes; Hard allows lookahead from the first removal and thins the same grid several times,
+  keeping the result on which the plain deductions get stuck most often.
 - **Kuromasu**: a random non-touching, connectivity-preserving shading is numbered everywhere, then numbers
   are dropped in random order while a solver using visibility bounds (per-direction minimum/maximum runs),
   shaded-neighbour exclusion, white connectivity (cut cells) and one-step lookahead still solves the grid.
+  Easy drops numbers only while the plain deductions (no lookahead) still solve the grid, then puts back
+  one number for every two it kept; Medium is as described; Hard generates up to 16, 8 or 4 grids (5×5,
+  7×7, 9×9) and keeps the first on which the plain deductions get stuck at least 5, 15 or 24 times, or the
+  one where they get stuck most.
 - **Dominosa**: a random domino tiling is dealt a shuffled, randomly flipped copy of the full set; the
   numbers are kept when a solver using one-domino-per-cell, one-domino-per-pair and one-step lookahead
   solves the board (otherwise two dominoes' numbers are swapped and it is tried again).
@@ -403,11 +410,18 @@ solver and an independent rule checker.
   is not offered.
 - **Mosaic**: a blobby random picture (noise smoothed by majority votes) is numbered everywhere, then numbers
   are dropped in random order, first while plain block-count deductions still solve it and then while one-step
-  lookahead does.
+  lookahead does. Easy stops at the plain block-count pass and then puts back one number for every two it
+  kept; Medium is the two passes above; Hard drops numbers with lookahead allowed from the start and tries
+  pictures until the block counts get stuck at least 5, 8 or 12 times (6×6, 8×8, 10×10), keeping the best of a
+  bounded number of tries otherwise.
 - **Jigsaw Sudoku**: N connected regions of N cells are carved out one at a time (rejecting carves that would
   strand an odd-sized pocket), a random full grid is found by backtracking, and digits are removed in random order
   while a solver using naked/hidden singles and locked candidates between lines and regions still solves it, then
-  again allowing one-step lookahead.
+  again allowing one-step lookahead. The difficulty follows the solver: Easy removes digits only while naked and
+  hidden singles alone still solve the grid, then puts back one digit for every two it kept; Medium is the two
+  passes above; Hard allows lookahead from the first removal and keeps the thinning on which singles and locked
+  candidates get stuck most often (at least 2, 3, 6 or 20 times on 5×5, 6×6, 7×7 and 9×9, within a bounded number
+  of tries).
 - **Take Ten**: not a one-solution puzzle. A whole game is played on a sheet of blanks, picking a random pair of
   squares with a clear line between them at each step (preferring pairs that only open up once others are gone) and
   only then deciding their two digits, favouring digits that add few ready-made pairs to the starting sheet. The

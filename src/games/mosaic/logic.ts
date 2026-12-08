@@ -115,8 +115,8 @@ const HARD: Record<string, { lookaheads: number; tries: number }> = {
 /**
  * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
  * Numbers are dropped in random order while the grid stays solvable: Easy by plain deductions only, Medium by plain
- * deductions and then, for the numbers still there, with lookahead; Hard with lookahead from the start, which leaves
- * grids that lean on it much more.
+ * deductions and then, for the numbers still there, with lookahead; Hard with lookahead from the start, which leans
+ * on it more, and it keeps trying pictures until one needs it often enough.
  */
 export function generate(variant: string, seed: number): MosaicPuzzle {
   const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);

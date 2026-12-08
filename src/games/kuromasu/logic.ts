@@ -208,7 +208,7 @@ const HARD: Record<string, { lookaheads: number; tries: number }> = {
 /**
  * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
  * Numbers are dropped in random order while the grid stays solvable: by plain deductions for Easy, with lookahead
- * for Medium and Hard. Hard keeps looking for a grid that leans on lookahead a lot.
+ * for Medium and Hard. Hard keeps trying shadings until one needs lookahead often enough.
  */
 export function generate(variant: string, seed: number): KuromasuPuzzle {
   const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
