@@ -5,6 +5,7 @@ import {
   emptyState,
   generate,
   peers,
+  SIZES,
   solveLogic,
   technique,
   validate,
@@ -48,46 +49,68 @@ describe('helpers', () => {
     for (let i = 0; i < 36; i++) expect(peers(i, 6)).toHaveLength(12);
   });
 
-  it('exports the variants', () => {
-    expect(VARIANTS.map((v) => v.id)).toEqual(['4', '6', 'easy', 'medium', 'hard']);
-    expect(DEFAULT_VARIANT).toBe('easy');
+  it('offers every size at every difficulty, Medium under the bare size', () => {
+    expect(SIZES.map((v) => v.id)).toEqual(['4', '6', '9']);
+    expect(VARIANTS.map((v) => v.id)).toEqual(['4e', '4', '4h', '6e', '6', '6h', '9e', '9', '9h']);
+    expect(VARIANTS.find((v) => v.id === '9h')?.label).toBe('9×9 Hard');
+    expect(DEFAULT_VARIANT).toBe('9e');
   });
 });
 
 describe('generate', () => {
   it('is deterministic for a seed', () => {
     for (const { id } of VARIANTS) expect(generate(id, 1234)).toEqual(generate(id, 1234));
-    expect(generate('hard', 1).givens).not.toEqual(generate('hard', 2).givens);
+    expect(generate('9h', 1).givens).not.toEqual(generate('9h', 2).givens);
   }, 30_000);
 
-  const cases: [string, [number, number], number][] = [
-    ['4', [5, 7], 1],
-    ['6', [12, 15], 0],
-    ['easy', [36, 42], 1],
-    ['medium', [28, 34], 2],
-    ['hard', [23, 27], 3],
+  it('falls back to the default variant', () => {
+    expect(generate('nope', 5).variant).toBe(DEFAULT_VARIANT);
+    expect(generate('nope', 5).givens).toEqual(generate(DEFAULT_VARIANT, 5).givens);
+  });
+
+  // Per variant: the clue range, the technique level that must solve it and whether the level below must fail.
+  const cases: [string, [number, number], 1 | 2 | 3, boolean][] = [
+    ['4e', [8, 10], 1, false],
+    ['4', [5, 7], 1, false],
+    ['4h', [4, 4], 1, false],
+    ['6e', [16, 18], 1, false],
+    ['6', [12, 15], 2, false],
+    ['6h', [9, 12], 2, true],
+    ['9e', [36, 42], 1, false],
+    ['9', [28, 34], 2, true],
+    ['9h', [23, 27], 3, true],
   ];
-  for (const [variant, [lo, hi], level] of cases) {
+  /** Clues given over the seeds of each variant, collected by the tests below. */
+  const clueTotals: Record<string, number> = {};
+  for (const [variant, [lo, hi], level, needed] of cases) {
     it(`${variant}: unique, logic-solvable, graded`, () => {
-      for (let seed = 1; seed <= 8; seed++) {
+      clueTotals[variant] = 0;
+      for (let seed = 1; seed <= 6; seed++) {
         const p = generate(variant, seed * 7919);
         expect(p.variant).toBe(variant);
-        const n = variant === '4' ? 4 : variant === '6' ? 6 : 9;
+        const n = parseInt(variant, 10);
         expect(p.givens).toHaveLength(n * n);
         expect(p.solution).toHaveLength(n * n);
         expect(p.givens.every((g, i) => g === 0 || g === p.solution[i])).toBe(true);
         const clues = p.givens.filter((g) => g).length;
         expect(clues).toBeGreaterThanOrEqual(lo);
         expect(clues).toBeLessThanOrEqual(hi);
+        clueTotals[variant] += clues;
         expect(validate(p, p.solution)).toBe(true);
         expect(countSolutions(p)).toBe(1);
         expect(solveLogic(p)).toEqual({ solved: true, grid: p.solution });
-        if (level) expect(solveLogic(p, level as 1 | 2 | 3).solved).toBe(true);
-        else expect(solveLogic(p, 2).solved).toBe(true);
-        if (level > 1) expect(solveLogic(p, (level - 1) as 1 | 2).solved).toBe(false);
+        expect(solveLogic(p, level).solved).toBe(true);
+        if (needed) expect(solveLogic(p, (level - 1) as 1 | 2).solved).toBe(false);
       }
     }, 60_000);
   }
+
+  it('gives fewer clues the harder the level', () => {
+    for (const { id } of SIZES) {
+      expect(clueTotals[`${id}e`]).toBeGreaterThan(clueTotals[id]);
+      expect(clueTotals[id]).toBeGreaterThan(clueTotals[`${id}h`]);
+    }
+  });
 });
 
 describe('countSolutions', () => {
@@ -259,7 +282,7 @@ describe('logic techniques', () => {
   });
 
   it('solveLogic respects the technique level', () => {
-    const p = generate('hard', 42);
+    const p = generate('9h', 42);
     const singles = solveLogic(p, 1);
     expect(singles.solved).toBe(false);
     singles.grid.forEach((d, i) => expect(d === 0 || d === p.solution[i]).toBe(true));

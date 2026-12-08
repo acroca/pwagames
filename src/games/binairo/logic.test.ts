@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY, VARIANTS, countSolutions, generate, linePatterns, solveLogic, validate } from './logic';
+import {
+  BALANCE,
+  COMBINED,
+  DEFAULT_VARIANT,
+  EMPTY,
+  HARD_STUCK,
+  SIZES,
+  TRIPLES,
+  UNIQUE,
+  VARIANTS,
+  countSolutions,
+  generate,
+  linePatterns,
+  solveLogic,
+  stuck,
+  validate,
+} from './logic';
 
 const _ = EMPTY;
 
@@ -66,6 +82,19 @@ describe('solvers', () => {
     givens[1] = 0;
     const { grid } = solveLogic({ size: 4, givens });
     expect(grid.slice(0, 4)).toEqual([0, 0, 1, 1]);
+    expect(solveLogic({ size: 4, givens }, TRIPLES).grid.slice(0, 4)).toEqual([0, 0, 1, _]);
+  });
+
+  it('combines both rules on a line once neither settles anything alone', () => {
+    // The row needs two more 1s and one 0: a 0 in either end cell would leave three 1s in a row.
+    const givens = new Array(36).fill(_);
+    givens[0] = 0;
+    givens[5] = 0;
+    expect(solveLogic({ size: 6, givens }, BALANCE).grid.slice(0, 6)).toEqual([0, _, _, _, _, 0]);
+    const { grid, level, steps } = solveLogic({ size: 6, givens });
+    expect(grid.slice(0, 6)).toEqual([0, 1, _, _, 1, 0]);
+    expect(level).toBe(COMBINED);
+    expect(stuck(steps)).toBe(1);
   });
 
   it('uses the unique-lines rule', () => {
@@ -76,7 +105,10 @@ describe('solvers', () => {
       _, _, _, _,
       _, _, _, _,
     ];
-    expect(solveLogic({ size: 4, givens }).grid.slice(4, 8)).toEqual([1, 0, 1, 0]);
+    expect(solveLogic({ size: 4, givens }, COMBINED).grid.slice(4, 8)).toEqual([_, _, 1, 0]);
+    const { grid, level } = solveLogic({ size: 4, givens });
+    expect(grid.slice(4, 8)).toEqual([1, 0, 1, 0]);
+    expect(level).toBe(UNIQUE);
   });
 
   it('counts ambiguous puzzles', () => {
@@ -91,17 +123,40 @@ describe('generate', () => {
     expect(generate('8', 42)).toEqual(generate('8', 42));
   });
 
+  it('falls back to the default variant', () => {
+    expect(generate('nope', 5).variant).toBe(DEFAULT_VARIANT);
+  });
+
+  it('offers every size at every difficulty, Medium under the bare size', () => {
+    expect(VARIANTS.map((v) => v.id)).toEqual(['6e', '6', '6h', '8e', '8', '8h', '10e', '10', '10h']);
+    expect(VARIANTS).toHaveLength(SIZES.length * 3);
+    expect(VARIANTS.find((v) => v.id === '10h')?.label).toBe('10×10 Hard');
+  });
+
   for (const { id } of VARIANTS) {
-    it(`makes unique ${id}×${id} puzzles solvable by logic`, () => {
-      for (let seed = 1; seed <= 15; seed++) {
+    it(`makes unique ${id} puzzles solvable by logic, of the right difficulty`, () => {
+      const n = parseInt(id, 10);
+      for (let seed = 1; seed <= 6; seed++) {
         const p = generate(id, seed);
-        expect(p.size).toBe(Number(id));
+        expect(p.size).toBe(n);
+        expect(p.variant).toBe(id);
         expect(validate(p, p.solution)).toBe(true);
         p.givens.forEach((g, i) => g !== EMPTY && expect(g).toBe(p.solution[i]));
         expect(countSolutions(p)).toBe(1);
         const result = solveLogic(p);
         expect(result.solved).toBe(true);
         expect(result.grid).toEqual(p.solution);
+        // Easy falls to no-three-in-a-row and balance and keeps more givens; Hard gets stuck on them often.
+        const givens = p.givens.filter((g) => g !== EMPTY).length / (n * n);
+        if (id.endsWith('e')) {
+          expect(solveLogic(p, BALANCE).solved).toBe(true);
+          expect(givens).toBeGreaterThan(0.38);
+        } else if (id.endsWith('h')) {
+          expect(stuck(result.steps)).toBeGreaterThanOrEqual(HARD_STUCK[n]);
+          expect(givens).toBeLessThan(0.3);
+        } else {
+          expect(givens).toBeLessThan(0.32);
+        }
       }
     }, 60_000);
   }

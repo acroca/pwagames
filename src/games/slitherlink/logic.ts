@@ -200,6 +200,10 @@ class State {
   comps = 0;
   ok = true;
   changed = false;
+  level = 2;
+  colourLevel = 2;
+  blockSteps = 0;
+  colourSteps = 0;
   /** Parity of the last `find` argument relative to its root. */
   private fp = 0;
 
@@ -357,8 +361,12 @@ class State {
       if (st[e] !== UNKNOWN) continue;
       const ra = this.find(t.edgeCell[2 * e]);
       const pa = this.fp;
-      if (ra === this.find(t.edgeCell[2 * e + 1])) this.set(e, pa ^ this.fp);
-      else if (this.segFind(t.edgeDot[2 * e]) === this.segFind(t.edgeDot[2 * e + 1]) && !this.closesSolution(e)) {
+      if (ra === this.find(t.edgeCell[2 * e + 1])) {
+        if (this.level >= this.colourLevel) {
+          this.set(e, pa ^ this.fp);
+          this.colourSteps++;
+        }
+      } else if (this.segFind(t.edgeDot[2 * e]) === this.segFind(t.edgeDot[2 * e + 1]) && !this.closesSolution(e)) {
         this.set(e, OFF);
       }
     }
@@ -430,7 +438,9 @@ class State {
     const leafOk = (): boolean => {
       for (let i = 0; i < cParent.length; i++) cParent[i] = i;
       cPar.fill(0);
-      for (let i = 0; i < k; i++) if (!parityUnion(cParent, cPar, cA[i], cB[i], val[i] ^ cP[i])) return false;
+      if (this.level >= this.colourLevel) {
+        for (let i = 0; i < k; i++) if (!parityUnion(cParent, cPar, cA[i], cB[i], val[i] ^ cP[i])) return false;
+      }
       for (let i = 0; i < sParent.length; i++) {
         sParent[i] = i;
         sHas[i] = segHas[i];
@@ -513,7 +523,10 @@ class State {
       for (const win of this.t.windows) {
         this.enumerate(win);
         if (!this.ok) return;
-        if (this.changed) break;
+        if (this.changed) {
+          this.blockSteps++;
+          break;
+        }
       }
     } while (this.changed);
   }
@@ -532,11 +545,13 @@ class State {
  * Human-style solver: cell counts, dot degrees, no premature loops, inside/outside colouring and exhaustive
  * enumeration of every 2×2 block of cells. No guessing. Edges it cannot determine are reported as false.
  */
-export function solveLogic(puzzle: SlitherlinkPuzzle): { solved: boolean; edges: Edges } {
+export function solveLogic(puzzle: SlitherlinkPuzzle, blocks = true, level = 2, colourLevel = 2): { solved: boolean; edges: Edges; blockSteps: number; colourSteps: number } {
   const s = new State(topology(puzzle.size), puzzle.clues);
-  s.propagate(true);
+  s.level = level;
+  s.colourLevel = colourLevel;
+  s.propagate(blocks);
   const edges = s.toEdges();
-  return { solved: s.ok && s.firstUnknown() < 0 && validate(puzzle, edges), edges };
+  return { solved: s.ok && s.firstUnknown() < 0 && validate(puzzle, edges), edges, blockSteps: s.blockSteps, colourSteps: s.colourSteps };
 }
 
 /** Counts solutions (up to `limit`) with propagation and backtracking, extending the most constrained loop end. */

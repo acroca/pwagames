@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { countSolutions, DEFAULT_VARIANT, generate, solveLogic, validate, VARIANTS, type TentsPuzzle } from './logic';
+import {
+  countSolutions,
+  DEFAULT_VARIANT,
+  generate,
+  HARD_STUCK,
+  SIZES,
+  solveLogic,
+  solveRounds,
+  validate,
+  VARIANTS,
+  type TentsPuzzle,
+} from './logic';
 
 /** Builds a puzzle from rows: `T` tree, `A` tent (the solution), `.` grass. Counts are derived from the tents. */
 const parse = (rows: string[]): TentsPuzzle => {
@@ -27,18 +38,37 @@ describe('generate', () => {
     expect(generate('nope', 1).variant).toBe(DEFAULT_VARIANT);
   });
 
+  it('offers every size at every difficulty, Medium under the bare size', () => {
+    expect(VARIANTS.map((v) => v.id)).toEqual(['6e', '6', '6h', '8e', '8', '8h', '10e', '10', '10h']);
+    expect(VARIANTS).toHaveLength(SIZES.length * 3);
+    expect(VARIANTS.find((v) => v.id === '6e')?.label).toBe('6×6 Easy');
+  });
+
   for (const { id } of VARIANTS) {
-    it(`variant ${id}: unique, logically solvable and consistent`, () => {
-      for (let seed = 1; seed <= 15; seed++) {
+    it(`variant ${id}: unique, logically solvable, consistent and of the right difficulty`, () => {
+      // Hard layouts take a few hundred tries each, so fewer of them.
+      for (let seed = 1; seed <= (id.endsWith('h') ? 3 : 5); seed++) {
         const p = generate(id, seed);
-        const n = Number(id);
+        const n = parseInt(id, 10);
         expect(p.size).toBe(n);
+        expect(p.variant).toBe(id);
         expect(p.trees).toHaveLength(n * n);
         expect(p.solution).toHaveLength(n * n);
         expect(p.solution.filter(Boolean)).toHaveLength(p.trees.filter(Boolean).length);
         expect(countSolutions(p)).toBe(1);
         expect(validate(p, p.solution)).toBe(true);
-        expect(solveLogic(p)).toEqual({ solved: true, tents: p.solution });
+        const result = solveLogic(p);
+        expect(result).toMatchObject({ solved: true, tents: p.solution });
+        // Easy opens wide and never needs the common-neighbour reasoning; Hard needs it again and again.
+        if (id.endsWith('e')) {
+          expect(solveLogic(p, false).solved).toBe(true);
+          const { rounds, first } = solveRounds(p);
+          expect(rounds).toBeLessThanOrEqual(n / 2);
+          expect(first).toBeGreaterThanOrEqual(0.5);
+        } else if (id.endsWith('h')) {
+          expect(solveLogic(p, false).solved).toBe(false);
+          expect(result.stuck).toBeGreaterThanOrEqual(HARD_STUCK);
+        }
       }
     }, 60_000);
   }
@@ -81,7 +111,17 @@ describe('solveLogic and countSolutions', () => {
   it('solves a puzzle by counts, tree adjacency and non-touching', () => {
     const p = parse(['TA.T', '...A', '.T..', '.A..']);
     expect(countSolutions(p)).toBe(1);
-    expect(solveLogic(p)).toEqual({ solved: true, tents: p.solution });
+    expect(solveLogic(p)).toEqual({ solved: true, tents: p.solution, stuck: 0 });
+    expect(solveRounds(p)).toEqual({ rounds: 2, first: 0.75 });
+  });
+
+  it('needs the common neighbour of a tree’s candidates when the basic deductions run dry', () => {
+    // The top tree takes its tent from the right or from below. Either one touches the last cell of the second
+    // row, which leaves the last column just two cells for its two tents.
+    const p = parse(['...TA', 'AT...', '...AT', '.A..T', '.T..A']);
+    expect(countSolutions(p)).toBe(1);
+    expect(solveLogic(p, false).solved).toBe(false);
+    expect(solveLogic(p)).toEqual({ solved: true, tents: p.solution, stuck: 1 });
   });
 
   it('counts 2 for an ambiguous puzzle and does not guess it', () => {

@@ -1,3 +1,4 @@
+import { splitVariant, withDifficulties, type Difficulty } from '../../core/difficulty';
 import { mulberry32, pick, shuffle } from '../../core/rng';
 
 export interface MinesweeperPuzzle {
@@ -19,13 +20,21 @@ export interface Variant {
   mines: number;
 }
 
-export const VARIANTS: Variant[] = [
-  { id: '9x9', label: '9×9', width: 9, height: 9, mines: 10 },
-  { id: '9x16', label: '9×16', width: 9, height: 16, mines: 25 },
+/** Board sizes, with the number of mines at each difficulty: more mines leave smaller openings and busier numbers. */
+export const SIZES: { id: string; label: string; width: number; height: number; mines: Record<Difficulty, number> }[] = [
+  { id: '9x9', label: '9×9', width: 9, height: 9, mines: { e: 8, '': 10, h: 14 } },
+  { id: '9x16', label: '9×16', width: 9, height: 16, mines: { e: 18, '': 25, h: 32 } },
 ];
 
 export const DEFAULT_VARIANT = '9x9';
 
+/** Every size at every difficulty, each with its own number of mines. */
+export const VARIANTS: Variant[] = withDifficulties(SIZES).map((v) => ({
+  ...v,
+  mines: v.mines[splitVariant(v.id, SIZES, DEFAULT_VARIANT).difficulty],
+}));
+
+/** Simplest first. */
 export type Technique = 'single' | 'pair' | 'enumerate' | 'global';
 
 /** Cells that can be proven safe or mined from the current position, with the simplest technique that finds any. */
@@ -40,6 +49,8 @@ export interface LogicResult {
   revealed: boolean[];
   /** Deduced mines; when solved, every unrevealed cell. */
   flagged: boolean[];
+  /** How many times each technique was needed because nothing simpler found anything. */
+  steps: Record<Technique, number>;
 }
 
 /** Frontier components larger than this are not enumerated. */
@@ -50,6 +61,8 @@ const ENUM_BUDGET = 20_000;
 const GLOBAL_CELLS = 24;
 /** Mine moves tried on a stuck layout before drawing a fresh one. */
 const MAX_MOVES = 60;
+/** Layouts drawn before settling for the solvable one that came closest to its difficulty. */
+const MAX_LAYOUTS = 200;
 
 function getVariant(id: string): Variant {
   const v = VARIANTS.find((x) => x.id === id);
@@ -340,7 +353,8 @@ function pairRule(ctx: Ctx, cons: Constraint[], safe: Set<number>, mines: Set<nu
   });
 }
 
-function deduce(ctx: Ctx, revealed: boolean[], flagged: boolean[]): Deduction | null {
+/** The deductions of the simplest technique, up to `hardest`, that finds any. */
+function deduce(ctx: Ctx, revealed: boolean[], flagged: boolean[], hardest: Technique = 'global'): Deduction | null {
   const cons = constraintsOf(ctx, revealed, flagged);
   const safe = new Set<number>();
   const mines = new Set<number>();
@@ -349,9 +363,9 @@ function deduce(ctx: Ctx, revealed: boolean[], flagged: boolean[]): Deduction | 
 
   singleRule(cons, safe, mines);
   let d = result('single');
-  if (d) return d;
+  if (d || hardest === 'single') return d;
   pairRule(ctx, cons, safe, mines);
-  if ((d = result('pair'))) return d;
+  if ((d = result('pair')) || hardest === 'pair') return d;
 
   let flags = 0;
   let unknown = 0;
@@ -363,7 +377,7 @@ function deduce(ctx: Ctx, revealed: boolean[], flagged: boolean[]): Deduction | 
   const comps = components(cons);
   const parts = comps.map((c) => enumeratePart(c.cells, c.cons, remaining));
   partDeductions(parts, null, safe, mines);
-  if ((d = result('enumerate'))) return d;
+  if ((d = result('enumerate')) || hardest === 'enumerate') return d;
 
   if (unknown > GLOBAL_CELLS) return null;
   const inFrontier = new Set(comps.flatMap((c) => c.cells));
@@ -382,26 +396,29 @@ export function findDeductions(puzzle: MinesweeperPuzzle, revealed: boolean[], f
   return deduce(context(puzzle), revealed, flagged);
 }
 
-function solveCtx(ctx: Ctx, start: number): LogicResult {
+function solveCtx(ctx: Ctx, start: number, hardest: Technique = 'global'): LogicResult {
   const revealed = new Array<boolean>(ctx.n).fill(false);
   const flagged = new Array<boolean>(ctx.n).fill(false);
-  flood(ctx, revealed, start);
+  const steps: Record<Technique, number> = { single: 0, pair: 0, enumerate: 0, global: 0 };
+  // Safe cells still hidden: once there are none the game is won, whatever mines are left to flag.
+  let hidden = ctx.n - ctx.total - flood(ctx, revealed, start).length;
   if (!ctx.mines[start]) {
-    for (let d = deduce(ctx, revealed, flagged); d; d = deduce(ctx, revealed, flagged)) {
-      d.safe.forEach((i) => flood(ctx, revealed, i));
+    for (let d; hidden > 0 && (d = deduce(ctx, revealed, flagged, hardest)); ) {
+      steps[d.technique]++;
+      for (const i of d.safe) hidden -= flood(ctx, revealed, i).length;
       d.mines.forEach((i) => (flagged[i] = true));
     }
   }
-  const solved = ctx.mines.every((m, i) => m || revealed[i]);
-  return { solved, revealed, flagged: solved ? revealed.map((r) => !r) : flagged };
+  const solved = hidden === 0 && !ctx.mines[start];
+  return { solved, revealed, flagged: solved ? revealed.map((r) => !r) : flagged, steps };
 }
 
 /**
- * Simulates a perfect logical player who opens `start` and then only acts on sound deductions (see `findDeductions`).
- * `solved` means every non-mine cell gets revealed without guessing.
+ * Simulates a perfect logical player who opens `start` and then only acts on sound deductions (see `findDeductions`),
+ * using no technique beyond `hardest`. `solved` means every non-mine cell gets revealed without guessing.
  */
-export function solveLogic(puzzle: MinesweeperPuzzle): LogicResult {
-  return solveCtx(context(puzzle), puzzle.start);
+export function solveLogic(puzzle: MinesweeperPuzzle, hardest: Technique = 'global'): LogicResult {
+  return solveCtx(context(puzzle), puzzle.start, hardest);
 }
 
 function binomial(n: number, k: number): number {
@@ -450,28 +467,67 @@ export function validate(puzzle: MinesweeperPuzzle, flagged: boolean[]): boolean
 }
 
 /**
+ * How much thought a solve takes, from the `steps` of `solveLogic`: every time no single number gave anything away
+ * counts, and three times as much when comparing two numbers wasn't enough either.
+ */
+export const effort = (steps: Record<Technique, number>): number => steps.pair + 3 * (steps.enumerate + steps.global);
+
+/** Effort a Hard board of each size must reach. */
+export const HARD_EFFORT: Record<string, number> = { '9x9': 6, '9x16': 9 };
+
+interface Level {
+  /** Hardest technique the simulated player may use. */
+  hardest: Technique;
+  /** Whether a board solved with these `steps` is what the level asks for. */
+  wanted: (steps: Record<Technique, number>, size: string) => boolean;
+}
+
+/**
+ * What each difficulty asks of a board, besides its number of mines. Easy boards fall to single numbers alone.
+ * Medium ones may take anything the simulated player knows. Hard ones need a whole frontier or the mine count
+ * worked out at least once, and enough stuck moments to reach `HARD_EFFORT`.
+ */
+const LEVELS: Record<Difficulty, Level> = {
+  e: { hardest: 'single', wanted: () => true },
+  '': { hardest: 'global', wanted: () => true },
+  h: {
+    hardest: 'global',
+    wanted: (steps, size) => steps.enumerate + steps.global > 0 && effort(steps) >= HARD_EFFORT[size],
+  },
+};
+
+/**
  * Generates a no-guess board for the player's first tap at `start`: mines are placed randomly outside start's 3×3
- * area; while `solveLogic` gets stuck, a mine on the stuck frontier is moved into the unexplored region (or a fresh
- * layout is drawn). Deterministic for (variant, seed, start).
+ * area; while the simulated player of the variant's difficulty (see `LEVELS`) gets stuck, a mine on the stuck frontier
+ * is moved into the unexplored region (or a fresh layout is drawn). A solved board that asks too little of the player
+ * is redrawn as well. Deterministic for (variant, seed, start).
  */
 export function generate(variant: string, seed: number, start: number): MinesweeperPuzzle {
   const { width, height, mines: count } = getVariant(variant);
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const level = LEVELS[difficulty];
   const n = width * height;
   if (!Number.isInteger(start) || start < 0 || start >= n) throw new RangeError(`Invalid start cell: ${start}`);
   const rng = mulberry32(seed);
   const banned = new Set([start, ...neighbors(width, height, start)]);
   const pool = Array.from({ length: n }, (_, i) => i).filter((i) => !banned.has(i));
   const nb = neighborTable(width, height);
+  let best: MinesweeperPuzzle | null = null;
+  let bestEffort = -1;
 
-  for (;;) {
+  for (let layout = 0; layout < MAX_LAYOUTS || !best; layout++) {
     const mines = new Array<boolean>(n).fill(false);
     shuffle(rng, [...pool])
       .slice(0, count)
       .forEach((i) => (mines[i] = true));
     const puzzle: MinesweeperPuzzle = { width, height, mines, start, variant, seed };
     for (let move = 0; move <= MAX_MOVES; move++) {
-      const { solved, revealed, flagged } = solveLogic(puzzle);
-      if (solved) return puzzle;
+      const { solved, revealed, flagged, steps } = solveLogic(puzzle, level.hardest);
+      if (solved) {
+        if (level.wanted(steps, size)) return puzzle;
+        if (effort(steps) > bestEffort) [best, bestEffort] = [puzzle, effort(steps)];
+        break;
+      }
       const touched = (i: number) => nb[i].some((j) => revealed[j]);
       const stuck = pool.filter((i) => mines[i] && !revealed[i] && touched(i));
       const from = stuck.filter((i) => !flagged[i]);
@@ -481,4 +537,5 @@ export function generate(variant: string, seed: number, start: number): Mineswee
       mines[pick(rng, to)] = true;
     }
   }
+  return best!;
 }

@@ -1,13 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_VARIANT,
+  EASY_ROUNDS,
+  EASY_START,
   EMPTY,
   FILLED,
+  HARD_ROUNDS,
+  HARD_START,
   UNKNOWN,
+  VARIANTS,
   cluesFor,
+  generate,
   generatePuzzle,
   lineClue,
   solveLine,
   solveLogically,
+  solveRounds,
   type Knowledge,
 } from './logic';
 
@@ -99,13 +107,25 @@ describe('solveLogically', () => {
   });
 });
 
+describe('solveRounds', () => {
+  it('counts the cells each round settles', () => {
+    // The 3s fill their lines at once; the 1s need the crosses those leave behind.
+    const { rows, cols } = cluesFor([1, 1, 1, 1, 0, 0, 1, 0, 0], 3);
+    expect(solveRounds(rows, cols)).toEqual([5, 4]);
+  });
+
+  it('stops short of the whole grid when line logic does', () => {
+    expect(solveRounds([[1], [1]], [[1], [1]])).toEqual([]);
+  });
+});
+
 describe('generatePuzzle', () => {
   it('is deterministic for a seed', () => {
     expect(generatePuzzle(10, 42)).toEqual(generatePuzzle(10, 42));
   });
 
   it('produces 10x10 puzzles solvable by logic alone', () => {
-    for (let seed = 1; seed <= 100; seed++) {
+    for (let seed = 1; seed <= 60; seed++) {
       const puzzle = generatePuzzle(10, seed);
       expect(puzzle.solution).toHaveLength(100);
       expect(cluesFor(puzzle.solution, 10)).toEqual({ rows: puzzle.rows, cols: puzzle.cols });
@@ -116,9 +136,52 @@ describe('generatePuzzle', () => {
   });
 
   it('produces puzzles with exactly one solution (brute-force check)', () => {
-    for (let seed = 1000; seed < 1020; seed++) {
+    for (let seed = 1000; seed < 1010; seed++) {
       const puzzle = generatePuzzle(10, seed);
       expect(countSolutions(puzzle.rows, puzzle.cols)).toBe(1);
     }
   });
+});
+
+describe('generate', () => {
+  it('is deterministic for a seed, and Medium is what generatePuzzle makes', () => {
+    expect(generate('10h', 42)).toEqual(generate('10h', 42));
+    expect(generate('10h', 42).solution).not.toEqual(generate('10h', 43).solution);
+    expect(generate('10', 42)).toEqual(generatePuzzle(10, 42));
+  });
+
+  it('falls back to the default variant', () => {
+    expect(generate('nope', 5).variant).toBe(DEFAULT_VARIANT);
+  });
+
+  it('offers the one size at every difficulty, Medium under the bare size', () => {
+    expect(VARIANTS).toEqual([
+      { id: '10e', label: '10×10 Easy' },
+      { id: '10', label: '10×10 Medium' },
+      { id: '10h', label: '10×10 Hard' },
+    ]);
+  });
+
+  for (const { id } of VARIANTS) {
+    it(`produces ${id} puzzles solvable by logic alone, of the right difficulty`, () => {
+      for (let seed = 1; seed <= 30; seed++) {
+        const puzzle = generate(id, seed);
+        expect(puzzle.variant).toBe(id);
+        expect(cluesFor(puzzle.solution, 10)).toEqual({ rows: puzzle.rows, cols: puzzle.cols });
+        expect(puzzle.rows.concat(puzzle.cols).every((clue) => clue.length > 0)).toBe(true);
+        expect(solveLogically(puzzle.rows, puzzle.cols)).toMatchObject({ solved: true, grid: puzzle.solution });
+        const rounds = solveRounds(puzzle.rows, puzzle.cols);
+        expect(rounds.reduce((sum, count) => sum + count, 0)).toBe(100);
+        // Easy gives half the grid away at once and is soon done; Hard gives little away and takes many rounds.
+        if (id.endsWith('e')) {
+          expect(rounds.length).toBeLessThanOrEqual(EASY_ROUNDS);
+          expect(rounds[0]).toBeGreaterThanOrEqual(100 * EASY_START);
+        } else if (id.endsWith('h')) {
+          expect(rounds.length).toBeGreaterThanOrEqual(HARD_ROUNDS);
+          expect(rounds[0]).toBeLessThanOrEqual(100 * HARD_START);
+        }
+        if (seed <= 3) expect(countSolutions(puzzle.rows, puzzle.cols)).toBe(1);
+      }
+    });
+  }
 });

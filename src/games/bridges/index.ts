@@ -1,7 +1,8 @@
+import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import type { GameModule } from '../../core/types';
 import { el, TEXT_DY } from '../../core/util';
-import { crosses, DEFAULT_VARIANT, VARIANTS, type BridgesPuzzle } from './logic';
+import { crosses, DEFAULT_VARIANT, SIZES, VARIANTS, type BridgesPuzzle } from './logic';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** Island radius, in cells. */
@@ -25,6 +26,7 @@ export const bridges: GameModule<BridgesPuzzle, BridgesState> = {
   icon: `<svg viewBox="0 0 30 30"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 7h12M9 23h12M7 9v12"/><path d="M23 8.4v13.2M21.2 8.4v13.2" stroke-width="1.5"/></g><g style="fill:var(--surface)" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="4.6"/><circle cx="23" cy="7" r="4.6"/><circle cx="7" cy="23" r="4.6"/><circle cx="23" cy="23" r="4.6"/></g><g font-family="system-ui,sans-serif" font-weight="700" font-size="7" text-anchor="middle" fill="currentColor"><text x="7" y="9.4">2</text><text x="23" y="9.4">3</text><text x="7" y="25.4">2</text><text x="23" y="25.4">3</text></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ bridges: new Array(p.edges.length).fill(0) }),
   isSolved: (p, s) => p.solution.every((v, e) => s.bridges[e] === v),
   mistakes: (p, s) => s.bridges.flatMap((v, e) => (v > p.solution[e] ? [e] : [])),

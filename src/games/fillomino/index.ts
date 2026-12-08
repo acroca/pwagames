@@ -1,8 +1,9 @@
+import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { mountPad, newPadState, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, VARIANTS, type FillominoPuzzle } from './logic';
+import { DEFAULT_VARIANT, SIZES, VARIANTS, type FillominoPuzzle } from './logic';
 
 export const fillomino: GameModule<FillominoPuzzle, PadState> = {
   id: 'fillomino',
@@ -11,6 +12,7 @@ export const fillomino: GameModule<FillominoPuzzle, PadState> = {
   icon: `<svg viewBox="0 0 30 30"><rect x="2" y="2" width="26" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 2v13H2M13 15h10v13M23 2v13" fill="none" stroke="currentColor" stroke-width="1.6"/><g fill="currentColor" font-family="system-ui,sans-serif" font-weight="700" font-size="8" text-anchor="middle"><text x="7.500" y="11">2</text><text x="7.500" y="24">1</text><text x="18" y="11">2</text><text x="18" y="24">3</text><text x="25.500" y="11">1</text><text x="25.500" y="24">3</text></g></svg>`,
   variants: VARIANTS.map(({ id, label }) => ({ id, label })),
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES.map(({ id, label }) => ({ id, label }))),
   newState: (p) => newPadState(p.givens),
   isSolved: (p, s) => padSolved(p.solution, s),
   mistakes: (p, s) => padMistakes(p.givens, p.solution, s),

@@ -1,3 +1,4 @@
+import { splitVariant, withDifficulties, type Difficulty } from '../../core/difficulty';
 import { mulberry32, shuffle } from '../../core/rng';
 
 /** Cell values. Givens and grids use -1 for an empty cell. */
@@ -13,11 +14,12 @@ export interface BinairoPuzzle {
   seed: number;
 }
 
-export const VARIANTS = [
+export const SIZES = [
   { id: '6', label: '6×6' },
   { id: '8', label: '8×8' },
   { id: '10', label: '10×10' },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '6';
 
 const patternCache = new Map<number, number[]>();
@@ -107,11 +109,117 @@ function propagate(n: number, grid: Int8Array): boolean {
   return true;
 }
 
-/** Solves by line logic only (no guessing). */
-export function solveLogic(puzzle: Pick<BinairoPuzzle, 'size' | 'givens'>): { solved: boolean; grid: number[] } {
+/** Technique levels reported by `solveLogic`, simplest first. */
+export const TRIPLES = 0;
+export const BALANCE = 1;
+export const COMBINED = 2;
+export const UNIQUE = 3;
+
+/** No three in a row: fills the third cell of every window of three that holds two equal values. */
+function triples(n: number, grid: Int8Array): boolean {
+  let progress = false;
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (let l = 0; l < 2 * n; l++) {
+      for (let k = 0; k + 2 < n; k++) {
+        const [i, j, m] = [lineIndex(n, l, k), lineIndex(n, l, k + 1), lineIndex(n, l, k + 2)];
+        const [a, b, c] = [grid[i], grid[j], grid[m]];
+        if (a === EMPTY && b !== EMPTY && b === c) grid[i] = 1 - b;
+        else if (b === EMPTY && a !== EMPTY && a === c) grid[j] = 1 - a;
+        else if (c === EMPTY && a !== EMPTY && a === b) grid[m] = 1 - a;
+        else continue;
+        changed = progress = true;
+      }
+    }
+  }
+  return progress;
+}
+
+/** Balance: completes the first line that already holds half its cells of one value. */
+function balance(n: number, grid: Int8Array): boolean {
+  for (let l = 0; l < 2 * n; l++) {
+    const count = [0, 0];
+    let open = 0;
+    for (let k = 0; k < n; k++) {
+      const v = grid[lineIndex(n, l, k)];
+      if (v === EMPTY) open++;
+      else count[v]++;
+    }
+    const v = count.findIndex((c) => c * 2 === n);
+    if (!open || v < 0) continue;
+    for (let k = 0; k < n; k++) if (grid[lineIndex(n, l, k)] === EMPTY) grid[lineIndex(n, l, k)] = 1 - v;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Fixes the cells on which every way to complete a line agrees, on the first line where that settles something.
+ * With `unique`, completions that copy a finished line of the same direction don't count.
+ */
+function lineCompletions(n: number, grid: Int8Array, unique: boolean): boolean {
+  const patterns = linePatterns(n);
+  const full = (1 << n) - 1;
+  const known = new Int32Array(2 * n);
+  const vals = new Int32Array(2 * n);
+  for (let l = 0; l < 2 * n; l++) {
+    for (let k = 0; k < n; k++) {
+      const x = grid[lineIndex(n, l, k)];
+      if (x !== EMPTY) known[l] |= 1 << k;
+      if (x === 1) vals[l] |= 1 << k;
+    }
+  }
+  for (let l = 0; l < 2 * n; l++) {
+    if (known[l] === full) continue;
+    const base = l < n ? 0 : n;
+    let and = full;
+    let or = 0;
+    for (const p of patterns) {
+      if ((p & known[l]) !== vals[l]) continue;
+      let dup = false;
+      for (let o = base; unique && o < base + n && !dup; o++) dup = known[o] === full && vals[o] === p;
+      if (dup) continue;
+      and &= p;
+      or |= p;
+    }
+    const fixed = (and | ~or) & full & ~known[l];
+    if (!fixed) continue;
+    for (let k = 0; k < n; k++) if ((fixed >> k) & 1) grid[lineIndex(n, l, k)] = (and >> k) & 1;
+    return true;
+  }
+  return false;
+}
+
+/** The techniques by level: each applies itself once and reports whether that settled anything. */
+const TECHNIQUES: ((n: number, grid: Int8Array) => boolean)[] = [
+  triples,
+  balance,
+  (n, grid) => lineCompletions(n, grid, false),
+  (n, grid) => lineCompletions(n, grid, true),
+];
+
+/**
+ * Solves by line logic only (no guessing), simplest technique first: no three in a row (TRIPLES), half a line is
+ * one value (BALANCE), the ways left to complete a line under both rules (COMBINED), and the same without copying
+ * a finished line (UNIQUE). `maxLevel` restricts the techniques allowed; `steps[level]` counts how many times
+ * that technique was needed because nothing simpler applied, and `level` is the hardest one used.
+ */
+export function solveLogic(
+  puzzle: Pick<BinairoPuzzle, 'size' | 'givens'>,
+  maxLevel = UNIQUE,
+): { solved: boolean; grid: number[]; level: number; steps: number[] } {
+  const n = puzzle.size;
   const grid = Int8Array.from(puzzle.givens);
-  const ok = propagate(puzzle.size, grid);
-  return { solved: ok && !grid.includes(EMPTY), grid: [...grid] };
+  const steps = [0, 0, 0, 0];
+  let level = TRIPLES;
+  for (;;) {
+    const used = TECHNIQUES.findIndex((technique, l) => l <= maxLevel && technique(n, grid));
+    if (used < 0) break;
+    steps[used]++;
+    level = Math.max(level, used);
+  }
+  const out = [...grid];
+  return { solved: !out.includes(EMPTY) && validate(puzzle, out), grid: out, level, steps };
 }
 
 /** Counts solutions (up to `limit`) with line propagation plus backtracking. */
@@ -200,29 +308,74 @@ function randomSolution(n: number, rng: () => number): number[] {
   return rows.flatMap((p) => Array.from({ length: n }, (_, c) => (p >> c) & 1));
 }
 
-/** Stop removing givens at this share of the board: sparser puzzles get grindy. */
-const MIN_GIVENS = 0.3;
+/** How often a solve fell back on COMBINED or UNIQUE, from the `steps` of `solveLogic`. */
+export const stuck = (steps: number[]): number => steps[COMBINED] + steps[UNIQUE];
+
+/** Times a Hard puzzle of each size must get stuck: about twice what a typical Medium one does. */
+export const HARD_STUCK: Record<number, number> = { 6: 6, 8: 9, 10: 12 };
+/** Grids tried for a Hard puzzle before settling for the one that got stuck most. */
+const HARD_ATTEMPTS = 40;
+
+interface Level {
+  /** Share of the board to stop removing givens at: sparser puzzles get grindy. */
+  givens: number;
+  /** Hardest technique the puzzle may need. */
+  maxLevel: number;
+  /** How often the solve must get stuck (see `stuck`). */
+  minStuck: (n: number) => number;
+}
+
+/**
+ * What each difficulty (by variant suffix) asks of a puzzle. Easy keeps more givens and never needs more than
+ * no-three-in-a-row and balance; Medium may need any technique; Hard keeps fewer givens and needs the harder
+ * techniques `HARD_STUCK` times.
+ */
+const LEVELS: Record<Difficulty, Level> = {
+  e: { givens: 0.4, maxLevel: BALANCE, minStuck: () => 0 },
+  '': { givens: 0.3, maxLevel: UNIQUE, minStuck: () => 0 },
+  h: { givens: 0.24, maxLevel: UNIQUE, minStuck: (n) => HARD_STUCK[n] },
+};
 
 /**
  * Generates a puzzle with a unique solution reachable by line logic. Starting
  * from a full random grid, givens are removed in random order as long as the
- * logic solver still solves it, down to about 30% of the cells.
+ * logic solver (with the techniques of the difficulty) still solves it, down to
+ * the difficulty's share of the cells. The variant is a size followed by a
+ * difficulty suffix (see `VARIANTS`).
  */
 export function generate(variant: string, seed: number): BinairoPuzzle {
-  const size = VARIANTS.some((v) => v.id === variant) ? Number(variant) : Number(DEFAULT_VARIANT);
+  const { size: id, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const size = Number(id);
+  const level = LEVELS[difficulty];
+  const target = level.minStuck(size);
   const rng = mulberry32(seed);
-  const solution = randomSolution(size, rng);
-  const givens = [...solution];
-  let left = givens.length;
-  const floor = Math.round(givens.length * MIN_GIVENS);
-  for (const i of shuffle(rng, [...givens.keys()])) {
-    if (left <= floor) break;
-    givens[i] = EMPTY;
-    left--;
-    if (!solveLogic({ size, givens }).solved) {
-      givens[i] = solution[i];
-      left++;
+  const solves = (givens: number[]): boolean => {
+    if (level.maxLevel < UNIQUE) return solveLogic({ size, givens }, level.maxLevel).solved;
+    // Every technique allowed: plain propagation gets as far and is quicker.
+    const grid = Int8Array.from(givens);
+    return propagate(size, grid) && !grid.includes(EMPTY);
+  };
+  let best: BinairoPuzzle | undefined;
+  let reached = -1;
+  for (let attempt = 0; attempt < HARD_ATTEMPTS && reached < target; attempt++) {
+    const solution = randomSolution(size, rng);
+    const givens = [...solution];
+    let left = givens.length;
+    const floor = Math.round(givens.length * level.givens);
+    for (const i of shuffle(rng, [...givens.keys()])) {
+      if (left <= floor) break;
+      givens[i] = EMPTY;
+      left--;
+      if (!solves(givens)) {
+        givens[i] = solution[i];
+        left++;
+      }
+    }
+    const got = target ? stuck(solveLogic({ size, givens }).steps) : 0;
+    if (got > reached) {
+      best = { size, givens, solution, variant: id + difficulty, seed };
+      reached = got;
     }
   }
-  return { size, givens, solution, variant: String(size), seed };
+  return best!;
 }

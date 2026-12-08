@@ -8,6 +8,7 @@
  * numbers can be shaded. `validate`, `solveLogic` and `countSolutions` all enforce it, and solution uniqueness is
  * with respect to these rules.
  */
+import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
 
 export interface HitoriPuzzle {
@@ -20,13 +21,18 @@ export interface HitoriPuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '6', label: '6×6' },
   { id: '7', label: '7×7' },
   { id: '8', label: '8×8' },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 
 export const DEFAULT_VARIANT = '6';
+
+/** Technique levels for `solveLogic`: number patterns and shade/unshade propagation, then connectivity. */
+export const LOCAL = 0;
+export const CONNECTIVITY = 1;
 
 const UNKNOWN = -1;
 const WHITE = 0;
@@ -142,13 +148,16 @@ const cutCells = (ctx: Ctx, state: Int8Array): number[] | null => {
   return time === open ? cuts : null;
 };
 
-/** Applies connectivity and propagation until nothing changes. Returns false on a contradiction. */
-const deduce = (ctx: Ctx, state: Int8Array): boolean => {
-  for (;;) {
+/**
+ * Applies connectivity and propagation until nothing changes. Returns how many times connectivity found something
+ * that propagation alone had not, or -1 on a contradiction.
+ */
+const deduce = (ctx: Ctx, state: Int8Array): number => {
+  for (let rounds = 0; ; rounds++) {
     const cuts = cutCells(ctx, state);
-    if (!cuts) return false;
-    if (cuts.length === 0) return true;
-    if (!assign(ctx, state, cuts, cuts.map(() => WHITE))) return false;
+    if (!cuts) return -1;
+    if (cuts.length === 0) return rounds;
+    if (!assign(ctx, state, cuts, cuts.map(() => WHITE))) return -1;
   }
 };
 
@@ -178,21 +187,35 @@ const staticDeductions = (ctx: Ctx): { cells: number[]; values: number[] } => {
   return { cells, values };
 };
 
-const initialState = (ctx: Ctx): Int8Array | null => {
+/** The state after the static patterns and propagation, before any connectivity; null on a contradiction. */
+const localState = (ctx: Ctx): Int8Array | null => {
   const state = new Int8Array(ctx.n * ctx.n).fill(UNKNOWN);
   const { cells, values } = staticDeductions(ctx);
-  return assign(ctx, state, cells, values) && deduce(ctx, state) ? state : null;
+  return assign(ctx, state, cells, values) ? state : null;
+};
+
+const initialState = (ctx: Ctx): Int8Array | null => {
+  const state = localState(ctx);
+  return state && deduce(ctx, state) >= 0 ? state : null;
 };
 
 /**
  * Human-style solver using only sound deductions (unique numbers, sandwich, adjacent pair, shaded/unshaded
- * propagation and connectivity), without guessing. `shaded` marks the cells known to be shaded.
+ * propagation and connectivity), without guessing. `shaded` marks the cells known to be shaded. `maxLevel` LOCAL
+ * leaves connectivity out. `open` is how many cells the local rules leave undecided, and `rounds` how many times
+ * connectivity was needed because they were stuck.
  */
-export function solveLogic(puzzle: HitoriPuzzle): { solved: boolean; shaded: boolean[] } {
-  const state = initialState(makeCtx(puzzle.size, puzzle.numbers));
-  if (!state) return { solved: false, shaded: puzzle.numbers.map(() => false) };
+export function solveLogic(
+  puzzle: HitoriPuzzle,
+  maxLevel = CONNECTIVITY,
+): { solved: boolean; shaded: boolean[]; rounds: number; open: number } {
+  const ctx = makeCtx(puzzle.size, puzzle.numbers);
+  const state = localState(ctx);
+  const open = state ? state.reduce((sum, v) => sum + (v === UNKNOWN ? 1 : 0), 0) : 0;
+  const rounds = state && maxLevel >= CONNECTIVITY ? deduce(ctx, state) : 0;
+  if (!state || rounds < 0) return { solved: false, shaded: puzzle.numbers.map(() => false), rounds: 0, open };
   const shaded = Array.from(state, (v) => v === BLACK);
-  return { solved: !state.includes(UNKNOWN) && validate(puzzle, shaded), shaded };
+  return { solved: !state.includes(UNKNOWN) && validate(puzzle, shaded), shaded, rounds, open };
 }
 
 /** Counts solutions (up to `limit`) by propagation plus backtracking on the most constrained unknown cell. */
@@ -214,7 +237,7 @@ export function countSolutions(puzzle: HitoriPuzzle, limit = 2): number {
     }
     for (const v of [BLACK, WHITE]) {
       const next = state.slice();
-      if (assign(ctx, next, [best], [v]) && deduce(ctx, next)) search(next);
+      if (assign(ctx, next, [best], [v]) && deduce(ctx, next) >= 0) search(next);
       if (count >= limit) return;
     }
   };
@@ -345,19 +368,41 @@ const disguise = (rng: Rng, n: number, latin: number[], shaded: boolean[]): numb
   return numbers;
 };
 
-/** Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed). */
+/** What Hard asks for: connectivity needed this many times, with a fifth of the grid still open the first time. */
+const HARD_ROUNDS = 3;
+const HARD_OPEN = 0.2;
+/** Disguises tried at Easy and Hard before settling for the closest puzzle seen. */
+const MAX_TRIES = 4000;
+
+/**
+ * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
+ * Medium takes the first such puzzle; Easy wants one the local rules solve alone, and Hard one where they get stuck
+ * `HARD_ROUNDS` times.
+ */
 export function generate(variant: string, seed: number): HitoriPuzzle {
-  const id = VARIANTS.some((v) => v.id === variant) ? variant : DEFAULT_VARIANT;
-  const size = Number(id);
+  const { size: sizeId, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const size = Number(sizeId);
   const rng = mulberry32(seed);
-  for (;;) {
+  // How far a puzzle is from what the difficulty asks for; 0 = it fits.
+  const miss = (rounds: number, open: number): number => {
+    if (difficulty === '') return 0;
+    if (difficulty === 'e') return rounds;
+    return Math.max(0, HARD_ROUNDS - rounds) + Math.max(0, HARD_OPEN - open / (size * size));
+  };
+  let best: HitoriPuzzle | null = null;
+  let bestMiss = Infinity;
+  for (let tries = 0; ; ) {
     const latin = latinSquare(rng, size);
     const shaded = randomShading(rng, size);
-    for (let attempt = 0; attempt < 8; attempt++) {
+    for (let attempt = 0; attempt < 8; attempt++, tries++) {
       const numbers = disguise(rng, size, latin, shaded);
-      const puzzle: HitoriPuzzle = { size, numbers, solution: [], variant: id, seed };
+      const puzzle: HitoriPuzzle = { size, numbers, solution: [], variant: sizeId + difficulty, seed };
       const result = solveLogic(puzzle);
-      if (result.solved && countSolutions(puzzle) === 1) return { ...puzzle, solution: result.shaded };
+      if (!result.solved || countSolutions(puzzle) !== 1) continue;
+      const m = miss(result.rounds, result.open);
+      if (m < bestMiss) [best, bestMiss] = [{ ...puzzle, solution: result.shaded }, m];
+      if (m === 0) return best!;
     }
+    if (best && tries >= MAX_TRIES) return best;
   }
 }

@@ -1,9 +1,10 @@
+import { sizeAxes } from '../../core/difficulty';
 import { buildEdgeBoard } from '../../core/edgeboard';
 import { t } from '../../core/i18n';
 import { cyclePaint } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, VARIANTS, type TentsPuzzle } from './logic';
+import { DEFAULT_VARIANT, SIZES, VARIANTS, type TentsPuzzle } from './logic';
 
 const EMPTY = 0;
 const TENT = 1;
@@ -41,6 +42,7 @@ export const tents: GameModule<TentsPuzzle, TentsState> = {
   icon: `<svg viewBox="0 0 30 30"><path d="M8 3l5 7H10.5l4 6H3l4-6H4.5z" fill="currentColor" opacity=".55"/><path d="M20 12l8 15H12z" fill="currentColor"/><path d="M20 19l-2.6 8h5.2z" style="fill:var(--surface)"/></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ cells: new Array(p.size * p.size).fill(EMPTY) }),
   isSolved: (p, s) => s.cells.every((v, i) => (v === TENT) === p.solution[i]),
   mistakes: (p, s) =>

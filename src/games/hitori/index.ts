@@ -1,7 +1,8 @@
+import { sizeAxes } from '../../core/difficulty';
 import { cyclePaint } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, VARIANTS, type HitoriPuzzle } from './logic';
+import { DEFAULT_VARIANT, SIZES, VARIANTS, type HitoriPuzzle } from './logic';
 import { t } from '../../core/i18n';
 
 const NORMAL = 0;
@@ -32,6 +33,7 @@ export const hitori: GameModule<HitoriPuzzle, HitoriState> = {
   icon: `<svg viewBox="0 0 30 30"><rect x="2" y="2" width="26" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="15" y="2" width="13" height="13" fill="currentColor"/><circle cx="8.5" cy="21.5" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><g font-family="system-ui,sans-serif" font-weight="700" font-size="8" text-anchor="middle" fill="currentColor"><text x="8.5" y="11.5">3</text><text x="8.5" y="24.3">3</text><text x="21.5" y="24.5">1</text></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ cells: new Array(p.size * p.size).fill(NORMAL) }),
   isSolved: (p, s) => s.cells.every((v, i) => (v === SHADED) === p.solution[i]),
   mistakes: (p, s) =>

@@ -1,3 +1,4 @@
+import { splitVariant, withDifficulties, type Difficulty } from '../../core/difficulty';
 import { mulberry32, randomSeed } from '../../core/rng';
 
 /** Solver knowledge about a cell: unknown, known empty, or known filled. */
@@ -17,6 +18,10 @@ export interface Puzzle {
   variant: string;
   seed: number;
 }
+
+export const SIZES: { id: string; label: string }[] = [{ id: '10', label: '10×10' }];
+export const VARIANTS = withDifficulties(SIZES);
+export const DEFAULT_VARIANT = '10';
 
 /** Lengths of consecutive filled runs. An empty line yields `[]`. */
 export function lineClue(line: ArrayLike<number>): Clue {
@@ -177,21 +182,112 @@ export function solveLogically(rows: Clue[], cols: Clue[]): SolveResult {
 }
 
 /**
- * Generates a puzzle whose unique solution can be reached purely by logic.
- * Random grids are drawn until one is fully solvable by the line solver.
- * The same seed always produces the same puzzle.
+ * How a solve by line logic goes when every line of a round works on what the previous round left: the number of
+ * cells each round settles. They add up to the whole grid exactly when `solveLogically` solves the puzzle. The first
+ * round is what the clues give away on their own; a long tail of small rounds means the lines have to be played off
+ * against each other many times.
  */
-export function generatePuzzle(size = 10, seed = randomSeed()): Puzzle {
+export function solveRounds(rows: Clue[], cols: Clue[]): number[] {
+  const size = rows.length;
+  const grid: Knowledge[] = new Array(size * size).fill(UNKNOWN);
+  const rounds: number[] = [];
+  // Lines 0..size-1 are the rows, the rest the columns. A line is worth another look once a cell of it is settled.
+  let dirty = new Set<number>(Array.from({ length: 2 * size }, (_, line) => line));
+  while (dirty.size > 0) {
+    const settled = new Map<number, Knowledge>();
+    for (const line of dirty) {
+      const k = line % size;
+      const next = line < size ? solveLine(rows[k], row(grid, size, k)) : solveLine(cols[k], col(grid, size, k));
+      if (!next) return rounds;
+      next.forEach((v, j) => {
+        const i = line < size ? k * size + j : j * size + k;
+        if (v !== grid[i]) settled.set(i, v);
+      });
+    }
+    dirty = new Set();
+    for (const [i, v] of settled) {
+      grid[i] = v;
+      dirty.add(Math.floor(i / size)).add(size + (i % size));
+    }
+    if (settled.size > 0) rounds.push(settled.size);
+  }
+  return rounds;
+}
+
+/** Most rounds (see `solveRounds`) an Easy puzzle takes, and fewest a Hard one does. */
+export const EASY_ROUNDS = 4;
+export const HARD_ROUNDS = 12;
+/** Share of the grid the first round settles: at least this on Easy, at most this on Hard. */
+export const EASY_START = 0.5;
+export const HARD_START = 0.2;
+/** Pictures tried before settling for the closest one seen. */
+const ATTEMPTS = 500;
+
+interface Level {
+  /** Share of filled cells: the lowest, and how far above it a picture may go. Fuller pictures have bigger clues. */
+  density: [number, number];
+  /** Whether a picture will do whose solve settles `rounds` of the `cells`. */
+  accept: (rounds: number[], cells: number) => boolean;
+  /** Of two pictures that won't do, the one with the higher rank is closer. */
+  rank: (rounds: number[]) => number;
+}
+
+/**
+ * What each difficulty (by variant suffix) asks of a picture. Easy pictures are fuller, give half the grid away on
+ * the first pass over the lines and are done in a few more; Medium takes whatever line logic solves; Hard pictures
+ * are sparser, give little away at first and take many rounds of playing rows off against columns.
+ */
+const LEVELS: Record<Difficulty, Level> = {
+  e: {
+    density: [0.6, 0.12],
+    accept: (rounds, cells) => rounds.length <= EASY_ROUNDS && rounds[0] >= cells * EASY_START,
+    rank: (rounds) => -rounds.length,
+  },
+  '': { density: [0.5, 0.15], accept: () => true, rank: () => 0 },
+  h: {
+    density: [0.4, 0.1],
+    accept: (rounds, cells) => rounds.length >= HARD_ROUNDS && rounds[0] <= cells * HARD_START,
+    rank: (rounds) => rounds.length,
+  },
+};
+
+/** Random grids are drawn until line logic solves one the way the difficulty asks. */
+function make(size: number, difficulty: Difficulty, seed: number): Puzzle {
+  const level = LEVELS[difficulty];
   const rng = mulberry32(seed);
-  for (;;) {
-    const density = 0.5 + rng() * 0.15;
+  let best: Puzzle | undefined;
+  let bestRank = -Infinity;
+  for (let attempt = 0; attempt < ATTEMPTS || !best; attempt++) {
+    const density = level.density[0] + rng() * level.density[1];
     const solution = Array.from({ length: size * size }, () => (rng() < density ? FILLED : EMPTY));
     const { rows, cols } = cluesFor(solution, size);
     // Fully blank lines make for dull puzzles.
     if (rows.some((c) => c.length === 0) || cols.some((c) => c.length === 0)) continue;
-    const result = solveLogically(rows, cols);
-    if (result.solved && result.grid.every((v, i) => v === solution[i])) {
-      return { size, rows, cols, solution, variant: String(size), seed };
+    const rounds = solveRounds(rows, cols);
+    if (rounds.reduce((sum, count) => sum + count, 0) < size * size) continue;
+    const puzzle: Puzzle = { size, rows, cols, solution, variant: size + difficulty, seed };
+    if (level.accept(rounds, size * size)) return puzzle;
+    if (level.rank(rounds) > bestRank) {
+      best = puzzle;
+      bestRank = level.rank(rounds);
     }
   }
+  return best!;
+}
+
+/**
+ * Generates a Medium puzzle of any size whose unique solution can be reached purely by logic.
+ * The same seed always produces the same puzzle.
+ */
+export function generatePuzzle(size = 10, seed = randomSeed()): Puzzle {
+  return make(size, '', seed);
+}
+
+/**
+ * Generates a puzzle whose unique solution can be reached purely by logic. Deterministic per (variant, seed); the
+ * variant is a size followed by a difficulty suffix (see `VARIANTS`).
+ */
+export function generate(variant: string, seed: number): Puzzle {
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  return make(Number(size), difficulty, seed);
 }

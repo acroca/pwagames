@@ -1,3 +1,4 @@
+import { splitVariant, withDifficulties, type Difficulty } from '../../core/difficulty';
 import { mulberry32, shuffle, type Rng } from '../../core/rng';
 
 /** `value[a] < value[b]`; `a` and `b` are orthogonally adjacent row-major cell indices. */
@@ -20,17 +21,12 @@ export interface FutoshikiPuzzle {
 /** The parts of a puzzle that define its rules (all the solvers and the checker need). */
 export type FutoshikiClues = Pick<FutoshikiPuzzle, 'size' | 'givens' | 'ineqs'>;
 
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '5', label: '5×5' },
   { id: '6', label: '6×6' },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '5';
-
-/** Generation targets per size: allowed number of signs and maximum number of givens. */
-const TUNING: Record<number, { minSigns: number; maxSigns: number; maxGivens: number }> = {
-  5: { minSigns: 10, maxSigns: 13, maxGivens: 4 },
-  6: { minSigns: 15, maxSigns: 20, maxGivens: 4 },
-};
 
 // Candidates are bitmasks: bit v-1 set = value v possible.
 const popcount = (m: number): number => {
@@ -109,7 +105,8 @@ const initialCands = ({ size, givens }: FutoshikiClues, full: number): Uint16Arr
 };
 
 /**
- * Applies deductions to `cand` in place until nothing changes. Returns `false` on a contradiction.
+ * Applies deductions to `cand` in place until nothing changes. Returns -1 on a contradiction, otherwise how many
+ * times the basic techniques got stuck and an advanced one got them going again.
  *
  * Basic techniques (always): naked singles, hidden singles, and min/max bounds across every inequality (repeated
  * to a fixpoint, so they propagate along chains: a cell with k cells chained above it can't exceed N−k). With
@@ -117,9 +114,10 @@ const initialCands = ({ size, givens }: FutoshikiClues, full: number): Uint16Arr
  * that are transitively greater (smaller) than a cell — those k cells hold k distinct values, so the cell must be
  * below the k-th largest (above the k-th smallest) value they can still take.
  */
-const propagate = (ctx: Ctx, cand: Uint16Array, advanced: boolean): boolean => {
+const propagate = (ctx: Ctx, cand: Uint16Array, advanced: boolean): number => {
   const { n, full, units, peers, ineqs, greater, smaller, subsets } = ctx;
   let changed = true;
+  let steps = 0;
   const narrow = (i: number, mask: number) => {
     const m = cand[i] & mask;
     if (m !== cand[i]) {
@@ -132,12 +130,12 @@ const propagate = (ctx: Ctx, cand: Uint16Array, advanced: boolean): boolean => {
   while (changed) {
     changed = false;
     for (let i = 0; i < cand.length; i++) if (isSingle(cand[i])) for (const j of peers[i]) narrow(j, ~cand[i]);
-    if (!consistent()) return false;
+    if (!consistent()) return -1;
     for (const { a, b } of ineqs) {
       narrow(a, below(maxVal(cand[b])));
       narrow(b, full & ~below(minVal(cand[a]) + 1));
     }
-    if (!consistent()) return false;
+    if (!consistent()) return -1;
     for (const unit of units) {
       for (let bit = 1; bit <= full; bit <<= 1) {
         let count = 0;
@@ -148,7 +146,7 @@ const propagate = (ctx: Ctx, cand: Uint16Array, advanced: boolean): boolean => {
             at = i;
           }
         }
-        if (count === 0) return false;
+        if (count === 0) return -1;
         if (count === 1) narrow(at, bit);
       }
     }
@@ -158,11 +156,14 @@ const propagate = (ctx: Ctx, cand: Uint16Array, advanced: boolean): boolean => {
       for (const s of subsets) {
         const inside = unit.filter((i) => (cand[i] & ~s) === 0);
         const k = popcount(s);
-        if (inside.length > k) return false;
+        if (inside.length > k) return -1;
         if (inside.length === k) for (const i of unit) if (!inside.includes(i)) narrow(i, ~s);
       }
     }
-    if (changed) continue;
+    if (changed) {
+      steps++;
+      continue;
+    }
 
     for (let i = 0; i < cand.length; i++) {
       for (let u = 0; u < 2; u++) {
@@ -173,7 +174,7 @@ const propagate = (ctx: Ctx, cand: Uint16Array, advanced: boolean): boolean => {
           let k = g.length;
           let v = n;
           for (; v > 0; v--) if (union & (1 << (v - 1)) && --k === 0) break;
-          if (v === 0) return false;
+          if (v === 0) return -1;
           narrow(i, below(v));
         }
         const s = smaller[i][u];
@@ -183,14 +184,15 @@ const propagate = (ctx: Ctx, cand: Uint16Array, advanced: boolean): boolean => {
           let k = s.length;
           let v = 1;
           for (; v <= n; v++) if (union & (1 << (v - 1)) && --k === 0) break;
-          if (v > n) return false;
+          if (v > n) return -1;
           narrow(i, full & ~below(v + 1));
         }
       }
     }
-    if (!consistent()) return false;
+    if (!consistent()) return -1;
+    if (changed) steps++;
   }
-  return true;
+  return steps;
 };
 
 /**
@@ -200,17 +202,20 @@ const propagate = (ctx: Ctx, cand: Uint16Array, advanced: boolean): boolean => {
 export function deduceCandidates(puzzle: FutoshikiClues, advanced = true): number[] | null {
   const ctx = makeCtx(puzzle);
   const cand = initialCands(puzzle, ctx.full);
-  return cand && propagate(ctx, cand, advanced) ? Array.from(cand) : null;
+  return cand && propagate(ctx, cand, advanced) >= 0 ? Array.from(cand) : null;
 }
 
 /**
- * Human-style solver: logical deductions only (see `deduceCandidates`), no guessing. `grid` holds the values it
- * could determine (0 = unknown); `solved` is true when every cell is determined and the result is valid.
+ * Human-style solver: logical deductions only (see `propagate`), no guessing; `advanced = false` restricts it to
+ * the basic ones. `grid` holds the values it could determine (0 = unknown); `solved` is true when every cell is
+ * determined and the result is valid; `steps` counts the times it needed an advanced technique.
  */
-export function solveLogic(puzzle: FutoshikiClues): { solved: boolean; grid: number[] } {
-  const cand = deduceCandidates(puzzle);
-  const grid = cand ? cand.map((m) => (isSingle(m) ? maxVal(m) : 0)) : puzzle.givens.map(() => 0);
-  return { solved: validate(puzzle, grid), grid };
+export function solveLogic(puzzle: FutoshikiClues, advanced = true): { solved: boolean; grid: number[]; steps: number } {
+  const ctx = makeCtx(puzzle);
+  const cand = initialCands(puzzle, ctx.full);
+  const steps = cand ? propagate(ctx, cand, advanced) : -1;
+  const grid = cand && steps >= 0 ? Array.from(cand, (m) => (isSingle(m) ? maxVal(m) : 0)) : puzzle.givens.map(() => 0);
+  return { solved: validate(puzzle, grid), grid, steps: Math.max(steps, 0) };
 }
 
 /** Counts solutions by propagation + backtracking on the cell with the fewest candidates, stopping at `limit`. */
@@ -220,7 +225,7 @@ export function countSolutions(puzzle: FutoshikiClues, limit = 2): number {
   if (!start) return 0;
   let count = 0;
   const search = (cand: Uint16Array) => {
-    if (!propagate(ctx, cand, false)) return;
+    if (propagate(ctx, cand, false) < 0) return;
     let best = -1;
     let bestCount = Infinity;
     for (let i = 0; i < cand.length; i++) {
@@ -285,9 +290,43 @@ const randomLatinSquare = (n: number, rng: Rng): number[] => {
   return grid;
 };
 
-/** One generation attempt; `null` if the result misses the tuning targets. */
-const tryGenerate = (n: number, rng: Rng): (FutoshikiClues & { solution: number[] }) | null => {
-  const tuning = TUNING[n];
+interface Level {
+  /** Whether the puzzle may need the advanced techniques (see `propagate`). */
+  advanced: boolean;
+  /** Share of all the signs to start from before givens are added: the more signs, the fewer givens it ends up with. */
+  signShare: number;
+  /** Per size: the allowed numbers of signs and givens, and how often the advanced techniques must be needed. */
+  sizes: Record<number, { signs: [number, number]; givens: [number, number]; minSteps: number }>;
+}
+
+/**
+ * What each difficulty (by variant suffix) asks of a puzzle. Easy falls to the basic techniques and has clues to
+ * spare. Medium may need an advanced technique here and there. Hard starts from the signs alone, so it has hardly
+ * any givens and no clue it could do without, and it needs the advanced techniques again and again.
+ */
+const LEVELS: Record<Difficulty, Level> = {
+  e: {
+    advanced: false,
+    signShare: 0.5,
+    sizes: { 5: { signs: [14, 17], givens: [4, 6], minSteps: 0 }, 6: { signs: [20, 25], givens: [6, 9], minSteps: 0 } },
+  },
+  '': {
+    advanced: true,
+    signShare: 0.5,
+    sizes: { 5: { signs: [10, 13], givens: [0, 4], minSteps: 0 }, 6: { signs: [15, 20], givens: [0, 4], minSteps: 0 } },
+  },
+  h: {
+    advanced: true,
+    signShare: 1,
+    sizes: { 5: { signs: [0, 13], givens: [0, 2], minSteps: 2 }, 6: { signs: [0, 20], givens: [0, 3], minSteps: 3 } },
+  },
+};
+/** Puzzles to look at before settling for the one that needed the advanced techniques most often. */
+const TRIES = 60;
+
+/** One generation attempt; `null` if the result misses the level's targets. */
+const tryGenerate = (n: number, rng: Rng, level: Level): (FutoshikiClues & { solution: number[] }) | null => {
+  const { signs, givens } = level.sizes[n];
   const solution = randomLatinSquare(n, rng);
   const ineqOf = (i: number, j: number): Ineq => (solution[i] < solution[j] ? { a: i, b: j } : { a: j, b: i });
   const allIneqs: Ineq[] = [];
@@ -307,11 +346,11 @@ const tryGenerate = (n: number, rng: Rng): (FutoshikiClues & { solution: number[
     givens: solution.map((v, i) => (active[i] ? v : 0)),
     ineqs: allIneqs.filter((_, k) => active[nn + k]),
   });
-  const solvable = () => solveLogic(build()).solved;
+  const solvable = () => solveLogic(build(), level.advanced).solved;
 
-  // Start with half of the signs and a couple of givens, adding givens until it is logic-solvable.
+  // Start with a share of the signs, adding givens until it is logic-solvable.
   const ineqOrder = shuffle(rng, allIneqs.map((_, k) => nn + k));
-  for (const k of ineqOrder.slice(0, Math.ceil(allIneqs.length / 2))) active[k] = 1;
+  for (const k of ineqOrder.slice(0, Math.ceil(allIneqs.length * level.signShare))) active[k] = 1;
   const givenOrder = shuffle(rng, Array.from({ length: nn }, (_, i) => i));
   for (const i of givenOrder) {
     if (solvable()) break;
@@ -324,33 +363,41 @@ const tryGenerate = (n: number, rng: Rng): (FutoshikiClues & { solution: number[
     if (!solvable()) active[k] = 1;
   }
 
-  // Top up with redundant signs so the board doesn't look bare (extra clues never break logic-solvability).
-  let signs = ineqOrder.filter((k) => active[k]).length;
-  for (const k of ineqOrder) {
-    if (signs >= tuning.minSigns) break;
-    if (!active[k]) {
-      active[k] = 1;
-      signs++;
+  // Top up with redundant clues, so the board doesn't look bare or to make it easier (extra clues never break
+  // logic-solvability). Returns how many clues of `order` the puzzle then has.
+  const topUp = (order: number[], min: number): number => {
+    let count = order.filter((k) => active[k]).length;
+    for (const k of order) {
+      if (count >= min) break;
+      if (!active[k]) {
+        active[k] = 1;
+        count++;
+      }
     }
-  }
-  const givens = givenOrder.filter((i) => active[i]).length;
-  if (signs > tuning.maxSigns || givens > tuning.maxGivens) return null;
+    return count;
+  };
+  if (topUp(ineqOrder, signs[0]) > signs[1] || topUp(givenOrder, givens[0]) > givens[1]) return null;
   return { ...build(), solution };
 };
 
 /**
- * Generates a Futoshiki puzzle with a unique solution that `solveLogic` solves without guessing. Deterministic for
- * (`variant`, `seed`); unknown variants fall back to the 5×5 size.
+ * Generates a Futoshiki puzzle with a unique solution that `solveLogic` solves without guessing, using the
+ * techniques its level allows and needing the ones it asks for (see `LEVELS`). Deterministic for (`variant`,
+ * `seed`); the variant is a size followed by a difficulty suffix (see `VARIANTS`), and unknown ones fall back to
+ * the default.
  */
 export function generate(variant: string, seed: number): FutoshikiPuzzle {
-  const n = variant === '6' ? 6 : 5;
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const n = Number(size);
+  const level = LEVELS[difficulty];
   const rng = mulberry32(seed);
-  for (;;) {
-    const p = tryGenerate(n, rng);
+  let best: { puzzle: FutoshikiPuzzle; steps: number } | null = null;
+  for (let tries = 1; ; ) {
+    const p = tryGenerate(n, rng, level);
     if (!p) continue;
-    const { solved, grid } = solveLogic(p);
-    if (solved && grid.every((v, i) => v === p.solution[i]) && countSolutions(p) === 1) {
-      return { ...p, variant, seed };
-    }
+    const { solved, grid, steps } = solveLogic(p, level.advanced);
+    if (!solved || grid.some((v, i) => v !== p.solution[i]) || countSolutions(p) !== 1) continue;
+    if (!best || steps > best.steps) best = { puzzle: { ...p, variant: size + difficulty, seed }, steps };
+    if (steps >= level.sizes[n].minSteps || tries++ >= TRIES) return best.puzzle;
   }
 }

@@ -3,6 +3,7 @@
  * other (not even diagonally), and the numbers give how many tents each row and column holds.
  */
 import { ANY, countBetween, fixpoint, gridNeighbours, NO, search, YES, type Doms, type Propagator } from '../../core/csp';
+import { splitVariant, withDifficulties, type Difficulty } from '../../core/difficulty';
 import { mulberry32, shuffle, type Rng } from '../../core/rng';
 
 export interface TentsPuzzle {
@@ -18,31 +19,46 @@ export interface TentsPuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '6', label: '6×6' },
   { id: '8', label: '8×8' },
   { id: '10', label: '10×10' },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '8';
 
-const orth = (n: number) => gridNeighbours(n, n);
-const king = (n: number) => gridNeighbours(n, n, true);
+/** Neighbour lists per board size, built once: generating a puzzle goes through a great many layouts. */
+const neighbours = (diagonal: boolean) => {
+  const bySize = new Map<number, number[][]>();
+  return (n: number): number[][] => {
+    if (!bySize.has(n)) bySize.set(n, gridNeighbours(n, n, diagonal));
+    return bySize.get(n)!;
+  };
+};
+const orth = neighbours(false);
+const king = neighbours(true);
 
-/** The propagators (human deductions) for a puzzle. */
-function propagators(p: Pick<TentsPuzzle, 'size' | 'trees' | 'rowCounts' | 'colCounts'>): Propagator[] {
+type Shape = Pick<TentsPuzzle, 'size' | 'trees' | 'rowCounts' | 'colCounts'>;
+
+/**
+ * The propagators (human deductions) for a puzzle. `basic` are the ones read straight off the rules; `shared` is the
+ * "common neighbour of a tree's candidates" reasoning, applied to the first tree where it rules something out
+ * (returns whether it did).
+ */
+function propagators(p: Shape): { basic: Propagator[]; shared: (d: Doms) => boolean } {
   const n = p.size;
   const o = orth(n);
   const k = king(n);
-  const props: Propagator[] = [];
+  const basic: Propagator[] = [];
   const treeCount = p.trees.filter(Boolean).length;
   const treeCells = p.trees.flatMap((t, i) => (t ? [i] : []));
   for (let r = 0; r < n; r++) {
-    props.push(countBetween(Array.from({ length: n }, (_, c) => r * n + c), p.rowCounts[r]));
-    props.push(countBetween(Array.from({ length: n }, (_, c) => c * n + r), p.colCounts[r]));
+    basic.push(countBetween(Array.from({ length: n }, (_, c) => r * n + c), p.rowCounts[r]));
+    basic.push(countBetween(Array.from({ length: n }, (_, c) => c * n + r), p.colCounts[r]));
   }
-  props.push(countBetween(Array.from({ length: n * n }, (_, i) => i), treeCount));
+  basic.push(countBetween(Array.from({ length: n * n }, (_, i) => i), treeCount));
   // A tent touches no other tent.
-  props.push((d) => {
+  basic.push((d) => {
     for (let i = 0; i < d.length; i++) {
       if (d[i] !== YES) continue;
       for (const j of k[i]) {
@@ -52,23 +68,68 @@ function propagators(p: Pick<TentsPuzzle, 'size' | 'trees' | 'rowCounts' | 'colC
     }
     return true;
   });
-  // Every tree needs a tent next to it; a tree whose possible tents all touch a cell rules that cell out.
-  props.push((d) => {
+  // Every tree needs a tent next to it.
+  basic.push((d) => {
     for (const t of treeCells) {
       const cand = o[t].filter((j) => d[j] & YES);
       if (cand.length === 0) return false;
       if (cand.length === 1) d[cand[0]] = YES;
-      if (cand.some((j) => d[j] === YES)) continue;
-      const seen = new Map<number, number>();
-      for (const j of cand) for (const x of k[j]) seen.set(x, (seen.get(x) ?? 0) + 1);
-      for (const [x, c] of seen) if (c === cand.length && !cand.includes(x) && !p.trees[x]) d[x] &= NO;
     }
     return true;
   });
-  return props;
+  // A tree whose possible tents all touch a cell rules that cell out.
+  const shared = (d: Doms): boolean => {
+    for (const t of treeCells) {
+      const cand = o[t].filter((j) => d[j] & YES);
+      if (cand.some((j) => d[j] === YES)) continue;
+      const seen = new Map<number, number>();
+      for (const j of cand) for (const x of k[j]) seen.set(x, (seen.get(x) ?? 0) + 1);
+      let found = false;
+      for (const [x, c] of seen) {
+        if (c !== cand.length || cand.includes(x) || d[x] !== ANY) continue;
+        d[x] = NO;
+        found = true;
+      }
+      if (found) return true;
+    }
+    return false;
+  };
+  return { basic, shared };
 }
 
-function startDoms(p: Pick<TentsPuzzle, 'size' | 'trees'>): Doms {
+/** Runs the basic deductions to exhaustion, then one `shared` deduction whenever they run dry; `stuck` counts those. */
+function deduce(p: Shape, d: Doms, useShared = true): { ok: boolean; stuck: number } {
+  const { basic, shared } = propagators(p);
+  for (let stuck = 0; ; stuck++) {
+    if (!fixpoint(d, basic)) return { ok: false, stuck };
+    if (!useShared || !shared(d)) return { ok: true, stuck };
+  }
+}
+
+/**
+ * How long the chain of deductions is: the number of rounds a solve takes when every basic deduction of a round
+ * works on what the previous round left (a `shared` deduction counts as a round of its own). `first` is the share of
+ * the squares beside a tree that the first round settles.
+ */
+export function solveRounds(p: Shape): { rounds: number; first: number } {
+  const { basic, shared } = propagators(p);
+  const d = startDoms(p);
+  const open = d.filter((m) => m === ANY).length;
+  let first = 0;
+  for (let rounds = 0; ; rounds++) {
+    const next = d.slice();
+    for (const prop of basic) {
+      const copy = d.slice();
+      prop(copy);
+      next.forEach((m, i) => (next[i] = m & copy[i]));
+    }
+    if (next.every((m, i) => m === d[i]) && !shared(next)) return { rounds, first };
+    d.set(next);
+    if (!rounds) first = 1 - d.filter((m) => m === ANY).length / open;
+  }
+}
+
+function startDoms(p: Shape): Doms {
   const n = p.size;
   const o = orth(n);
   const d = new Uint32Array(n * n).fill(ANY);
@@ -127,17 +188,24 @@ export function validate(p: TentsPuzzle, grid: boolean[]): boolean {
   return matches(n, p.trees, grid);
 }
 
-/** Human-style solver (no guessing). `tents` marks the cells known to be tents. */
-export function solveLogic(p: Pick<TentsPuzzle, 'size' | 'trees' | 'rowCounts' | 'colCounts'>): { solved: boolean; tents: boolean[] } {
+/**
+ * Human-style solver (no guessing). `tents` marks the cells known to be tents; `stuck` is how many times the basic
+ * deductions (counts, a tree's last free neighbour, no touching) ran dry and the common neighbour of a tree's
+ * candidates got them going again. Without `shared` only the basic ones are used.
+ */
+export function solveLogic(p: Shape, shared = true): { solved: boolean; tents: boolean[]; stuck: number } {
   const d = startDoms(p);
-  const ok = fixpoint(d, propagators(p));
+  const { ok, stuck } = deduce(p, d, shared);
   const tents = Array.from(d, (m) => m === YES);
-  return { solved: ok && d.every((m) => m === YES || m === NO) && validate({ ...(p as TentsPuzzle) }, tents), tents };
+  const solved = ok && d.every((m) => m === YES || m === NO) && validate({ ...(p as TentsPuzzle) }, tents);
+  return { solved, tents, stuck };
 }
 
 /** Counts solutions (up to `limit`) by propagation plus backtracking. */
-export function countSolutions(p: Pick<TentsPuzzle, 'size' | 'trees' | 'rowCounts' | 'colCounts'>, limit = 2): number {
-  return search(startDoms(p), propagators(p), (v) => validate(p as TentsPuzzle, v.map((x) => x === 1)), limit);
+export function countSolutions(p: Shape, limit = 2): number {
+  const { basic, shared } = propagators(p);
+  const props = [...basic, (d: Doms) => shared(d) || true];
+  return search(startDoms(p), props, (v) => validate(p as TentsPuzzle, v.map((x) => x === 1)), limit);
 }
 
 /** Random layout: tents first (non-touching), each with a tree beside it. */
@@ -163,12 +231,49 @@ function layout(rng: Rng, n: number): { trees: boolean[]; tents: boolean[] } | n
   return placed === target ? { trees, tents } : null;
 }
 
-/** Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed). */
+/** Times the solver must get stuck on a Hard puzzle. */
+export const HARD_STUCK = 2;
+/** Layouts tried before settling for the closest one seen. */
+const ATTEMPTS = 6000;
+
+interface Level {
+  /** Whether a layout will do that the solver solved getting stuck `stuck` times. */
+  accept: (p: Shape, stuck: number) => boolean;
+  /** Of two layouts that won't do, the one with the higher rank is closer. */
+  rank: (stuck: number) => number;
+}
+
+/**
+ * What each difficulty (by variant suffix) asks of a layout. Easy never needs the common-neighbour reasoning, gives
+ * away half of the squares beside a tree at once and settles the rest in a short chain of deductions; Medium takes
+ * whatever comes; Hard gets stuck without the common-neighbour reasoning `HARD_STUCK` times or more.
+ */
+const LEVELS: Record<Difficulty, Level> = {
+  e: {
+    accept: (p, stuck) => {
+      if (stuck) return false;
+      const { rounds, first } = solveRounds(p);
+      return first >= 0.5 && rounds <= p.size / 2;
+    },
+    rank: (stuck) => -stuck,
+  },
+  '': { accept: () => true, rank: () => 0 },
+  h: { accept: (_, stuck) => stuck >= HARD_STUCK, rank: (stuck) => stuck },
+};
+
+/**
+ * Generates a puzzle with a unique solution that `solveLogic` solves completely: layouts are re-rolled until one is
+ * solved the way the difficulty asks. Deterministic per (variant, seed); the variant is a size followed by a
+ * difficulty suffix (see `VARIANTS`).
+ */
 export function generate(variant: string, seed: number): TentsPuzzle {
-  const id = VARIANTS.some((v) => v.id === variant) ? variant : DEFAULT_VARIANT;
-  const n = Number(id);
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const n = Number(size);
+  const level = LEVELS[difficulty];
   const rng = mulberry32(seed);
-  for (;;) {
+  let best: TentsPuzzle | undefined;
+  let bestRank = -Infinity;
+  for (let attempt = 0; attempt < ATTEMPTS || !best; attempt++) {
     const lay = layout(rng, n);
     if (!lay) continue;
     const rowCounts = Array.from({ length: n }, (_, r) => lay.tents.slice(r * n, r * n + n).filter(Boolean).length);
@@ -177,7 +282,14 @@ export function generate(variant: string, seed: number): TentsPuzzle {
     // Trees whose tent could go in more than one place make a puzzle ambiguous; solveLogic decides.
     const result = solveLogic(base);
     if (!result.solved) continue;
-    const p: TentsPuzzle = { ...base, solution: result.tents, variant: id, seed };
-    if (countSolutions(p) === 1) return p;
+    const accepted = level.accept(base, result.stuck);
+    const rank = level.rank(result.stuck);
+    if (!accepted && rank <= bestRank) continue;
+    const p: TentsPuzzle = { ...base, solution: result.tents, variant: size + difficulty, seed };
+    if (countSolutions(p) !== 1) continue;
+    if (accepted) return p;
+    best = p;
+    bestRank = rank;
   }
+  return best!;
 }

@@ -3,7 +3,8 @@
  * so that every island has exactly as many bridges as its number, bridges never cross each other or an island, and all
  * islands end up connected.
  */
-import { bit, fixpoint, highest, lowest, search, type Doms, type Propagator } from '../../core/csp';
+import { splitVariant, withDifficulties, type Difficulty } from '../../core/difficulty';
+import { bit, fixpoint, highest, isSingle, lowest, search, type Doms, type Propagator } from '../../core/csp';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
 
 export interface BridgesPuzzle {
@@ -20,11 +21,12 @@ export interface BridgesPuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '7', label: '7×7' },
   { id: '9', label: '9×9' },
   { id: '11', label: '11×11' },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '9';
 
 /** Pairs of facing islands (index into `cells`) in a size × size grid. */
@@ -68,73 +70,128 @@ export function crosses(size: number, cells: number[], a: [number, number], b: [
 
 type Shape = Pick<BridgesPuzzle, 'size' | 'cells' | 'numbers' | 'edges'>;
 
-function propagators(p: Shape): Propagator[] {
+/**
+ * Technique levels reported by `solveLogic`, simplest first: an island whose number settles all its bridges at once
+ * (and crossings); an island whose number only says "at least one bridge this way"; a group of joined islands with a
+ * single way out, which it must use; a bridge that would complete a group of islands and cut it off from the rest.
+ */
+export const SETTLED = 0;
+export const AT_LEAST = 1;
+export const ONE_EXIT = 2;
+export const CUT_OFF = 3;
+
+/**
+ * The deductions by technique level. `simple` is run to exhaustion; each of the others makes the first deduction it
+ * finds, so that calls can be counted.
+ */
+function techniques(p: Shape): { simple: Propagator[]; atLeast: Propagator; oneExit: Propagator; cutOff: Propagator } {
   const count = p.cells.length;
   const incident: number[][] = Array.from({ length: count }, () => []);
   p.edges.forEach(([a, b], e) => {
     incident[a].push(e);
     incident[b].push(e);
   });
-  const props: Propagator[] = [];
-  // Each island's bridges add up to its number.
-  for (let k = 0; k < count; k++) {
-    const es = incident[k];
-    const want = p.numbers[k];
-    props.push((d) => {
+  // Each island's bridges add up to its number. A bridge never takes more than the island has left; it takes at
+  // least what the other directions can't (when `partial` is off, only if that settles every direction at once).
+  const island =
+    (k: number, partial: boolean): Propagator =>
+    (d) => {
+      const want = p.numbers[k];
       let lo = 0;
       let hi = 0;
-      for (const e of es) {
+      for (const e of incident[k]) {
         lo += lowest(d[e]);
         hi += highest(d[e]);
       }
       if (lo > want || hi < want) return false;
-      for (const e of es) {
-        const min = want - (hi - highest(d[e]));
+      for (const e of incident[k]) {
         const max = want - (lo - lowest(d[e]));
-        for (let v = 0; v <= 2; v++) if (v < min || v > max) d[e] &= ~bit(v);
+        for (let v = max + 1; v <= 2; v++) d[e] &= ~bit(v);
+      }
+      if (!partial && hi !== want) return true;
+      for (const e of incident[k]) {
+        const min = want - (hi - highest(d[e]));
+        for (let v = 0; v < min; v++) d[e] &= ~bit(v);
       }
       return true;
-    });
-  }
+    };
   // Crossing bridges exclude each other.
   const pairs: [number, number][] = [];
   for (let e = 0; e < p.edges.length; e++) {
     for (let f = e + 1; f < p.edges.length; f++) if (crosses(p.size, p.cells, p.edges[e], p.edges[f])) pairs.push([e, f]);
   }
-  props.push((d) => {
+  const crossing: Propagator = (d) => {
     for (const [e, f] of pairs) {
       if (!(d[e] & 1)) d[f] &= 1;
       if (!(d[f] & 1)) d[e] &= 1;
     }
     return true;
-  });
-  // Islands must end up in one group: a group with no way out of it is a dead end, one way out is forced.
-  props.push((d) => {
+  };
+  const atLeast: Propagator = (d) => {
+    for (let k = 0; k < count; k++) {
+      const before = incident[k].map((e) => d[e]);
+      if (!island(k, true)(d)) return false;
+      if (incident[k].some((e, i) => d[e] !== before[i])) break;
+    }
+    return true;
+  };
+  /** Groups of islands joined by bridges that are certain: the group of each island, and how many groups there are. */
+  const groups = (d: Doms): { group: number[]; total: number } => {
     const parent = Array.from({ length: count }, (_, k) => k);
     const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x])));
     p.edges.forEach(([a, b], e) => {
       if (!(d[e] & 1)) parent[find(a)] = find(b);
     });
-    const roots = new Set(parent.map((_, k) => find(k)));
-    if (roots.size === 1) return true;
+    const group = parent.map((_, k) => find(k));
+    return { group, total: new Set(group).size };
+  };
+  // Islands must end up in one group: a group with no way out of it is a dead end, one way out is forced.
+  const oneExit: Propagator = (d) => {
+    const { group, total } = groups(d);
+    if (total === 1) return true;
     const exits = new Map<number, number[]>();
     p.edges.forEach(([a, b], e) => {
-      if (d[e] === 1) return;
-      const [ra, rb] = [find(a), find(b)];
-      if (ra === rb) return;
-      for (const r of [ra, rb]) {
-        if (!exits.has(r)) exits.set(r, []);
-        exits.get(r)!.push(e);
+      if (d[e] === 1 || group[a] === group[b]) return;
+      for (const g of [group[a], group[b]]) {
+        if (!exits.has(g)) exits.set(g, []);
+        exits.get(g)!.push(e);
       }
     });
-    for (const r of roots) {
-      const out = exits.get(r) ?? [];
+    for (const g of new Set(group)) {
+      const out = exits.get(g) ?? [];
       if (out.length === 0) return false;
-      if (out.length === 1) d[out[0]] &= ~1;
+      if (out.length === 1 && d[out[0]] & 1) {
+        d[out[0]] &= ~1;
+        break;
+      }
     }
     return true;
-  });
-  return props;
+  };
+  // A bridge that would use up everything its group (or the two groups it joins) still needs would leave those
+  // islands complete and cut off from the others.
+  const cutOff: Propagator = (d) => {
+    const { group, total } = groups(d);
+    if (total === 1) return true;
+    const size = new Array<number>(count).fill(0);
+    const need = new Array<number>(count).fill(0);
+    group.forEach((g, k) => {
+      size[g]++;
+      need[g] += p.numbers[k] - incident[k].reduce((sum, e) => sum + lowest(d[e]), 0);
+    });
+    for (let e = 0; e < p.edges.length; e++) {
+      const [ga, gb] = [group[p.edges[e][0]], group[p.edges[e][1]]];
+      for (let v = lowest(d[e]) + 1; v <= highest(d[e]); v++) {
+        const extra = v - lowest(d[e]);
+        const closes = ga === gb ? need[ga] === 2 * extra : need[ga] === extra && need[gb] === extra;
+        if (d[e] & bit(v) && closes && (ga === gb ? size[ga] : size[ga] + size[gb]) < count) {
+          d[e] &= ~bit(v);
+          return true;
+        }
+      }
+    }
+    return true;
+  };
+  return { simple: [...p.cells.map((_, k) => island(k, false)), crossing], atLeast, oneExit, cutOff };
 }
 
 const startDoms = (p: Shape): Doms => new Uint32Array(p.edges.length).fill(7);
@@ -168,17 +225,31 @@ export function validate(p: Shape, bridges: number[]): boolean {
   return seen.size === count;
 }
 
-/** Human-style solver (no guessing). `bridges` has the known bridge count per edge (-1 while undecided). */
-export function solveLogic(p: Shape): { solved: boolean; bridges: number[] } {
+/**
+ * Human-style solver (no guessing): runs the techniques up to `maxLevel`, simplest first, going back to the simplest
+ * after every deduction. `bridges` has the known bridge count per edge (-1 while undecided); `steps[level]` is how
+ * many times that technique was needed because nothing simpler applied.
+ */
+export function solveLogic(p: Shape, maxLevel = CUT_OFF): { solved: boolean; bridges: number[]; steps: number[] } {
   const d = startDoms(p);
-  const ok = fixpoint(d, propagators(p));
-  const known = Array.from(d, (m) => (m === 1 || m === 2 || m === 4 ? lowest(m) : -1));
-  return { solved: ok && known.every((v) => v >= 0) && validate(p, known), bridges: known };
+  const { simple, atLeast, oneExit, cutOff } = techniques(p);
+  const harder = [atLeast, oneExit, cutOff].slice(0, maxLevel);
+  const steps = [0, 0, 0, 0];
+  let ok = true;
+  while ((ok = fixpoint(d, simple)) && !d.every(isSingle)) {
+    const before = d.slice();
+    const used = harder.findIndex((technique) => !(ok = technique(d)) || d.some((m, e) => m !== before[e]));
+    if (!ok || used < 0) break;
+    steps[used + 1]++;
+  }
+  const known = Array.from(d, (m) => (isSingle(m) ? lowest(m) : -1));
+  return { solved: ok && known.every((v) => v >= 0) && validate(p, known), bridges: known, steps };
 }
 
 /** Counts solutions (up to `limit`) by propagation plus backtracking. */
 export function countSolutions(p: Shape, limit = 2): number {
-  return search(startDoms(p), propagators(p), (v) => validate(p, v), limit);
+  const { simple, atLeast, oneExit } = techniques(p);
+  return search(startDoms(p), [...simple, atLeast, oneExit], (v) => validate(p, v), limit);
 }
 
 /** Grows a random connected island structure; returns island cells and bridge counts per (cell, cell) pair. */
@@ -244,13 +315,58 @@ function grow(rng: Rng, n: number, target: number): { cells: number[]; links: Ma
   return { cells, links };
 }
 
-/** Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed). */
+/**
+ * How much work a solve is, from the `steps` of `solveLogic`: every time no island's number settled its bridges
+ * counts, and three times as much when only the "one group" rule got the solver going again.
+ */
+export const effort = (steps: number[]): number => steps[AT_LEAST] + 3 * (steps[ONE_EXIT] + steps[CUT_OFF]);
+
+/** Effort a Hard puzzle of each size must reach, at least `HARD_JOINS` deductions of it from the "one group" rule. */
+export const HARD_EFFORT: Record<number, number> = { 7: 9, 9: 12, 11: 15 };
+export const HARD_JOINS = 2;
+
+interface Level {
+  /** Smallest share of the cells that are islands (a layout may have up to 0.07 more). */
+  density: number;
+  /** Hardest technique a puzzle may need. */
+  maxLevel: number;
+  /** Whether a solvable layout with these `steps` is what the level asks for. */
+  wanted: (steps: number[], n: number) => boolean;
+  /** Which way the effort of the fallback leans when no layout is `wanted`: -1 = the least, 1 = the most. */
+  lean: number;
+}
+
+/**
+ * What each difficulty asks of a puzzle. Easy has fewer islands and at every step one whose number settles all its
+ * bridges. Medium takes any layout that needs nothing beyond "one way out". Hard has more islands and needs the
+ * "one group" rule several times, with numbers that settle little in between.
+ */
+const LEVELS: Record<Difficulty, Level> = {
+  e: { density: 0.17, maxLevel: AT_LEAST, wanted: (steps) => effort(steps) === 0, lean: -1 },
+  '': { density: 0.2, maxLevel: ONE_EXIT, wanted: () => true, lean: 0 },
+  h: {
+    density: 0.22,
+    maxLevel: CUT_OFF,
+    wanted: (steps, n) => steps[ONE_EXIT] + steps[CUT_OFF] >= HARD_JOINS && effort(steps) >= HARD_EFFORT[n],
+    lean: 1,
+  },
+};
+/** Layouts tried before settling for the best one seen. */
+const ATTEMPTS = 3000;
+
+/**
+ * Generates a puzzle with a unique solution that `solveLogic` solves completely, graded by what the solve takes
+ * (see `LEVELS`). The variant is a size followed by a difficulty suffix. Deterministic per (variant, seed).
+ */
 export function generate(variant: string, seed: number): BridgesPuzzle {
-  const id = VARIANTS.some((v) => v.id === variant) ? variant : DEFAULT_VARIANT;
-  const n = Number(id);
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const n = Number(size);
+  const level = LEVELS[difficulty];
   const rng = mulberry32(seed);
-  for (;;) {
-    const target = Math.round(n * n * (0.2 + 0.07 * rng()));
+  let best: BridgesPuzzle | null = null;
+  let bestEffort = 0;
+  for (let attempt = 0; attempt < ATTEMPTS || !best; attempt++) {
+    const target = Math.round(n * n * (level.density + 0.07 * rng()));
     const g = grow(rng, n, target);
     if (!g) continue;
     const order = g.cells.map((_, k) => k).sort((a, b) => g.cells[a] - g.cells[b]);
@@ -263,7 +379,12 @@ export function generate(variant: string, seed: number): BridgesPuzzle {
       numbers[b] += solution[e];
     });
     if (numbers.some((x) => x > 8)) continue;
-    const p: BridgesPuzzle = { size: n, cells, numbers, edges, solution, variant: id, seed };
-    if (solveLogic(p).solved && countSolutions(p) === 1) return p;
+    const p: BridgesPuzzle = { size: n, cells, numbers, edges, solution, variant: size + difficulty, seed };
+    const { solved, steps } = solveLogic(p, level.maxLevel);
+    const wanted = level.wanted(steps, n);
+    if (!solved || (!wanted && best && (effort(steps) - bestEffort) * level.lean <= 0) || countSolutions(p) !== 1) continue;
+    if (wanted) return p;
+    [best, bestEffort] = [p, effort(steps)];
   }
+  return best!;
 }

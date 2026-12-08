@@ -1,7 +1,8 @@
+import { sizeAxes } from '../../core/difficulty';
 import { gridPeers, mountPad, newPadState, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { BOXES, DEFAULT_VARIANT, sizeOf, VARIANTS, type SudokuPuzzle } from './logic';
+import { BOXES, DEFAULT_VARIANT, SIZES, sizeOf, VARIANTS, type SudokuPuzzle } from './logic';
 import { t } from '../../core/i18n';
 
 /** Square N×N board with thick box lines (3×3 boxes by default); returns the cell elements. */
@@ -32,6 +33,7 @@ export const sudoku: GameModule<SudokuPuzzle, PadState> = {
   icon: `<svg viewBox="0 0 30 30" fill="none" stroke="currentColor"><rect x="2" y="2" width="26" height="26" rx="2" stroke-width="2"/><path d="M11 2v26M19 2v26M2 11h26M2 19h26" stroke-width="1.2"/><g fill="currentColor" stroke="none" font-family="system-ui,sans-serif" font-weight="700" font-size="7" text-anchor="middle"><text x="6.5" y="9.3">5</text><text x="15" y="17.3">3</text><text x="23.5" y="25.3">9</text><text x="23.5" y="9.3" fill="#2563eb">7</text></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   newState: (p) => newPadState(p.givens),
   isSolved: (p, s) => padSolved(p.solution, s),
   mistakes: (p, s) => padMistakes(p.givens, p.solution, s),

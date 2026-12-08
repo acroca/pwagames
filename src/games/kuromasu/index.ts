@@ -1,8 +1,9 @@
+import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { cyclePaint } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, VARIANTS, type KuromasuPuzzle } from './logic';
+import { DEFAULT_VARIANT, SIZES, VARIANTS, type KuromasuPuzzle } from './logic';
 
 const EMPTY = 0;
 const SHADED = 1;
@@ -36,6 +37,7 @@ export const kuromasu: GameModule<KuromasuPuzzle, KuromasuState> = {
   icon: `<svg viewBox="0 0 30 30"><rect x="2" y="2" width="26" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="12" y="2" width="8" height="8" fill="currentColor"/><rect x="2" y="20" width="8" height="8" fill="currentColor"/><g fill="currentColor" font-family="system-ui,sans-serif" font-weight="700" font-size="8" text-anchor="middle"><text x="7" y="16">4</text><text x="24" y="21">3</text><text x="16" y="25">5</text></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ cells: new Array(p.size * p.size).fill(EMPTY) }),
   isSolved: (p, s) => s.cells.every((v, i) => (v === SHADED) === p.solution[i]),
   mistakes: (p, s) =>

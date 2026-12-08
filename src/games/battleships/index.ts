@@ -1,9 +1,10 @@
+import { sizeAxes } from '../../core/difficulty';
 import { buildEdgeBoard } from '../../core/edgeboard';
 import { t } from '../../core/i18n';
 import { cyclePaint } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { BOTTOM, DEFAULT_VARIANT, LEFT, MIDDLE, RIGHT, TOP, UNKNOWN, VARIANTS, WATER, type BattleshipsPuzzle } from './logic';
+import { BOTTOM, DEFAULT_VARIANT, LEFT, MIDDLE, RIGHT, SIZES, TOP, UNKNOWN, VARIANTS, WATER, type BattleshipsPuzzle } from './logic';
 
 const EMPTY = 0;
 const SEA = 1;
@@ -57,6 +58,7 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
   icon: `<svg viewBox="0 0 30 30"><rect x="2" y="2" width="26" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 9a2 2 0 012-2h10a2 2 0 012 2v0a2 2 0 01-2 2H7a2 2 0 01-2-2z" fill="currentColor"/><circle cx="23" cy="9" r="2.4" fill="currentColor"/><rect x="5" y="16" width="5" height="9" rx="2.5" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".6"><path d="M14 18c1.5-1 3-1 4.500 0s3 1 4.500 0M14 23c1.500-1 3-1 4.500 0s3 1 4.500 0"/></g></svg>`,
   variants: VARIANTS.map(({ id, label }) => ({ id, label })),
   defaultVariant: DEFAULT_VARIANT,
+  variantAxes: sizeAxes(SIZES.map(({ id, label }) => ({ id, label }))),
   settings: [{ id: 'autowater', label: 'Auto-fill water diagonal to ships', default: true }],
   newState: (p) => ({ cells: initial(p) }),
   isSolved: (p, s) => s.cells.every((v, i) => (v === SHIP) === p.solution[i]),

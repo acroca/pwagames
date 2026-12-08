@@ -77,16 +77,34 @@ export function validate(p: Shape, layout: boolean[]): boolean {
 }
 
 /**
+ * Runs the plain deductions to exhaustion; each time they stall, one-step lookahead on a single variable (assume a
+ * value, rule it out if that contradicts) gets them going again. `lookaheads` counts those stalls and `open` is how
+ * many variables the plain deductions left undecided at the first one.
+ */
+function deduce(d: Doms, props: Propagator[], lookahead: boolean): { ok: boolean; lookaheads: number; open: number } {
+  if (!fixpoint(d, props)) return { ok: false, lookaheads: 0, open: 0 };
+  const open = d.filter((m) => m === ANY).length;
+  let lookaheads = 0;
+  for (let i = 0, idle = 0; lookahead && idle < d.length; i = (i + 1) % d.length, idle++) {
+    if (d[i] !== ANY) continue;
+    if (!probe(d, props, [i])) return { ok: false, lookaheads, open };
+    if (d[i] !== ANY) {
+      lookaheads++;
+      idle = 0;
+    }
+  }
+  return { ok: true, lookaheads, open };
+}
+
+/**
  * Human-style solver (no guessing): one domino per cell, one per number pair, plus one-step lookahead.
  * `layout` marks the dominoes known to be placed.
  */
-export function solveLogic(p: Shape, lookahead = true): { solved: boolean; layout: boolean[] } {
+export function solveLogic(p: Shape, lookahead = true): { solved: boolean; layout: boolean[]; lookaheads: number; open: number } {
   const d = startDoms(p);
-  const props = propagators(p);
-  let ok = fixpoint(d, props);
-  if (ok && lookahead && d.some((m) => m === ANY)) ok = probe(d, props);
+  const { ok, lookaheads, open } = deduce(d, propagators(p), lookahead);
   const layout = Array.from(d, (m) => m === YES);
-  return { solved: ok && d.every((m) => m === YES || m === NO) && validate(p, layout), layout };
+  return { solved: ok && d.every((m) => m === YES || m === NO) && validate(p, layout), layout, lookaheads, open };
 }
 
 /** Counts solutions (up to `limit`) by propagation plus backtracking. */

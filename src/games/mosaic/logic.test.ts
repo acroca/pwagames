@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { block, countSolutions, DEFAULT_VARIANT, generate, type MosaicPuzzle, solveLogic, validate, VARIANTS } from './logic';
+import { block, countSolutions, DEFAULT_VARIANT, generate, type MosaicPuzzle, SIZES, solveLogic, validate, VARIANTS } from './logic';
 
 const puzzle = (n: number, clues: number[]): MosaicPuzzle => ({ size: n, clues, solution: [], variant: String(n), seed: 0 });
 const none = (n: number) => new Array<number>(n * n).fill(-1);
+const given = (p: MosaicPuzzle) => p.clues.filter((c) => c >= 0).length;
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
+const SEEDS = Array.from({ length: 10 }, (_, k) => k + 1);
+/** Generated puzzles are kept for the tests that compare difficulties. */
+const made = new Map<string, MosaicPuzzle>();
+const make = (id: string, seed: number): MosaicPuzzle => {
+  const key = `${id}/${seed}`;
+  if (!made.has(key)) made.set(key, generate(id, seed));
+  return made.get(key)!;
+};
 
 describe('block', () => {
   it('covers the cell and its on-board neighbours', () => {
@@ -22,21 +33,43 @@ describe('generate', () => {
     expect(generate('nope', 1).variant).toBe(DEFAULT_VARIANT);
   });
 
+  it('offers every size at every difficulty, Medium under the bare size', () => {
+    expect(VARIANTS.map((v) => v.id)).toEqual(SIZES.flatMap(({ id }) => [`${id}e`, id, `${id}h`]));
+    expect(VARIANTS.find((v) => v.id === '10h')?.label).toBe('10×10 Hard');
+    expect(generate('6h', 3).variant).toBe('6h');
+  });
+
+  it('keeps the Medium puzzles from before there were difficulties', () => {
+    expect(generate('6', 42).clues.map((c) => (c < 0 ? '.' : c)).join('')).toBe('......4..00.6....0.8........644.6...');
+  });
+
   for (const { id } of VARIANTS) {
     it(`variant ${id}: unique, logically solvable and consistent`, () => {
-      for (let seed = 1; seed <= 15; seed++) {
-        const p = generate(id, seed);
-        const n = Number(id);
+      for (const seed of SEEDS) {
+        const p = make(id, seed);
+        const n = parseInt(id, 10);
+        expect(p.variant).toBe(id);
         expect(p.size).toBe(n);
         expect(p.clues).toHaveLength(n * n);
         expect(p.clues.every((c) => c >= -1 && c <= 9)).toBe(true);
-        const given = p.clues.filter((c) => c >= 0).length;
-        expect(given).toBeGreaterThan(0);
-        expect(given).toBeLessThan(n * n * 0.6);
+        expect(given(p)).toBeGreaterThan(0);
+        expect(given(p)).toBeLessThan(n * n * 0.6);
         expect(countSolutions(p)).toBe(1);
         expect(validate(p, p.solution)).toBe(true);
-        expect(solveLogic(p)).toEqual({ solved: true, shaded: p.solution });
+        expect(solveLogic(p)).toMatchObject({ solved: true, shaded: p.solution });
+        // Easy never needs lookahead; Hard can't do without it.
+        if (id.endsWith('e')) expect(solveLogic(p, false).solved).toBe(true);
+        if (id.endsWith('h')) expect(solveLogic(p, false).solved).toBe(false);
       }
+    }, 60_000);
+  }
+
+  for (const { id } of SIZES) {
+    it(`size ${id}: Easy gives more numbers than Medium, Hard needs more lookahead`, () => {
+      const numbers = (v: string) => sum(SEEDS.map((seed) => given(make(v, seed))));
+      const lookaheads = (v: string) => sum(SEEDS.map((seed) => solveLogic(make(v, seed)).lookaheads));
+      expect(numbers(`${id}e`)).toBeGreaterThan(1.2 * numbers(id));
+      expect(lookaheads(`${id}h`)).toBeGreaterThan(2 * lookaheads(id));
     }, 60_000);
   }
 });
@@ -64,9 +97,9 @@ describe('validate', () => {
 describe('solveLogic and countSolutions', () => {
   it('a 9 shades the whole block and a 0 clears it', () => {
     const nine = puzzle(3, [-1, -1, -1, -1, 9, -1, -1, -1, -1]);
-    expect(solveLogic(nine, false)).toEqual({ solved: true, shaded: new Array(9).fill(true) });
+    expect(solveLogic(nine, false)).toMatchObject({ solved: true, shaded: new Array(9).fill(true) });
     const zero = puzzle(3, [-1, -1, -1, -1, 0, -1, -1, -1, -1]);
-    expect(solveLogic(zero, false)).toEqual({ solved: true, shaded: new Array(9).fill(false) });
+    expect(solveLogic(zero, false)).toMatchObject({ solved: true, shaded: new Array(9).fill(false) });
   });
 
   it('combines overlapping numbers', () => {
