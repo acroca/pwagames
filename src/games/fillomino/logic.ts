@@ -213,7 +213,7 @@ function partition(rng: Rng, n: number, max: number): number[] | null {
 /** Hard, by size: the lookaheads a grid must need, and how many thinnings to try before settling for the best seen. */
 const HARD: Record<string, { lookaheads: number; tries: number }> = {
   '5': { lookaheads: 22, tries: 8 },
-  '6': { lookaheads: 38, tries: 6 },
+  '6': { lookaheads: 38, tries: 8 },
   '8': { lookaheads: 75, tries: 3 },
 };
 

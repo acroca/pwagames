@@ -1,3 +1,4 @@
+import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
 
 /**
@@ -19,11 +20,12 @@ export interface SlitherlinkPuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '5', label: '5×5' },
   { id: '6', label: '6×6' },
   { id: '7', label: '7×7' },
 ];
+export const VARIANTS = withDifficulties(SIZES);
 
 export const DEFAULT_VARIANT = '5';
 
@@ -663,26 +665,34 @@ const growRegion = (rng: Rng, n: number): Uint8Array => {
  * Generates a puzzle whose loop is the boundary of a random region; clues are removed in random order while
  * `solveLogic` still solves it, so the solution is unique and reachable without guessing.
  */
+export const KNOB = { hardKeep: 0, easyKeep: 1, prio: [0, 0, 0, 0] };
 export function generate(variant: string, seed: number): SlitherlinkPuzzle {
-  const v = VARIANTS.find((x) => x.id === variant) ?? VARIANTS.find((x) => x.id === DEFAULT_VARIANT)!;
-  const n = Number(v.id);
+  const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
+  const n = Number(size);
   const t = topology(n);
   const rng = mulberry32(seed);
-  const keep = Math.round(KEEP[n] * n * n);
+  const keep = Math.round(KEEP[n] * n * n * (difficulty === 'h' ? KNOB.hardKeep : difficulty === 'e' ? KNOB.easyKeep : 1));
+  const solves = (puzzle: SlitherlinkPuzzle) => (difficulty === 'e' ? solveLogic(puzzle, false, 1) : solveLogic(puzzle)).solved;
   for (;;) {
     const region = growRegion(rng, n);
     const side = (c: number) => (c < t.nCells ? region[c] : 0);
     const on = Array.from({ length: t.nEdges }, (_, e) => side(t.edgeCell[2 * e]) !== side(t.edgeCell[2 * e + 1]));
     const solution: Edges = { h: on.slice(0, t.nh), v: on.slice(t.nh) };
     const clues = Array.from({ length: t.nCells }, (_, c) => cellEdgeCount(solution, n, c));
-    const puzzle: SlitherlinkPuzzle = { size: n, clues, solution, variant: v.id, seed };
-    if (!solveLogic(puzzle).solved) continue;
+    const puzzle: SlitherlinkPuzzle = { size: n, clues, solution, variant: size + difficulty, seed };
+    if (!solves(puzzle)) continue;
     let count = clues.length;
-    for (const c of shuffle(rng, Array.from(clues.keys()))) {
+    const order = shuffle(rng, Array.from(clues.keys()));
+    if (difficulty === 'h') {
+      const pr = order.map((c) => KNOB.prio[clues[c]]);
+      const idx = order.map((_, i) => i).sort((a, b) => pr[a] - pr[b] || a - b);
+      order.splice(0, order.length, ...idx.map((i) => order[i]));
+    }
+    for (const c of order) {
       if (count <= keep) break;
       const clue = clues[c];
       clues[c] = -1;
-      if (solveLogic(puzzle).solved) count--;
+      if (solves(puzzle)) count--;
       else clues[c] = clue;
     }
     return puzzle;

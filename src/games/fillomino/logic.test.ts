@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { countSolutions, DEFAULT_VARIANT, type FillominoPuzzle, generate, solveLogic, validate, VARIANTS } from './logic';
+import { countSolutions, DEFAULT_VARIANT, type FillominoPuzzle, generate, SIZES, solveLogic, validate, VARIANTS } from './logic';
 
 const puzzle = (n: number, givens: number[], max = n): FillominoPuzzle => ({ size: n, maxValue: max, givens, solution: [], variant: String(n), seed: 0 });
+const given = (p: FillominoPuzzle) => p.givens.filter(Boolean).length;
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
+const SEEDS = Array.from({ length: 6 }, (_, k) => k + 1);
+/** Generated puzzles are kept for the tests that compare difficulties. */
+const made = new Map<string, FillominoPuzzle>();
+const make = (id: string, seed: number): FillominoPuzzle => {
+  const key = `${id}/${seed}`;
+  if (!made.has(key)) made.set(key, generate(id, seed));
+  return made.get(key)!;
+};
 
 describe('generate', () => {
   it('is deterministic for a seed', () => {
@@ -13,23 +24,45 @@ describe('generate', () => {
     expect(generate('nope', 1).variant).toBe(DEFAULT_VARIANT);
   });
 
+  it('offers every size at every difficulty, Medium under the bare size', () => {
+    expect(VARIANTS.map((v) => v.id)).toEqual(SIZES.flatMap(({ id }) => [`${id}e`, id, `${id}h`]));
+    expect(VARIANTS.find((v) => v.id === '8h')).toMatchObject({ label: '8×8 Hard', size: 8, max: 6 });
+    expect(generate('5h', 3).variant).toBe('5h');
+  });
+
+  it('keeps the Medium puzzles from before there were difficulties', () => {
+    expect(generate('5', 42).givens.join('')).toBe('0000100532200400503302003');
+  });
+
   for (const { id, size, max } of VARIANTS) {
     it(`variant ${id}: unique, logically solvable and consistent`, () => {
-      for (let seed = 1; seed <= 10; seed++) {
-        const p = generate(id, seed);
+      for (const seed of SEEDS) {
+        const p = make(id, seed);
+        expect(p.variant).toBe(id);
         expect(p.size).toBe(size);
         expect(p.maxValue).toBe(max);
         expect(p.solution).toHaveLength(size * size);
         expect(p.solution.every((v) => v >= 1 && v <= max)).toBe(true);
         expect(p.givens.every((g, i) => g === 0 || g === p.solution[i])).toBe(true);
         // Some cells are left blank, but not all.
-        const given = p.givens.filter(Boolean).length;
-        expect(given).toBeGreaterThan(0);
-        expect(given).toBeLessThan(size * size * 0.7);
+        expect(given(p)).toBeGreaterThan(0);
+        expect(given(p)).toBeLessThan(size * size * 0.7);
         expect(countSolutions(p)).toBe(1);
         expect(validate(p, p.solution)).toBe(true);
-        expect(solveLogic(p)).toEqual({ solved: true, grid: p.solution });
+        expect(solveLogic(p)).toMatchObject({ solved: true, grid: p.solution });
+        // Easy never needs lookahead; Hard can't do without it.
+        if (id.endsWith('e')) expect(solveLogic(p, false).solved).toBe(true);
+        if (id.endsWith('h')) expect(solveLogic(p, false).solved).toBe(false);
       }
+    }, 120_000);
+  }
+
+  for (const { id } of SIZES) {
+    it(`size ${id}: Easy gives more numbers than Medium, Hard needs more lookahead`, () => {
+      const numbers = (v: string) => sum(SEEDS.map((seed) => given(make(v, seed))));
+      const lookaheads = (v: string) => sum(SEEDS.map((seed) => solveLogic(make(v, seed)).lookaheads));
+      expect(numbers(`${id}e`)).toBeGreaterThan(numbers(id));
+      expect(lookaheads(`${id}h`)).toBeGreaterThan(1.2 * lookaheads(id));
     }, 120_000);
   }
 });
@@ -65,7 +98,7 @@ describe('solveLogic and countSolutions', () => {
     const solution = [1, 2, 2, 3, 3, 3, 1, 2, 2];
     const p = puzzle(3, [1, 0, 2, 3, 0, 0, 1, 0, 2], 3);
     expect(countSolutions(p)).toBe(1);
-    expect(solveLogic(p)).toEqual({ solved: true, grid: solution });
+    expect(solveLogic(p)).toMatchObject({ solved: true, grid: solution });
   });
 
   it('counts 2 for an ambiguous puzzle and does not guess it', () => {

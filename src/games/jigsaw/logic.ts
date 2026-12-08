@@ -245,7 +245,7 @@ const EASY_SPARE = 0.5;
 /** Hard, by size: the lookaheads a grid must need, and how many thinnings to try before settling for the best seen. */
 const HARD: Record<string, { lookaheads: number; tries: number }> = {
   '5': { lookaheads: 2, tries: 40 },
-  '6': { lookaheads: 3, tries: 24 },
+  '6': { lookaheads: 3, tries: 32 },
   '7': { lookaheads: 6, tries: 10 },
   '9': { lookaheads: 20, tries: 4 },
 };
@@ -280,6 +280,7 @@ export function generate(variant: string, seed: number): JigsawPuzzle {
       const removed = shuffle(rng, givens.flatMap((g, i) => (g ? [] : [i])));
       for (const i of removed.slice(0, Math.round((n * n - removed.length) * EASY_SPARE))) givens[i] = solution[i];
     }
+    if (countSolutions(p) !== 1) continue;
     if (difficulty !== 'h') return p;
     const { lookaheads } = solveLogic(p);
     if (lookaheads > most) [best, most] = [p, lookaheads];

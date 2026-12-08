@@ -1,3 +1,4 @@
+import { splitVariant, withDifficulties, type Difficulty } from '../../core/difficulty';
 import { mulberry32, pick, shuffle, type Rng } from '../../core/rng';
 
 export type CageOp = '+' | '-' | '*' | '/' | '=';
@@ -18,12 +19,12 @@ export interface KenKenPuzzle {
   seed: number;
 }
 
-export const VARIANTS: { id: string; label: string }[] = [
+export const SIZES: { id: string; label: string }[] = [
   { id: '4', label: '4×4' },
   { id: '5', label: '5×5' },
   { id: '6', label: '6×6' },
 ];
-
+export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '5';
 
 /** Index of the cage containing each cell. */
@@ -313,10 +314,18 @@ export function cagePass(ctx: SolverContext, cand: Uint16Array, lineElim = true)
 
 type Pass = (ctx: SolverContext, cand: Uint16Array) => PassResult;
 
-/** Cage arithmetic and naked singles only: puzzles solved by these alone are too easy. */
-const BASIC: Pass[] = [nakedSingles, (ctx, cand) => cagePass(ctx, cand, false)];
+/** Technique tiers of `solveLogic`, simplest first. */
+export const CAGES = 0;
+export const HIDDEN = 1;
+export const CONFINED = 2;
+export const SUBSETS = 3;
+
+/**
+ * The techniques by tier: cage arithmetic with naked singles, hidden singles, digits a cage confines to a row or
+ * column, and naked pairs/triples.
+ */
+const TIERS: Pass[][] = [[nakedSingles, (ctx, cand) => cagePass(ctx, cand, false)], [hiddenSingles], [cagePass], [nakedSubsets]];
 const SEARCH: Pass[] = [nakedSingles, hiddenSingles, cagePass];
-const FULL: Pass[] = [...SEARCH, nakedSubsets];
 
 /** Runs techniques (cheapest first) to a fixpoint. Returns false on contradiction. */
 function propagate(ctx: SolverContext, cand: Uint16Array, passes: Pass[]): boolean {
@@ -330,21 +339,30 @@ function propagate(ctx: SolverContext, cand: Uint16Array, passes: Pass[]): boole
 
 const toGrid = (cand: Uint16Array): number[] => Array.from(cand, (m) => (POP[m] === 1 ? digitOf(m) : 0));
 
-const solveWith = (puzzle: KenKenPuzzle, passes: Pass[]): { solved: boolean; grid: number[] } => {
+/**
+ * Human-style solver: cage permutation propagation (with row/column eliminations of digits confined to a cage),
+ * naked/hidden singles and naked pairs/triples, applied to a fixpoint without guessing; `maxTier` restricts it to
+ * the simpler tiers. A tier is only tried when the ones below it are stuck, and `steps[tier]` counts how often it
+ * then got things going again. Unsolved cells are 0 in `grid`.
+ */
+export function solveLogic(puzzle: KenKenPuzzle, maxTier = SUBSETS): { solved: boolean; grid: number[]; steps: number[] } {
   const ctx = createContext(puzzle);
   const cand = new Uint16Array(ctx.n * ctx.n).fill(ctx.full);
-  const ok = propagate(ctx, cand, passes);
+  const steps = TIERS.map(() => 0);
+  let ok = true;
+  for (let tier = 0; ok && tier <= maxTier; ) {
+    // A tier's own techniques run to a fixpoint as one step.
+    const before = cand.slice();
+    ok = propagate(ctx, cand, TIERS[tier]);
+    if (cand.every((m, i) => m === before[i])) {
+      tier++;
+    } else {
+      steps[tier]++;
+      tier = 0;
+    }
+  }
   const grid = toGrid(cand);
-  return { solved: ok && !grid.includes(0), grid };
-};
-
-/**
- * Human-style solver: cage permutation propagation (with row/column eliminations
- * of digits confined to a cage), naked/hidden singles and naked pairs/triples,
- * applied to a fixpoint without guessing. Unsolved cells are 0 in `grid`.
- */
-export function solveLogic(puzzle: KenKenPuzzle): { solved: boolean; grid: number[] } {
-  return solveWith(puzzle, FULL);
+  return { solved: ok && !grid.includes(0), grid, steps };
 }
 
 /** Counts solutions (up to `limit`) with propagation plus backtracking on the most constrained cell. */
