@@ -456,21 +456,31 @@ function fullPuzzle(n: number, region: Uint8Array): MasyuPuzzle {
   return { size: n, pearls, solution: loop, variant: '', seed: 0 };
 }
 
-export const KNOB = { passes: 0, prio: null as number[] | null, log: [] as number[][] };
-/** Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed). */
+/** Hard wants the rules to get stuck at least this many times (about the hardest quarter of Medium puzzles). */
+const HARD_LOOKAHEADS: Record<number, number> = { 6: 3, 7: 5, 8: 7 };
+/** Puzzles Hard may make before the one with the most lookaheads is taken; fewer on the larger, slower boards. */
+const HARD_TRIES: Record<number, number> = { 6: 8, 7: 6, 8: 4 };
+
+/**
+ * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
+ * Easy does without lookahead throughout, which leaves a few more pearls; Hard makes puzzles the Medium way until
+ * one gets the rules stuck often enough.
+ */
 export function generate(variant: string, seed: number): MasyuPuzzle {
   const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
   const n = Number(size);
   const m = n - 1;
+  const maxLevel = difficulty === 'e' ? RULES : LOOKAHEAD;
   const rng = mulberry32(seed);
-  for (;;) {
+  let hardest: { p: MasyuPuzzle; lookaheads: number } | null = null;
+  for (let tries = 1; ; ) {
     // Hill-climb the loop's region towards a full-pearl puzzle with one solution that plain deduction solves.
     let region = growRegion(rng, m);
     const score = (r: Uint8Array): { s: number; p: MasyuPuzzle } => {
       const p = fullPuzzle(n, r);
       const count = countSolutions(p, 6);
       if (count > 1) return { s: count, p };
-      return { s: solveLogic(p).solved ? 1 : 1.5, p };
+      return { s: solveLogic(p, maxLevel).solved ? 1 : 1.5, p };
     };
     let cur = score(region);
     for (let iter = 0; iter < 400 && cur.s > 1; iter++) {
@@ -488,30 +498,15 @@ export function generate(variant: string, seed: number): MasyuPuzzle {
     const p = { ...cur.p, variant: size + difficulty, seed };
     const sites = p.pearls.flatMap((x, i) => (x ? [i] : []));
     if (sites.length < n) continue;
-    if (KNOB.passes) {
-      const full = p.pearls.slice();
-      const row: number[] = [];
-      for (let k = 0; k < KNOB.passes; k++) {
-        p.pearls = full.slice();
-        const t0 = performance.now();
-        const order = shuffle(rng, sites.slice());
-        if (KNOB.prio) order.sort((a, b) => KNOB.prio![full[a]] - KNOB.prio![full[b]]);
-        for (const i of order) {
-          const keep = p.pearls[i];
-          p.pearls[i] = NONE;
-          if (!solveLogic(p).solved) p.pearls[i] = keep;
-        }
-        row.push(solveLogic(p).lookaheads, p.pearls.filter(Boolean).length, performance.now() - t0);
-      }
-      row.push(solveLogic({ size: n, pearls: full }).lookaheads, sites.length);
-      KNOB.log.push(row);
-      return p;
-    }
     for (const i of shuffle(rng, sites)) {
       const keep = p.pearls[i];
       p.pearls[i] = NONE;
-      if (!solveLogic(p).solved) p.pearls[i] = keep;
+      if (!solveLogic(p, maxLevel).solved) p.pearls[i] = keep;
     }
-    if (countSolutions(p) === 1) return p;
+    if (countSolutions(p) !== 1) continue;
+    if (difficulty !== 'h') return p;
+    const { lookaheads } = solveLogic(p);
+    if (!hardest || lookaheads > hardest.lookaheads) hardest = { p, lookaheads };
+    if (lookaheads >= HARD_LOOKAHEADS[n] || ++tries > HARD_TRIES[n]) return hardest.p;
   }
 }

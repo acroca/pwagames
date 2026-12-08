@@ -227,7 +227,7 @@ export function generate(variant: string, seed: number): NorinoriPuzzle {
     let cur = score(regions);
     let done = false;
     let tried = 99;
-    for (let iter = 0; iter < 2500 && !done; iter++) {
+    for (let iter = 0; iter < (difficulty ? Number(process.env.CLIMB) : 2500) && !done; iter++) {
       if (cur <= 8 && cur < tried) {
         // Close enough: let lookahead try to finish the grid (once per improvement); Easy does without it.
         tried = cur;
