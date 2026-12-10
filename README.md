@@ -81,13 +81,13 @@ Sudoku with cages instead of clues: the digits in each dashed cage add up to its
 
 <img src="docs/killer.png" width="240" alt="Killer Sudoku" />
 
-### KenKen
+### Calcudoku
 
 Fill a Latin square (each digit once per row and column) so that every cage reaches its target using its operation: +, −, × or ÷.
 
 **Sizes:** 4×4, 5×5, 6×6
 
-<img src="docs/kenken.png" width="240" alt="KenKen" />
+<img src="docs/calcudoku.png" width="240" alt="Calcudoku" />
 
 ### Futoshiki
 
@@ -323,7 +323,7 @@ solver and an independent rule checker.
 - **Killer Sudoku**: cages are grown over a random grid, then split (or, on easy, given a
   digit) wherever the solver gets stuck. Levels add cage combinations, the rule of 45 over
   houses and groups of houses, and innie/outie differences; medium and hard have no givens.
-- **KenKen**: random cages over a random Latin square, with operations re-picked (then cages
+- **Calcudoku**: random cages over a random Latin square, with operations re-picked (then cages
   redrawn) until a solver using cage enumeration, hidden singles, cage-confined digits and naked
   subsets solves it. The difficulty follows what the solver needed, trying each technique only
   when the simpler ones are stuck: Easy has smaller cages and a few given digits and falls to

@@ -3,7 +3,7 @@ import type { GameContext } from './types';
 import { el } from './util';
 import { t } from './i18n';
 
-/** Player state for the number-entry games (Sudoku, KenKen, Kakuro…). */
+/** Player state for the number-entry games (Sudoku, Calcudoku, Kakuro…). */
 export interface PadState {
   /** Per cell: 0 = empty, otherwise the digit (givens included). */
   values: number[];

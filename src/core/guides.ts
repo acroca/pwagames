@@ -410,7 +410,7 @@ const RAW: Record<string, RawGuide> = {
     },
   },
 
-  kenken: {
+  calcudoku: {
     goal: {
       en: 'Fill an N×N grid with the digits 1 to N so that no digit repeats in a row or column and every cage hits its target.',
       es: 'Llena una cuadrícula N×N con los dígitos del 1 al N sin repetir ninguno en una fila o columna y de modo que cada jaula dé su objetivo.',

@@ -20,10 +20,10 @@ import {
   validate,
   VARIANTS,
   type Cage,
-  type KenKenPuzzle,
+  type CalcudokuPuzzle,
 } from './logic';
 
-const puzzleOf = (size: number, cages: Cage[], solution: number[] = []): KenKenPuzzle => ({
+const puzzleOf = (size: number, cages: Cage[], solution: number[] = []): CalcudokuPuzzle => ({
   size,
   cages,
   solution,
@@ -80,7 +80,7 @@ const HARD_4 = puzzleOf(
   [4, 1, 3, 2, 1, 2, 4, 3, 2, 3, 1, 4, 3, 4, 2, 1],
 );
 
-describe('kenken helpers', () => {
+describe('calcudoku helpers', () => {
   it('offers every size at every difficulty, Medium under the bare size', () => {
     expect(VARIANTS.map((v) => v.id)).toEqual(['4e', '4', '4h', '5e', '5', '5h', '6e', '6', '6h']);
     expect(VARIANTS.find((v) => v.id === '6h')?.label).toBe('6×6 Hard');
@@ -97,7 +97,7 @@ describe('kenken helpers', () => {
   });
 });
 
-describe('kenken validate', () => {
+describe('calcudoku validate', () => {
   it('accepts the solution', () => {
     expect(validate(PUZZLE_4, SOLUTION_4)).toBe(true);
   });
@@ -139,7 +139,7 @@ describe('kenken validate', () => {
   });
 });
 
-describe('kenken countSolutions', () => {
+describe('calcudoku countSolutions', () => {
   it('reports an ambiguous puzzle', () => {
     const p = puzzleOf(2, [
       { cells: [0, 1], op: '+', target: 3 },
@@ -161,7 +161,7 @@ describe('kenken countSolutions', () => {
   });
 });
 
-describe('kenken logic techniques', () => {
+describe('calcudoku logic techniques', () => {
   it('cage propagation restricts candidates to valid assignments', () => {
     const p = puzzleOf(4, [
       { cells: [0, 1], op: '/', target: 2 },
@@ -254,7 +254,7 @@ describe('kenken logic techniques', () => {
   });
 });
 
-describe('kenken generate', () => {
+describe('calcudoku generate', () => {
   it('is deterministic for a seed', () => {
     expect(generate('5', 42)).toEqual(generate('5', 42));
     expect(generate('5', 42)).not.toEqual(generate('5', 43));
