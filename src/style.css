@@ -1834,6 +1834,35 @@ button.primary {
   font-weight: 600;
 }
 
+/* A quiet link to the list of changes, with a dot while there is something unread. */
+.news-btn {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.news-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--fav);
+}
+
+.news-version {
+  margin: 0.5rem 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.75rem;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 .about .menu-note {
   margin: 0;
 }

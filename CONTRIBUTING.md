@@ -21,6 +21,9 @@ npm run build    # type-check + production build
   changed generators need tests that verify this with the counting solver.
 - User-facing text needs a Spanish translation in `src/core/es.ts` (and `src/core/guides.ts`
   for rules).
+- A change players will notice (a new game, a new option, a rule that works differently) gets
+  one short, plain line in `src/core/changelog.ts`, in English and Spanish. Small fixes and
+  internal work don't.
 - A new game lives in `src/games/<game>/` and is registered in `src/games/registry.ts` and
   `src/games/generators.ts`. See the project layout in the [README](README.md).
 

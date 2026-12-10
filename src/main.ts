@@ -6,6 +6,7 @@ import { load, loadRaw, save } from './core/storage';
 import { el, formatResult, formatTime, variantLabel } from './core/util';
 import { GAMES } from './games/registry';
 import { initInstall, initShare } from './core/install';
+import { initNews } from './core/news';
 import { identifyInstall, trackGame } from './core/analytics';
 import { blockEdgeSwipe } from './core/edgeswipe';
 import './style.css';
@@ -206,6 +207,7 @@ document.addEventListener(
 
 initInstall();
 initShare();
+initNews();
 applyStatic();
 renderLangSelect();
 migrateLegacyNonogram();

@@ -9,6 +9,8 @@ export const ES: Record<string, string> = {
   'Install app': 'Instalar app',
   'Share with friends': 'Comparte con amigos',
   'Share this game': 'Compartir este juego',
+  'What’s new': 'Novedades',
+  'Version {version}': 'Versión {version}',
   'Free and open source.': 'Gratis y de código abierto.',
   'View the code on GitHub': 'Ver el código en GitHub',
   'Contributions, bug reports and ideas are welcome.': 'Se agradecen contribuciones, reportes de errores e ideas.',

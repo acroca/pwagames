@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
@@ -16,11 +17,27 @@ function versioned(file: string): string {
   return `${file}?v=${hash.digest('hex').slice(0, 8)}`;
 }
 
+/**
+ * The build's version, as in "2026.12.10 (1be2ba9)": the day of the commit being built and its
+ * short hash. It needs no bumping or tagging, and tells exactly which build someone is running.
+ */
+function version(): string {
+  const day = (date: Date) => date.toISOString().slice(0, 10).replaceAll('-', '.');
+  try {
+    const [seconds, hash] = execSync('git log -1 --format=%ct,%h', { encoding: 'utf8' }).trim().split(',');
+    return `${day(new Date(Number(seconds) * 1000))} (${hash})`;
+  } catch {
+    // Built outside a git checkout: the day of the build is the best there is.
+    return day(new Date());
+  }
+}
+
 /** Pictures that index.html links to. */
 const HTML_PICTURES = ['favicon.svg', 'apple-touch-icon.png', 'og.png'];
 
 export default defineConfig({
   base,
+  define: { __APP_VERSION__: JSON.stringify(version()) },
   plugins: [
     {
       name: 'version-pictures',
