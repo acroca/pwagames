@@ -23,7 +23,7 @@ export interface Saved<P = BasePuzzle, S = unknown> {
 }
 
 export const sessionKey = (id: string) => `game:${id}`;
-export const settingsKey = (id: string) => `settings:${id}`;
+const settingsKey = (id: string) => `settings:${id}`;
 export const BEST_KEY = 'best';
 
 export function bestTimes(): Record<string, number> {

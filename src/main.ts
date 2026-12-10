@@ -1,8 +1,8 @@
 import { registerSW } from 'virtual:pwa-register';
-import { BEST_KEY, GameScreen, bestTimes, loadSession, sessionKey, settingsKey, type Saved } from './core/shell';
+import { BEST_KEY, GameScreen, bestTimes, loadSession, sessionKey, type Saved } from './core/shell';
 import { openGuide } from './core/guide';
 import { LANGS, applyStatic, lang, onLangChange, setLang, t } from './core/i18n';
-import { load, loadRaw, remove, save } from './core/storage';
+import { load, loadRaw, save } from './core/storage';
 import { el, formatResult, formatTime, variantLabel } from './core/util';
 import { GAMES } from './games/registry';
 import { initInstall, initShare } from './core/install';
@@ -53,30 +53,6 @@ function migrateSudokuVariants() {
 
 const FAVOURITES_KEY = 'favourites';
 const idSet = (key: string) => new Set(load<string[]>(key) ?? []);
-
-/** Calcudoku was stored under this id before it was renamed. */
-const OLD_CALCUDOKU = 'kenken';
-
-/** Carries a game in progress, the settings, best times and the favourite over to the new id, and old links too. */
-function migrateCalcudokuId() {
-  for (const key of [sessionKey, settingsKey]) {
-    const old = load(key(OLD_CALCUDOKU));
-    if (old === null) continue;
-    if (load(key('calcudoku')) === null) save(key('calcudoku'), old);
-    remove(key(OLD_CALCUDOKU));
-  }
-  const best = bestTimes();
-  const old = Object.keys(best).filter((key) => key.startsWith(`${OLD_CALCUDOKU}:`));
-  for (const key of old) {
-    const to = `calcudoku:${key.slice(OLD_CALCUDOKU.length + 1)}`;
-    best[to] = Math.min(best[key], best[to] ?? Infinity);
-    delete best[key];
-  }
-  if (old.length) save(BEST_KEY, best);
-  const favourites = idSet(FAVOURITES_KEY);
-  if (favourites.delete(OLD_CALCUDOKU)) save(FAVOURITES_KEY, [...favourites.add('calcudoku')]);
-  if (location.hash.replace(/^#\/?/, '') === OLD_CALCUDOKU) history.replaceState(history.state, '', '#/calcudoku');
-}
 
 const HEART =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 4.6 13.3a4.9 4.9 0 0 1 0-7 5 5 0 0 1 7 0l.4.4.4-.4a5 5 0 0 1 7 0 4.9 4.9 0 0 1 0 7Z"/></svg>';
@@ -223,5 +199,4 @@ applyStatic();
 renderLangSelect();
 migrateLegacyNonogram();
 migrateSudokuVariants();
-migrateCalcudokuId();
 route();
