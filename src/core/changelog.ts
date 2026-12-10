@@ -14,6 +14,11 @@ export interface Change {
 export const CHANGES: Change[] = [
   {
     date: '2026-12-10',
+    en: 'A shorter menu: just icons and names, with the games you have in progress at the top.',
+    es: 'Un menú más corto: solo iconos y nombres, con las partidas que tienes en curso arriba.',
+  },
+  {
+    date: '2026-12-10',
     en: 'This list of what’s new, so you can see what has changed since your last visit.',
     es: 'Esta lista de novedades, para que veas qué ha cambiado desde tu última visita.',
   },

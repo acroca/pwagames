@@ -236,10 +236,90 @@ button.primary {
   padding: 0.75rem 0.75rem calc(var(--safe-bottom) + 1rem);
 }
 
+.menu-heading {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.resume-list + .menu-heading {
+  margin-top: 1.1rem;
+}
+
+/* Games in progress: wider tiles that have room for the size and the time. */
+.resume-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.resume {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  text-align: left;
+  border-radius: 0.85rem;
+  border-color: var(--accent);
+}
+
+.resume-icon {
+  flex: none;
+  width: 1.9rem;
+  height: 1.9rem;
+  color: var(--accent);
+}
+
+.resume-icon svg,
+.card-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.resume-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.resume-title {
+  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* The size and the time each stay whole; the time drops to a line of its own when both don't fit. */
+.resume-meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.4em;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.resume-meta span {
+  white-space: nowrap;
+}
+
+.resume-time {
+  color: var(--accent);
+}
+
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
+  gap: 0.5rem;
 }
 
 .card-item {
@@ -252,13 +332,24 @@ button.primary {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.3rem;
-  padding: 0.85rem;
-  text-align: left;
-  border-radius: 1rem;
-  min-height: 9.5rem;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.9rem 0.25rem 0.65rem;
+  text-align: center;
+  border-radius: 0.85rem;
   position: relative;
+}
+
+/* A game in progress. */
+.card.ongoing::before {
+  content: '';
+  position: absolute;
+  top: 0.55rem;
+  left: 0.55rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent);
 }
 
 /* Sits on top of the card rather than inside it: buttons can't nest. */
@@ -266,21 +357,22 @@ button.primary {
   position: absolute;
   top: 0;
   right: 0;
-  width: 44px;
-  padding: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0.4rem 0.4rem 0 0;
   display: grid;
-  place-items: center;
+  place-items: start end;
   background: none;
   border: 0;
-  color: var(--muted);
+  color: var(--line);
 }
 
 .card-fav svg {
-  width: 1.3rem;
-  height: 1.3rem;
+  width: 1rem;
+  height: 1rem;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 2;
   stroke-linejoin: round;
 }
 
@@ -294,33 +386,16 @@ button.primary {
 
 .card-icon {
   display: block;
-  width: 2.6rem;
-  height: 2.6rem;
+  width: 2.25rem;
+  height: 2.25rem;
   color: var(--accent);
-}
-
-.card-icon svg {
-  width: 100%;
-  height: 100%;
 }
 
 .card-title {
-  font-weight: 700;
-  font-size: 1.05rem;
-}
-
-.card-blurb {
-  font-size: 0.8rem;
-  color: var(--muted);
-  line-height: 1.3;
-}
-
-.card-meta {
-  margin-top: auto;
-  font-size: 0.8rem;
   font-weight: 600;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .menu-note {

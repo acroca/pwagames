@@ -3,7 +3,8 @@ import { BEST_KEY, GameScreen, bestTimes, loadSession, sessionKey, type Saved } 
 import { openGuide } from './core/guide';
 import { LANGS, applyStatic, lang, onLangChange, setLang, t } from './core/i18n';
 import { load, loadRaw, save } from './core/storage';
-import { el, formatResult, formatTime, variantLabel } from './core/util';
+import type { GameModule } from './core/types';
+import { el, formatTime, variantLabel } from './core/util';
 import { GAMES } from './games/registry';
 import { initInstall, initShare } from './core/install';
 import { initNews } from './core/news';
@@ -66,35 +67,65 @@ function toggleFavourite(id: string) {
   list.querySelector<HTMLElement>(`[data-fav="${id}"]`)?.focus();
 }
 
+/** How many games in progress the menu offers to continue; the rest keep their dot in the grid. */
+const MAX_CONTINUE = 6;
+
+function openGame(id: string) {
+  history.pushState({ fromMenu: true }, '', `#/${id}`);
+  route();
+}
+
+function gameIcon(game: GameModule, className: string) {
+  const icon = el('span', className);
+  icon.innerHTML = game.icon;
+  icon.setAttribute('aria-hidden', 'true');
+  return icon;
+}
+
 function renderMenu() {
-  const best = bestTimes();
   const favourites = idSet(FAVOURITES_KEY);
+  const ongoing = new Map<string, Saved>();
+  for (const game of GAMES) {
+    const session = loadSession(game);
+    if (session && !session.solved && !session.lost && game.hasProgress(session.puzzle, session.state)) ongoing.set(game.id, session);
+  }
+  list.replaceChildren();
+
+  // Most recently played first; saves from before `at` existed go last.
+  const recent = GAMES.filter((g) => ongoing.has(g.id))
+    .sort((a, b) => (ongoing.get(b.id)!.at ?? 0) - (ongoing.get(a.id)!.at ?? 0))
+    .slice(0, MAX_CONTINUE);
+  if (recent.length) {
+    const row = el('div', 'resume-list');
+    for (const game of recent) {
+      const session = ongoing.get(game.id)!;
+      const btn = el('button', 'resume');
+      btn.type = 'button';
+      const text = el('span', 'resume-text');
+      const meta = el('span', 'resume-meta');
+      if (game.variants.length > 1) meta.append(el('span', '', variantLabel(game, session.variant)));
+      meta.append(el('span', 'resume-time', formatTime(session.elapsed)));
+      text.append(el('span', 'resume-title', t(game.title)), meta);
+      btn.append(gameIcon(game, 'resume-icon'), text);
+      btn.addEventListener('click', () => openGame(game.id));
+      row.append(btn);
+    }
+    list.append(el('h2', 'menu-heading', t('Continue')), row, el('h2', 'menu-heading', t('All games')));
+  }
+
   // Favourites first; the sort is stable, so each group keeps the registry order.
   const games = [...GAMES].sort((a, b) => Number(favourites.has(b.id)) - Number(favourites.has(a.id)));
-  list.replaceChildren();
+  const grid = el('div', 'cards');
   for (const game of games) {
     const item = el('div', 'card-item');
     const card = el('button', 'card');
     card.type = 'button';
-    const icon = el('span', 'card-icon');
-    icon.innerHTML = game.icon;
-    icon.setAttribute('aria-hidden', 'true');
-    const session = loadSession(game);
-    let meta = '';
-    if (session && !session.solved && !session.lost && game.hasProgress(session.puzzle, session.state)) {
-      meta = `▶ ${game.variants.length > 1 ? `${variantLabel(game, session.variant)} · ` : ''}${formatTime(session.elapsed)}`;
-    } else {
-      const times = game.variants
-        .filter((v) => `${game.id}:${v.id}` in best)
-        .map((v) => `${game.variants.length > 1 ? `${variantLabel(game, v.id)} ` : ''}${formatResult(best[`${game.id}:${v.id}`])}`);
-      if (times.length) meta = `★ ${times[0]}`;
+    card.append(gameIcon(game, 'card-icon'), el('span', 'card-title', t(game.title)));
+    if (ongoing.has(game.id)) {
+      card.classList.add('ongoing');
+      card.setAttribute('aria-label', `${t(game.title)} (${t('In progress')})`);
     }
-    card.append(icon, el('span', 'card-title', t(game.title)), el('span', 'card-blurb', t(game.blurb)));
-    if (meta) card.append(el('span', 'card-meta', meta));
-    card.addEventListener('click', () => {
-      history.pushState({ fromMenu: true }, '', `#/${game.id}`);
-      route();
-    });
+    card.addEventListener('click', () => openGame(game.id));
     const isFav = favourites.has(game.id);
     const fav = el('button', 'card-fav');
     fav.type = 'button';
@@ -104,8 +135,9 @@ function renderMenu() {
     fav.setAttribute('aria-label', t(isFav ? 'Remove {game} from favourites' : 'Add {game} to favourites', { game: t(game.title) }));
     fav.addEventListener('click', () => toggleFavourite(game.id));
     item.append(card, fav);
-    list.append(item);
+    grid.append(item);
   }
+  list.append(grid);
 }
 
 const screen = new GameScreen(() => {
