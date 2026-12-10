@@ -102,8 +102,10 @@ function renderMenu() {
       const btn = el('button', 'resume');
       btn.type = 'button';
       const text = el('span', 'resume-text');
-      const variant = game.variants.length > 1 ? `${variantLabel(game, session.variant)} · ` : '';
-      text.append(el('span', 'resume-title', t(game.title)), el('span', 'resume-meta', `${variant}${formatTime(session.elapsed)}`));
+      const meta = el('span', 'resume-meta');
+      if (game.variants.length > 1) meta.append(el('span', '', variantLabel(game, session.variant)));
+      meta.append(el('span', 'resume-time', formatTime(session.elapsed)));
+      text.append(el('span', 'resume-title', t(game.title)), meta);
       btn.append(gameIcon(game, 'resume-icon'), text);
       btn.addEventListener('click', () => openGame(game.id));
       row.append(btn);
