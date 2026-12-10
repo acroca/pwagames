@@ -1,0 +1,63 @@
+/** One thing a player would notice, in both languages. */
+export interface Change {
+  /** The day it shipped, as YYYY-MM-DD. */
+  date: string;
+  en: string;
+  es: string;
+}
+
+/**
+ * What's new, newest first: one short, plain sentence per change that a player would notice.
+ * Fixes nobody would miss and work under the hood stay out. A newer date than the last one a
+ * player has seen puts a dot on the menu's "What's new" link.
+ */
+export const CHANGES: Change[] = [
+  {
+    date: '2026-12-10',
+    en: 'This list of what’s new, so you can see what has changed since your last visit.',
+    es: 'Esta lista de novedades, para que veas qué ha cambiado desde tu última visita.',
+  },
+  {
+    date: '2026-12-10',
+    en: 'KenKen is now called Calcudoku. The game is the same.',
+    es: 'KenKen ahora se llama Calcudoku. El juego es el mismo.',
+  },
+  {
+    date: '2026-12-08',
+    en: 'Every game now has Easy, Medium and Hard levels.',
+    es: 'Todos los juegos tienen ahora niveles Fácil, Media y Difícil.',
+  },
+  {
+    date: '2026-12-05',
+    en: 'Alibi: the rooms are named on the board and the victim has a name.',
+    es: 'Coartada: las habitaciones tienen su nombre en el tablero y la víctima tiene nombre.',
+  },
+  {
+    date: '2026-12-03',
+    en: 'Times under a minute show tenths of a second.',
+    es: 'Los tiempos de menos de un minuto muestran décimas de segundo.',
+  },
+  {
+    date: '2026-11-18',
+    en: 'New game: Logic Grid, a clue puzzle of who has what.',
+    es: 'Nuevo juego: Cuadro lógico, un puzzle de pistas sobre quién tiene qué.',
+  },
+  {
+    date: '2026-11-18',
+    en: 'Number games can be played with a keyboard.',
+    es: 'Los juegos de números se pueden jugar con teclado.',
+  },
+  {
+    date: '2026-11-17',
+    en: 'New game: Alibi, a deduction game where you find the culprit.',
+    es: 'Nuevo juego: Coartada, un juego de deducción en el que encuentras al culpable.',
+  },
+  {
+    date: '2026-11-14',
+    en: 'New game: Take Ten, a number-pairing game.',
+    es: 'Nuevo juego: Suma 10, un juego de emparejar números.',
+  },
+];
+
+/** The date of the newest change. */
+export const latestChange = (): string => CHANGES[0].date;
