@@ -20,6 +20,8 @@ export interface Saved<P = BasePuzzle, S = unknown> {
   elapsed: number;
   solved: boolean;
   lost: boolean;
+  /** When it was last played, as `Date.now()`. Saves from before this was kept have none. */
+  at?: number;
 }
 
 export const sessionKey = (id: string) => `game:${id}`;
@@ -376,7 +378,7 @@ export class GameScreen {
   private persist() {
     const { game, session } = this;
     if (!game || !session) return;
-    save(sessionKey(game.id), { ...session, elapsed: this.elapsed() });
+    save(sessionKey(game.id), { ...session, elapsed: this.elapsed(), at: Date.now() });
   }
 
   private openSheet() {

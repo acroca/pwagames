@@ -78,6 +78,8 @@ export const ES: Record<string, string> = {
   'Language': 'Idioma',
   'Rules': 'Reglas',
   'All games': 'Todos los juegos',
+  'Continue': 'Continuar',
+  'In progress': 'En curso',
   'Undo': 'Deshacer',
   'Check': 'Comprobar',
   'New': 'Nuevo',
