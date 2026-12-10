@@ -38,7 +38,7 @@ describe('guides', () => {
       }
       for (const [style, spec] of e.lines ?? []) {
         // Corner coordinates may reach the far edge of the grid; centre coordinates stop one short of it.
-        const max = style === 'edge' || style === 'cross' ? 0 : 1;
+        const max = ['edge', 'cross', 'same', 'diff'].includes(style) ? 0 : 1;
         for (const point of spec.trim().split(/\s+/)) {
           const [x, y] = point.split(',').map(Number);
           expect(x >= 0 && x <= cols - max && y >= 0 && y <= rows.length - max, `${style} ${point}`).toBe(true);

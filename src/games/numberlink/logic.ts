@@ -127,7 +127,7 @@ export function countSolutions(p: Shape, limit = 2): number {
 }
 
 /** A random Hamiltonian path of the n×n grid (snake path shuffled by "backbite" moves). */
-function hamiltonianPath(rng: Rng, n: number): number[] {
+export function hamiltonianPath(rng: Rng, n: number): number[] {
   let path: number[] = [];
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) path.push(r * n + (r % 2 ? n - 1 - c : c));
   const near = (i: number) => {

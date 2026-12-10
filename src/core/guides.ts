@@ -12,6 +12,9 @@ export type LineStyle =
   | 'mercury-gap'
   | 'path-a'
   | 'path-b'
+  | 'trail'
+  | 'same'
+  | 'diff'
   | 'domino';
 
 export interface Drawing {
@@ -25,7 +28,7 @@ export interface Drawing {
   labels?: Record<string, string>;
   /** `dots` puts dots on the corners, `centres` in the squares, `bare` draws nothing. Defaults to a ruled grid. */
   board?: 'grid' | 'dots' | 'centres' | 'bare';
-  /** Lines over the grid, as `x,y` points: corners for `edge` and `cross`, square centres for the rest. */
+  /** Lines over the grid, as `x,y` points: corners for `edge`, `cross`, `same` and `diff`, square centres for the rest. */
   lines?: [LineStyle, string][];
   /** Marks the example as a correct position or as a broken rule. */
   mark?: 'ok' | 'bad';
@@ -1812,6 +1815,269 @@ const RAW: Record<string, RawGuide> = {
         'Con las edades, mira los extremos. Quien es mayor que otra persona no puede ser el más joven, y «un año más» descarta todavía más: las dos edades tienen que ser seguidas.',
         'Cuando en una fila o una columna de un grupo queda una sola casilla libre, ahí va el ✓.',
         'Los fáciles traen dos o tres pistas que dicen sin más quién tiene qué, y se resuelven con pocas pasadas por las pistas. Los difíciles no traen ninguna: se apoyan en lo que alguien no tiene, en elecciones entre dos y en edades, y hay que volver sobre las pistas muchas veces.',
+      ],
+    },
+  },
+
+  shikaku: {
+    goal: {
+      en: 'Cut the grid into rectangles so that each one holds exactly one number, and that number is how many squares it covers.',
+      es: 'Divide la cuadrícula en rectángulos de modo que cada uno contenga exactamente un número, y ese número sea la cantidad de casillas que ocupa.',
+    },
+    rules: {
+      en: [
+        'Every square belongs to exactly one rectangle. Rectangles never overlap, and a square shape counts as a rectangle too.',
+        'Each rectangle contains exactly one number.',
+        'The number is the area of its rectangle: a 6 can be 1×6, 2×3, 3×2 or 6×1, and a 1 is a single square.',
+      ],
+      es: [
+        'Cada casilla pertenece exactamente a un rectángulo. Los rectángulos nunca se solapan, y un cuadrado también cuenta como rectángulo.',
+        'Cada rectángulo contiene exactamente un número.',
+        'El número es el área de su rectángulo: un 6 puede ser 1×6, 2×3, 3×2 o 6×1, y un 1 es una sola casilla.',
+      ],
+    },
+    controls: {
+      en: [
+        'Drag from one corner of a rectangle to the opposite corner to draw it. While you drag, a badge shows how many squares it covers; it turns green when the rectangle fits its number.',
+        'Tap a rectangle to remove it. Tap a free square to make a rectangle of one. Drawing over other rectangles replaces them.',
+        'A rectangle takes a color when it holds one number equal to its area, and turns red when it doesn’t.',
+      ],
+      es: [
+        'Arrastra desde una esquina del rectángulo hasta la opuesta para dibujarlo. Mientras arrastras, una etiqueta indica cuántas casillas ocupa; se pone verde cuando el rectángulo encaja con su número.',
+        'Toca un rectángulo para quitarlo. Toca una casilla libre para hacer un rectángulo de una. Dibujar encima de otros rectángulos los sustituye.',
+        'Un rectángulo toma color cuando contiene un solo número igual a su área, y se pone rojo cuando no.',
+      ],
+    },
+    examples: [
+      ex(
+        { grid: ['4 . 2', '. . .', '. 3 .'], regions: ['a a b', 'a a b', 'c c c'], mark: 'ok' },
+        'A solved 3×3. The 4 has a 2×2 rectangle, the 2 a strip of two and the 3 a strip of three. Every square is used once.',
+        'Un 3×3 resuelto. El 4 tiene un rectángulo de 2×2, el 2 una tira de dos y el 3 una tira de tres. Cada casilla se usa una vez.',
+      ),
+      ex(
+        { grid: ['!3 !. !. !.'], regions: ['a a a a'], regionStyle: 'outline', mark: 'bad' },
+        'Not allowed: this rectangle covers four squares, but its number is 3.',
+        'No permitido: este rectángulo ocupa cuatro casillas, pero su número es 3.',
+      ),
+      ex(
+        { grid: ['!2 !2', '!. !.'], regions: ['a a', 'a a'], regionStyle: 'outline', mark: 'bad' },
+        'Not allowed: a rectangle with two numbers in it.',
+        'No permitido: un rectángulo con dos números dentro.',
+      ),
+    ],
+    tips: {
+      en: [
+        'Start with the numbers that fit only one way: one boxed in by its neighbours or by the edge, or a 5 or a 7, which can only be a straight strip.',
+        'Look for squares that only one number can reach. They belong to that number’s rectangle, and that often settles its shape.',
+        'When every way left to draw a number’s rectangle covers the same squares, those squares are taken: no other rectangle can use them.',
+        'Easy puzzles need only the first two tips, and Medium ones the third as well. Hard ones get stuck even then: try a shape for a number and, if it leaves a square that no rectangle can reach, rule that shape out.',
+      ],
+      es: [
+        'Empieza por los números que solo caben de una forma: uno encajonado entre sus vecinos o el borde, o un 5 o un 7, que solo pueden ser una tira recta.',
+        'Busca casillas a las que solo puede llegar un número. Pertenecen al rectángulo de ese número, y eso a menudo decide su forma.',
+        'Cuando todas las formas que le quedan al rectángulo de un número cubren las mismas casillas, esas casillas están ocupadas: ningún otro rectángulo puede usarlas.',
+        'Los fáciles solo piden los dos primeros consejos, y los medios también el tercero. Los difíciles se atascan incluso así: prueba una forma para un número y, si deja alguna casilla a la que ningún rectángulo llega, descártala.',
+      ],
+    },
+  },
+
+  suguru: {
+    goal: {
+      en: 'Fill every region with the numbers from 1 up to its size, so that equal numbers never touch.',
+      es: 'Rellena cada región con los números del 1 hasta su tamaño, sin que dos números iguales se toquen.',
+    },
+    rules: {
+      en: [
+        'A region of three squares holds 1, 2 and 3; a region of five holds 1 to 5. A region of a single square is always a 1.',
+        'Every number appears once in its region.',
+        'Two equal numbers can’t be neighbours, not even diagonally, whether or not they are in the same region.',
+      ],
+      es: [
+        'Una región de tres casillas contiene 1, 2 y 3; una de cinco, del 1 al 5. Una región de una sola casilla es siempre un 1.',
+        'Cada número aparece una vez en su región.',
+        'Dos números iguales no pueden ser vecinos, ni siquiera en diagonal, estén o no en la misma región.',
+      ],
+    },
+    controls: {
+      en: [
+        'Tap a square, then a number on the pad. Tap the same number again (or ⌫) to clear it.',
+        'Turn on Notes to pencil in candidates.',
+        'A number turns red when it repeats in its region, touches an equal one, or is too big for its region.',
+      ],
+      es: [
+        'Toca una casilla y luego un número del teclado. Toca el mismo número otra vez (o ⌫) para borrarlo.',
+        'Activa Notas para anotar candidatos.',
+        'Un número se pone rojo cuando se repite en su región, toca a otro igual o es demasiado grande para su región.',
+      ],
+    },
+    examples: [
+      ex(
+        { grid: ['1 3 2', '2 4 1', '1 3 2'], regions: ['a a b', 'a a b', 'c c c'], mark: 'ok' },
+        'A solved 3×3. The region of four holds 1 to 4, the region of two holds 1 and 2, and the bottom row 1 to 3. No two equal numbers touch, not even at a corner.',
+        'Un 3×3 resuelto. La región de cuatro contiene del 1 al 4, la de dos el 1 y el 2, y la fila de abajo del 1 al 3. No hay dos números iguales que se toquen, ni por una esquina.',
+      ),
+      ex(
+        { grid: ['!3 .', '. !3'], regions: ['a b', 'a b'], mark: 'bad' },
+        'Not allowed: two 3s touch at a corner. Diagonal neighbours count, even across regions.',
+        'No permitido: dos 3 se tocan por una esquina. Las vecinas en diagonal cuentan, aunque sean de regiones distintas.',
+      ),
+      ex(
+        { grid: ['1 !4 2'], regions: ['a a a'], mark: 'bad' },
+        'Not allowed: a region of three squares only holds 1, 2 and 3.',
+        'No permitido: una región de tres casillas solo contiene 1, 2 y 3.',
+      ),
+    ],
+    tips: {
+      en: [
+        'Start with the single squares (always 1) and with regions that are nearly full.',
+        'A number rules itself out of all eight squares around it. When that leaves a square with one candidate, write it in.',
+        'In every region, look for a number that fits in only one of its squares.',
+        'If a number can only go in two or three squares of a region, a square outside it that touches all of them can’t hold that number.',
+        'Easy puzzles need only the first three tips, and Medium ones the fourth as well. Hard ones get stuck: try a number and, if it leaves a square or a region with no way out, rule it out.',
+      ],
+      es: [
+        'Empieza por las casillas sueltas (siempre 1) y por las regiones casi llenas.',
+        'Un número se descarta a sí mismo en las ocho casillas que lo rodean. Si eso deja una casilla con un solo candidato, escríbelo.',
+        'En cada región, busca un número que solo quepa en una de sus casillas.',
+        'Si un número solo puede ir en dos o tres casillas de una región, una casilla de fuera que las toque todas no puede llevar ese número.',
+        'Los fáciles solo piden los tres primeros consejos, y los medios también el cuarto. Los difíciles se atascan: prueba un número y, si deja alguna casilla o región sin salida, descártalo.',
+      ],
+    },
+  },
+
+  trail: {
+    goal: {
+      en: 'Draw a single path that visits every square once and passes the numbers in order.',
+      es: 'Dibuja un único camino que pase una vez por cada casilla y recorra los números en orden.',
+    },
+    rules: {
+      en: [
+        'The path starts on 1 and ends on the highest number.',
+        'It runs from square to square horizontally or vertically, never diagonally.',
+        'It visits every square exactly once, so it never crosses itself or branches.',
+        'It reaches the numbers in increasing order: 1, then 2, then 3, and so on.',
+      ],
+      es: [
+        'El camino empieza en el 1 y termina en el número más alto.',
+        'Avanza de casilla en casilla en horizontal o vertical, nunca en diagonal.',
+        'Pasa exactamente una vez por cada casilla, así que nunca se cruza ni se ramifica.',
+        'Llega a los números en orden creciente: 1, luego 2, luego 3, y así sucesivamente.',
+      ],
+    },
+    controls: {
+      en: [
+        'Drag from square to square to draw. You can start anywhere, not only on 1, and draw the pieces you are sure of in any order.',
+        'Drag back the way you came to take a line away. A drag that starts along a line erases it, and a tap on a square clears its lines.',
+        'The part of the path joined to 1 is drawn stronger. A square turns red when it has too many lines or its number comes out of order.',
+      ],
+      es: [
+        'Arrastra de casilla en casilla para dibujar. Puedes empezar en cualquier sitio, no solo en el 1, y dibujar en cualquier orden los tramos de los que estés seguro.',
+        'Arrastra hacia atrás por donde has venido para quitar una línea. Si empiezas a arrastrar sobre una línea, la borras, y un toque en una casilla quita sus líneas.',
+        'El tramo unido al 1 se dibuja más fuerte. Una casilla se pone roja cuando tiene demasiadas líneas o su número llega fuera de orden.',
+      ],
+    },
+    examples: [
+      ex(
+        { grid: ['(1:t) . (2:t)', '. (3:t) .', '. . (4:t)'], lines: [['trail', '0,0 2,0 2,1 0,1 0,2 2,2']], mark: 'ok' },
+        'A solved 3×3. The path starts on 1, passes 2 and 3 in order, ends on 4 and uses every square.',
+        'Un 3×3 resuelto. El camino empieza en el 1, pasa por el 2 y el 3 en orden, termina en el 4 y usa todas las casillas.',
+      ),
+      ex(
+        { grid: ['(1:t) !(3:t) (2:t)'], lines: [['trail', '0,0 2,0']], mark: 'bad' },
+        'Not allowed: the path reaches 3 before 2.',
+        'No permitido: el camino llega al 3 antes que al 2.',
+      ),
+    ],
+    tips: {
+      en: [
+        'A square with only two ways in must use both. The corners of the grid are always like that, unless the path starts or ends there.',
+        'The path stops only on 1 and on the highest number, so any other dead end is a mistake.',
+        'Don’t cut the grid in two: the path could never come back for the squares left behind.',
+        'The stretch between two numbers in a row, like 4 and 5, has no other number on it. Work out which squares only that stretch can pick up, and its route is often settled.',
+        'Easy puzzles have more numbers, so every stretch is short. Hard ones have few numbers and long stretches: try a step and take it back if it strands a square or closes a loop.',
+      ],
+      es: [
+        'Una casilla con solo dos entradas debe usar las dos. Las esquinas de la cuadrícula siempre son así, salvo que el camino empiece o termine en ellas.',
+        'El camino solo se detiene en el 1 y en el número más alto, así que cualquier otro callejón sin salida es un error.',
+        'No partas la cuadrícula en dos: el camino no podría volver a por las casillas que quedan atrás.',
+        'El tramo entre dos números seguidos, como el 4 y el 5, no pasa por ningún otro número. Mira qué casillas solo puede recoger ese tramo, y su ruta suele quedar decidida.',
+        'Los fáciles tienen más números y por tanto tramos cortos. Los difíciles tienen pocos números y tramos largos: prueba un paso y deshazlo si deja una casilla aislada o cierra un bucle.',
+      ],
+    },
+  },
+
+  balance: {
+    goal: {
+      en: 'Fill the grid with circles and diamonds so that every row and column is half and half, following the signs.',
+      es: 'Rellena la cuadrícula con círculos y rombos de modo que cada fila y columna quede mitad y mitad, respetando los signos.',
+    },
+    rules: {
+      en: [
+        'Every row and every column holds as many circles as diamonds.',
+        'Never three equal shapes in a row, across or down.',
+        'An = between two squares means they hold the same shape.',
+        'A × between two squares means they hold different shapes.',
+      ],
+      es: [
+        'Cada fila y cada columna contiene tantos círculos como rombos.',
+        'Nunca tres formas iguales seguidas, ni en horizontal ni en vertical.',
+        'Un = entre dos casillas significa que llevan la misma forma.',
+        'Un × entre dos casillas significa que llevan formas distintas.',
+      ],
+    },
+    controls: {
+      en: [
+        'Tap a square to cycle: circle → diamond → empty. Drag to paint several squares.',
+        'Squares on a grey background are given and can’t be changed.',
+        'Shapes get a red outline when three are in a row or a line has too many of one kind. A sign turns red when its two squares break it.',
+      ],
+      es: [
+        'Toca una casilla para alternar: círculo → rombo → vacía. Arrastra para pintar varias casillas.',
+        'Las casillas con fondo gris vienen dadas y no se pueden cambiar.',
+        'Las formas se rodean de rojo cuando hay tres seguidas o una línea tiene demasiadas de un tipo. Un signo se pone rojo cuando sus dos casillas lo incumplen.',
+      ],
+    },
+    examples: [
+      ex(
+        [':circle :circle *:diamond'],
+        'Two circles side by side: the next square must be a diamond, or there would be three in a row.',
+        'Dos círculos juntos: la casilla siguiente debe ser un rombo, o habría tres seguidos.',
+      ),
+      ex(
+        { grid: [':circle *:circle', ':circle *:diamond'], lines: [['same', '1,0.5'], ['diff', '1,1.5']] },
+        'The signs sit on the line between two squares. In the top row the = copies the circle across; in the bottom row the × asks for the other shape.',
+        'Los signos van sobre la línea entre dos casillas. En la fila de arriba el = copia el círculo; en la de abajo el × pide la otra forma.',
+      ),
+      ex(
+        [':circle :diamond :circle :circle *:diamond *:diamond'],
+        'This row of six already has its three circles, so the two squares left are diamonds.',
+        'Esta fila de seis ya tiene sus tres círculos, así que las dos casillas que quedan son rombos.',
+      ),
+      ex(
+        { grid: [':circle *:diamond *:diamond'], lines: [['same', '2,0.5']] },
+        'The two squares joined by = hold the same shape. Two circles would make three in a row with the one before them, so both are diamonds.',
+        'Las dos casillas unidas por = llevan la misma forma. Dos círculos harían tres seguidos con el anterior, así que ambas son rombos.',
+      ),
+      ex(
+        { grid: ['!:diamond !:diamond !:diamond'], mark: 'bad' },
+        'Not allowed: three diamonds in a row.',
+        'No permitido: tres rombos seguidos.',
+      ),
+    ],
+    tips: {
+      en: [
+        'Two equal shapes side by side get the other shape on both ends. Two equal shapes with a gap between them get the other shape in the gap.',
+        'Once a row or column has half its squares of one shape, the rest are the other shape.',
+        'A sign with one side known gives you the other side straight away.',
+        'An = with both sides empty still helps: the pair can’t sit next to a third equal shape, and it takes two of that line’s places for one shape.',
+        'Easy puzzles need only the first three tips. Medium and Hard ones make you look at a whole row or column: go through the ways left to fill it and keep what they all agree on. Hard ones ask for that again and again.',
+      ],
+      es: [
+        'Dos formas iguales juntas llevan la otra forma en los dos extremos. Dos formas iguales con un hueco en medio llevan la otra forma en el hueco.',
+        'Cuando una fila o columna ya tiene la mitad de sus casillas de una forma, el resto son de la otra.',
+        'Un signo con un lado conocido te da el otro lado enseguida.',
+        'Un = con los dos lados vacíos también ayuda: la pareja no puede quedar junto a una tercera forma igual, y ocupa dos de los sitios de esa línea para una misma forma.',
+        'Los fáciles solo piden los tres primeros consejos. Los medios y difíciles te hacen mirar una fila o columna entera: repasa las maneras que quedan de rellenarla y quédate con lo que tienen todas en común. Los difíciles lo piden una y otra vez.',
       ],
     },
   },

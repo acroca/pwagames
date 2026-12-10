@@ -1053,7 +1053,8 @@ button.primary {
   border-color: rgba(15, 23, 42, 0.25);
 }
 .board-queens .walls,
-.board-calcudoku .walls {
+.board-calcudoku .walls,
+.board-shikaku .walls {
   --wall: 3px;
   /* Half a pixel up and left keeps the odd-width stroke on whole pixels, over the thin grid line. */
   transform: translate(-0.5px, -0.5px);
@@ -1850,6 +1851,36 @@ button.primary {
   fill: hsl(var(--h) 65% 42%);
 }
 
+.ex-line.ex-trail {
+  stroke: var(--accent);
+  stroke-width: 0.22;
+}
+
+.ex-waypoint {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 0.06;
+}
+
+.ex-shape-circle {
+  fill: var(--circle);
+}
+
+.ex-shape-diamond {
+  fill: var(--diamond);
+}
+
+.ex-sign-disc {
+  fill: var(--surface);
+  stroke: var(--line-strong);
+  stroke-width: 0.025;
+}
+
+.ex-text.ex-sign-mark {
+  font-size: 0.24px;
+  font-weight: 800;
+}
+
 .ex-domino {
   fill: color-mix(in srgb, var(--accent) 16%, transparent);
   stroke: var(--accent);
@@ -2488,20 +2519,25 @@ button.primary {
   box-shadow: inset 0 0 0 3px var(--bad);
 }
 
-/* Jigsaw Sudoku */
-.board-jigsaw .cell {
+/* Jigsaw Sudoku and Suguru: tinted regions under the number pad's highlights */
+.board-jigsaw .cell,
+.board-suguru .cell {
   background: var(--tint);
 }
-.board-jigsaw .cell.rel {
+.board-jigsaw .cell.rel,
+.board-suguru .cell.rel {
   background: color-mix(in srgb, var(--highlight) 55%, var(--tint));
 }
-.board-jigsaw .cell.same {
+.board-jigsaw .cell.same,
+.board-suguru .cell.same {
   background: color-mix(in srgb, var(--accent) 24%, var(--tint));
 }
-.board-jigsaw .cell.sel {
+.board-jigsaw .cell.sel,
+.board-suguru .cell.sel {
   background: color-mix(in srgb, var(--accent) 40%, var(--tint));
 }
-.board-jigsaw .cell.wrong {
+.board-jigsaw .cell.wrong,
+.board-suguru .cell.wrong {
   background: color-mix(in srgb, var(--bad) 30%, var(--surface));
 }
 
@@ -2929,4 +2965,169 @@ button.primary {
 }
 .screen:has(.board-logicgrid) .toolbar > :not(.lg-clues) {
   flex: none;
+}
+
+/* Shikaku */
+.board-shikaku .num {
+  font-size: calc(var(--cell) * 0.5);
+  font-weight: 700;
+  pointer-events: none;
+}
+.board-shikaku .cell.ok {
+  background: color-mix(in srgb, hsl(var(--h) 75% 55%) 30%, var(--surface));
+}
+.board-shikaku .cell.bad {
+  background: color-mix(in srgb, var(--bad) 20%, var(--surface));
+}
+.board-shikaku .cell.bad .num {
+  color: var(--bad);
+}
+.board-shikaku .cell.preview {
+  box-shadow: inset 0 0 0 var(--cell) color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.board-shikaku .cell.wrong {
+  box-shadow: inset 0 0 0 3px var(--bad);
+}
+.board-shikaku .size-badge {
+  position: absolute;
+  left: calc(var(--cell) * var(--x));
+  top: calc(var(--cell) * var(--y));
+  transform: translate(-50%, -50%);
+  min-width: 1.7rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+.board-shikaku .size-badge.ok {
+  background: var(--good);
+}
+.board-shikaku.solved .num {
+  animation: pop 0.4s ease-out;
+}
+
+/* Trail */
+.board-trail,
+.board-balance {
+  position: relative;
+}
+.board-trail .trail-art,
+.board-balance .signs {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.board-trail .cell.on {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+.board-trail .cell.bad {
+  background: color-mix(in srgb, var(--bad) 22%, var(--surface));
+}
+.board-trail .ln {
+  stroke: transparent;
+  stroke-width: 0.3;
+  stroke-linecap: round;
+}
+.board-trail .ln.on {
+  stroke: color-mix(in srgb, var(--accent) 45%, var(--surface));
+}
+.board-trail .ln.on.main {
+  stroke: var(--accent);
+}
+.board-trail .ln.wrong {
+  stroke: var(--bad);
+}
+.board-trail .disc {
+  fill: var(--surface);
+  stroke: var(--fg);
+  stroke-width: 0.06;
+}
+.board-trail .num {
+  fill: var(--fg);
+  font-size: 0.34px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+}
+.board-trail .disc.reached {
+  stroke: var(--accent);
+}
+.board-trail .disc.reached + .num {
+  fill: var(--accent);
+}
+.board-trail .disc.bad {
+  stroke: var(--bad);
+}
+.board-trail .disc.bad + .num {
+  fill: var(--bad);
+}
+.board-trail.solved .disc {
+  animation: pop 0.4s ease-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Balance */
+.board-balance,
+.ex-svg {
+  --circle: #0d9488;
+  --diamond: #db2777;
+}
+@media (prefers-color-scheme: dark) {
+  .board-balance,
+  .ex-svg {
+    --circle: #2dd4bf;
+    --diamond: #f472b6;
+  }
+}
+.board-balance .cell.given {
+  background: var(--given);
+}
+.board-balance .v0 .shape {
+  width: 54%;
+  height: 54%;
+  border-radius: 50%;
+  background: var(--circle);
+}
+.board-balance .v1 .shape {
+  width: 42%;
+  height: 42%;
+  border-radius: 12%;
+  background: var(--diamond);
+  transform: rotate(45deg);
+}
+.board-balance .cell.clash .shape {
+  outline: 3px solid var(--bad);
+  outline-offset: 2px;
+}
+.board-balance .cell.wrong {
+  box-shadow: inset 0 0 0 3px var(--bad);
+}
+.board-balance .sign circle {
+  fill: var(--surface);
+  stroke: var(--line-strong);
+  stroke-width: 0.025;
+}
+.board-balance .sign text {
+  fill: var(--fg);
+  font-size: 0.24px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+.board-balance .sign.bad circle {
+  fill: var(--bad);
+  stroke: var(--bad);
+}
+.board-balance .sign.bad text {
+  fill: #fff;
+}
+.board-balance.solved .shape {
+  animation: pop 0.4s ease-out;
 }

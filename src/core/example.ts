@@ -45,10 +45,15 @@ function parse(tok: string): Cell {
   return { kind: 'cell', flags, text: text === '.' ? '' : text };
 }
 
-/** Draws the content of a square centred on (cx, cy). Glyphs start with `:`; `(n)` is a numbered disc. */
+/** Draws the content of a square centred on (cx, cy). Glyphs start with `:`; `(n)` is a numbered disc (`(n:t)` a ring). */
 function drawGlyph(out: SVGElement, cell: Cell, cx: number, cy: number) {
   const t = cell.text;
-  const disc = /^\((.+?)(?::([a-c]))?\)$/.exec(t);
+  const disc = /^\((.+?)(?::([a-c]|t))?\)$/.exec(t);
+  if (disc?.[2] === 't') {
+    // A number on a Trail board: a ring that covers the path under it.
+    out.append(svg('circle', 'ex-waypoint', { cx, cy, r: 0.33 }), svg('text', 'ex-text ex-small', { x: cx, y: cy }, disc[1]));
+    return;
+  }
   if (disc) {
     out.append(svg('circle', disc[2] ? `ex-disc ex-path-${disc[2]}` : 'ex-island', { cx, cy, r: 0.34 }));
     out.append(svg('text', disc[2] ? 'ex-text ex-on-disc' : 'ex-text ex-small', { x: cx, y: cy }, disc[1]));
@@ -64,6 +69,12 @@ function drawGlyph(out: SVGElement, cell: Cell, cx: number, cy: number) {
     }
     case ':dot':
       out.append(svg('circle', 'ex-dot', { cx, cy, r: 0.09 }));
+      return;
+    case ':circle':
+      out.append(svg('circle', 'ex-shape-circle', { cx, cy, r: 0.26 }));
+      return;
+    case ':diamond':
+      out.append(svg('rect', 'ex-shape-diamond', { x: cx - 0.2, y: cy - 0.2, width: 0.4, height: 0.4, rx: 0.05, transform: `rotate(45 ${cx} ${cy})` }));
       return;
     case ':o':
       out.append(svg('circle', 'ex-ring', { cx, cy, r: 0.36 }));
@@ -108,7 +119,7 @@ const pts = (spec: string, shift: number) =>
 
 const poly = (points: [number, number][]) => points.map(([x, y]) => `${x},${y}`).join(' ');
 
-/** Draws one overlay line. Corner coordinates for `edge` and `cross`, square centres for everything else. */
+/** Draws one overlay line. Corner coordinates for `edge`, `cross`, `same` and `diff`, square centres for everything else. */
 function drawLine(out: SVGElement, style: LineStyle, spec: string) {
   if (style === 'edge') {
     out.append(svg('polyline', 'ex-line ex-loop', { points: poly(pts(spec, 0)) }));
@@ -118,6 +129,14 @@ function drawLine(out: SVGElement, style: LineStyle, spec: string) {
     for (const [x, y] of pts(spec, 0)) {
       const d = 0.1;
       out.append(svg('path', 'ex-cross ex-cross-small', { d: `M${x - d} ${y - d}L${x + d} ${y + d}M${x + d} ${y - d}L${x - d} ${y + d}` }));
+    }
+    return;
+  }
+  if (style === 'same' || style === 'diff') {
+    // Balance signs, on the line between two squares.
+    for (const [x, y] of pts(spec, 0)) {
+      out.append(svg('circle', 'ex-sign-disc', { cx: x, cy: y, r: 0.16 }));
+      out.append(svg('text', 'ex-text ex-sign-mark', { x, y }, style === 'same' ? '=' : '×'));
     }
     return;
   }

@@ -27,6 +27,10 @@ import { generate as jigsaw } from './jigsaw/logic';
 import { generate as taketen } from './taketen/logic';
 import { generate as alibi } from './alibi/logic';
 import { generate as logicgrid } from './logicgrid/logic';
+import { generate as shikaku } from './shikaku/logic';
+import { generate as suguru } from './suguru/logic';
+import { generate as trail } from './trail/logic';
+import { generate as balance } from './balance/logic';
 
 /** Puzzle generators by game id. Imported by the generation worker, so keep this free of DOM code. */
 export const GENERATORS: Record<string, (variant: string, seed: number, extra?: any) => unknown> = {
@@ -59,4 +63,8 @@ export const GENERATORS: Record<string, (variant: string, seed: number, extra?: 
   taketen,
   alibi,
   logicgrid,
+  shikaku,
+  suguru,
+  trail,
+  balance,
 };
