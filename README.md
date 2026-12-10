@@ -5,7 +5,7 @@
 
 **[▶ Play at acroca.com/pwagames](https://acroca.com/pwagames/)**
 
-A free, open-source Progressive Web App with twenty-nine logic puzzle games, designed for phones.
+A free, open-source Progressive Web App with thirty-three logic puzzle games, designed for phones.
 No ads, no accounts, works offline.
 
 Every puzzle is generated on the fly, has exactly one solution, and can be solved by logic
@@ -264,6 +264,38 @@ The classic clue puzzle. A few people each have one item from every group — a 
 **Sizes:** 5 people with 1 group, 4 or 5 people with 2 groups, 4 people with 3 groups
 
 <img src="docs/logicgrid.png" width="240" alt="Logic Grid" />
+
+### Shikaku
+
+Cut the grid into rectangles. Each rectangle holds exactly one number, and that number is its area.
+
+**Sizes:** 6×6, 8×8, 10×10
+
+<img src="docs/shikaku.png" width="240" alt="Shikaku" />
+
+### Suguru (Tectonic)
+
+The grid is cut into regions of one to five cells. A region of three holds 1, 2 and 3, a region of five holds 1 to 5, and equal numbers never touch, not even diagonally.
+
+**Sizes:** 5×5, 6×6, 8×8
+
+<img src="docs/suguru.png" width="240" alt="Suguru" />
+
+### Trail
+
+Draw one path that visits every cell once. It starts on 1, ends on the highest number and passes the numbers in between in order.
+
+**Sizes:** 5×5, 6×6, 7×7
+
+<img src="docs/trail.png" width="240" alt="Trail" />
+
+### Balance
+
+Fill the grid with circles and diamonds. Every row and column holds as many of one as of the other and never three equal in a row, and the signs between cells say whether the two hold the same shape (=) or different ones (×).
+
+**Sizes:** 6×6, 8×8
+
+<img src="docs/balance.png" width="240" alt="Balance" />
 
 ## Shared features
 

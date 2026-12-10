@@ -14,6 +14,11 @@ export interface Change {
 export const CHANGES: Change[] = [
   {
     date: '2026-12-10',
+    en: 'Four new games: Shikaku, Suguru, Trail and Balance.',
+    es: 'Cuatro juegos nuevos: Shikaku, Suguru, Sendero y Equilibrio.',
+  },
+  {
+    date: '2026-12-10',
     en: 'A shorter menu: just icons and names, with the games you have in progress at the top.',
     es: 'Un menú más corto: solo iconos y nombres, con las partidas que tienes en curso arriba.',
   },

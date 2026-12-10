@@ -28,6 +28,10 @@ import { jigsaw } from './jigsaw';
 import { taketen } from './taketen';
 import { alibi } from './alibi';
 import { logicgrid } from './logicgrid';
+import { shikaku } from './shikaku';
+import { suguru } from './suguru';
+import { trail } from './trail';
+import { balance } from './balance';
 
 /** Games in menu order. */
-export const GAMES: GameModule[] = [nonogram, binairo, queens, sudoku, jigsaw, killer, calcudoku, futoshiki, skyscrapers, kakuro, hitori, nurikabe, slitherlink, minesweeper, tents, lightup, bridges, battleships, masyu, norinori, fillomino, kuromasu, dominosa, numberlink, thermometers, mosaic, taketen, alibi, logicgrid];
+export const GAMES: GameModule[] = [nonogram, binairo, queens, sudoku, jigsaw, killer, calcudoku, futoshiki, skyscrapers, kakuro, hitori, nurikabe, slitherlink, minesweeper, tents, lightup, bridges, battleships, masyu, norinori, fillomino, kuromasu, dominosa, numberlink, thermometers, mosaic, taketen, alibi, logicgrid, shikaku, suguru, trail, balance];
