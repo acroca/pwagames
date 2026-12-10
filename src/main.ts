@@ -193,6 +193,17 @@ document.addEventListener(
 );
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
+// iOS shows its text-selection magnifier on a double-tap-and-hold or -drag, even with
+// user-select: none. Cancelling the touchstart is the only way to stop it; boards take
+// their input from pointer events, which still fire.
+document.addEventListener(
+  'touchstart',
+  (e) => {
+    if (e.cancelable && e.target instanceof Element && e.target.closest('.board')) e.preventDefault();
+  },
+  { passive: false },
+);
+
 initInstall();
 initShare();
 applyStatic();
