@@ -3,7 +3,7 @@ import { binairo } from './binairo';
 import { futoshiki } from './futoshiki';
 import { hitori } from './hitori';
 import { kakuro } from './kakuro';
-import { kenken } from './kenken';
+import { calcudoku } from './calcudoku';
 import { killer } from './killer';
 import { minesweeper } from './minesweeper';
 import { nonogram } from './nonogram';
@@ -30,4 +30,4 @@ import { alibi } from './alibi';
 import { logicgrid } from './logicgrid';
 
 /** Games in menu order. */
-export const GAMES: GameModule[] = [nonogram, binairo, queens, sudoku, jigsaw, killer, kenken, futoshiki, skyscrapers, kakuro, hitori, nurikabe, slitherlink, minesweeper, tents, lightup, bridges, battleships, masyu, norinori, fillomino, kuromasu, dominosa, numberlink, thermometers, mosaic, taketen, alibi, logicgrid];
+export const GAMES: GameModule[] = [nonogram, binairo, queens, sudoku, jigsaw, killer, calcudoku, futoshiki, skyscrapers, kakuro, hitori, nurikabe, slitherlink, minesweeper, tents, lightup, bridges, battleships, masyu, norinori, fillomino, kuromasu, dominosa, numberlink, thermometers, mosaic, taketen, alibi, logicgrid];

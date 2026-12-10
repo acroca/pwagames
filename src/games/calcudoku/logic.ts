@@ -10,7 +10,7 @@ export interface Cage {
   target: number;
 }
 
-export interface KenKenPuzzle {
+export interface CalcudokuPuzzle {
   size: number;
   cages: Cage[];
   /** Row-major solution, values 1..size. */
@@ -28,7 +28,7 @@ export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '5';
 
 /** Index of the cage containing each cell. */
-export function cageOf(puzzle: KenKenPuzzle): number[] {
+export function cageOf(puzzle: CalcudokuPuzzle): number[] {
   const out = new Array<number>(puzzle.size * puzzle.size).fill(-1);
   puzzle.cages.forEach((cage, ci) => {
     for (const i of cage.cells) out[i] = ci;
@@ -85,7 +85,7 @@ export interface SolverContext {
 }
 
 /** Precomputes the lookup tables used by the solver techniques. Exposed for tests. */
-export function createContext(puzzle: KenKenPuzzle): SolverContext {
+export function createContext(puzzle: CalcudokuPuzzle): SolverContext {
   const n = puzzle.size;
   const lines: number[][] = [];
   for (let r = 0; r < n; r++) lines.push(Array.from({ length: n }, (_, c) => r * n + c));
@@ -351,7 +351,7 @@ const toGrid = (cand: Uint16Array): number[] => Array.from(cand, (m) => (POP[m] 
  * What `solveLogic` deduces, without grading the solve: quicker, for the many puzzles that generation tries and
  * mostly throws away.
  */
-function deduce(puzzle: KenKenPuzzle): { solved: boolean; grid: number[] } {
+function deduce(puzzle: CalcudokuPuzzle): { solved: boolean; grid: number[] } {
   const ctx = createContext(puzzle);
   const cand = new Uint16Array(ctx.n * ctx.n).fill(ctx.full);
   const ok = propagate(ctx, cand, QUICK);
@@ -366,7 +366,7 @@ function deduce(puzzle: KenKenPuzzle): { solved: boolean; grid: number[] } {
  * often a tier then got things going again. Unsolved cells are 0 in `grid`.
  */
 export function solveLogic(
-  puzzle: KenKenPuzzle,
+  puzzle: CalcudokuPuzzle,
   maxTier = SUBSETS,
 ): { solved: boolean; grid: number[]; steps: number[] } {
   const ctx = createContext(puzzle);
@@ -385,7 +385,7 @@ export function solveLogic(
 }
 
 /** Counts solutions (up to `limit`) with propagation plus backtracking on the most constrained cell. */
-export function countSolutions(puzzle: KenKenPuzzle, limit = 2): number {
+export function countSolutions(puzzle: CalcudokuPuzzle, limit = 2): number {
   const ctx = createContext(puzzle);
   let count = 0;
   const search = (cand: Uint16Array) => {
@@ -410,7 +410,7 @@ export function countSolutions(puzzle: KenKenPuzzle, limit = 2): number {
 }
 
 /** Independent checker: Latin square of 1..size, cages partition the grid and meet their targets. */
-export function validate(puzzle: KenKenPuzzle, grid: number[]): boolean {
+export function validate(puzzle: CalcudokuPuzzle, grid: number[]): boolean {
   const n = puzzle.size;
   if (grid.length !== n * n || grid.some((v) => !Number.isInteger(v) || v < 1 || v > n)) return false;
   for (let a = 0; a < n; a++) {
@@ -582,12 +582,12 @@ const TRIES = 100;
  * left unsolved (or re-partitions) until it is logic-solvable. The variant is a size followed by a difficulty
  * suffix (see `VARIANTS`); unknown ones are generated as the default.
  */
-export function generate(variant: string, seed: number): KenKenPuzzle {
+export function generate(variant: string, seed: number): CalcudokuPuzzle {
   const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
   const n = Number(size);
   const level = LEVELS[difficulty];
   const rng = mulberry32(seed);
-  let best: KenKenPuzzle | null = null;
+  let best: CalcudokuPuzzle | null = null;
   let bestMiss = Infinity;
   for (let tries = 1; ; ) {
     const solution = latinSquare(rng, n);
@@ -596,7 +596,7 @@ export function generate(variant: string, seed: number): KenKenPuzzle {
       if (!parts) continue;
       let cages = parts.map((cells) => makeCage(rng, cells, solution, n));
       for (let round = 0; round < 4; round++) {
-        const puzzle: KenKenPuzzle = { size: n, cages, solution, variant: size + difficulty, seed };
+        const puzzle: CalcudokuPuzzle = { size: n, cages, solution, variant: size + difficulty, seed };
         const { solved, grid } = deduce(puzzle);
         if (solved && grid.every((v, i) => v === solution[i]) && countSolutions(puzzle) === 1) {
           const miss = level.miss(solveLogic(puzzle).steps, n);
