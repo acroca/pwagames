@@ -88,6 +88,34 @@ test('a puzzle is still created after an abandoned one was cancelled', async ({ 
   await expect(page.locator('#loading')).toBeHidden();
 });
 
+test('the next puzzle is made while this one is played, and used', async ({ page }) => {
+  page.on('dialog', (d) => d.accept());
+  // Counts the puzzles asked of the worker.
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    const w = window as unknown as { asked: number };
+    w.asked = 0;
+    Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+      w.asked++;
+      (post as (...a: unknown[]) => void).apply(this, args);
+    } as typeof post;
+  });
+  const asked = () => page.evaluate(() => (window as unknown as { asked: number }).asked);
+  const seed = () => page.evaluate(() => JSON.parse(localStorage.getItem('pwagames:game:binairo')!).puzzle.seed as number);
+  await open(page, 'binairo');
+  expect(await asked()).toBe(1);
+  const first = await seed();
+  await page.locator('.board-binairo .cell:not(.given)').first().click();
+  await expect.poll(asked).toBe(2);
+  await page.locator('#more').click();
+  await page.getByRole('button', { name: 'New puzzle' }).click();
+  await expect.poll(seed).not.toBe(first);
+  await expect(page.locator('.board-binairo')).toBeVisible();
+  await expect(page.locator('#loading')).toBeHidden();
+  // The new board came from the puzzle made ahead, and no other was asked for: this one is untouched.
+  expect(await asked()).toBe(2);
+});
+
 test('undoing a restart gives the clock back with the board', async ({ page }) => {
   page.on('dialog', (d) => d.accept());
   await open(page, 'sudoku');

@@ -157,19 +157,23 @@ function propagators(p: Shape): Propagator[] {
 
   // One loop only: a closed loop must be the whole answer, and a path can't close early.
   const pearlCells = p.pearls.flatMap((x, i) => (x ? [i] : []));
+  // The two cells of every edge, looked up once: this rule runs more than any other.
+  const endA = new Int32Array(edgeCount(n));
+  const endB = new Int32Array(edgeCount(n));
+  for (let e = 0; e < endA.length; e++) [endA[e], endB[e]] = edgeCells(n, e);
+  const parent = new Int32Array(n * n);
+  const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x])));
   props.push((d) => {
     const total = d.length;
     const deg = new Int8Array(n * n);
-    const parent = Array.from({ length: n * n }, (_, i) => i);
-    const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+    for (let i = 0; i < n * n; i++) parent[i] = i;
     let yesCount = 0;
     for (let e = 0; e < total; e++) {
       if (d[e] !== YES) continue;
       yesCount++;
-      const [a, b] = edgeCells(n, e);
-      deg[a]++;
-      deg[b]++;
-      parent[find(a)] = find(b);
+      deg[endA[e]]++;
+      deg[endB[e]]++;
+      parent[find(endA[e])] = find(endB[e]);
     }
     if (yesCount === 0) return true;
     const size = new Map<number, number>();

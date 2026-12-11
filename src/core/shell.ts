@@ -1,5 +1,5 @@
 import { trackPlay } from './analytics';
-import { cancelGeneration, generatePuzzle } from './generate';
+import { cancelGeneration, generatePuzzle, preparePuzzle, takePrepared } from './generate';
 import { openGuide } from './guide';
 import { t } from './i18n';
 import { randomSeed } from './rng';
@@ -122,9 +122,11 @@ export class GameScreen {
   private async newPuzzle(variant: string) {
     const game = this.game!;
     const token = ++this.loadToken;
-    // Whatever was being generated is no longer wanted: free the worker for this one.
     this.setLoading(false);
-    cancelGeneration();
+    // A puzzle made ahead for this is used. Failing that, whatever is being generated is no longer wanted: free
+    // the worker for this one.
+    const prepared = game.initialPuzzle ? null : takePrepared<BasePuzzle>(game.id, variant);
+    if (!prepared) cancelGeneration();
     this.persist();
     this.view?.destroy?.();
     this.view = null;
@@ -141,7 +143,7 @@ export class GameScreen {
     } else {
       this.setLoading(true);
       try {
-        puzzle = await generatePuzzle<BasePuzzle>(game.id, variant, seed);
+        puzzle = await (prepared ?? generatePuzzle<BasePuzzle>(game.id, variant, seed));
       } catch (err) {
         if (token !== this.loadToken) return;
         console.error(err);
@@ -266,6 +268,17 @@ export class GameScreen {
     if (!session) return;
     if (session.solved) this.showWin();
     if (session.lost) this.showLoss();
+    this.prepareNext();
+  }
+
+  /**
+   * Has the next puzzle made in the background once the player is into this one, so that "Next puzzle" doesn't
+   * keep them waiting. Not before the first move: someone only looking around shouldn't cost a generation.
+   */
+  private prepareNext() {
+    const { game, session } = this;
+    if (!game || !session || game.initialPuzzle) return;
+    if (this.finished || game.hasProgress(session.puzzle, session.state)) preparePuzzle(game.id, session.variant, randomSeed());
   }
 
   private updateChrome() {

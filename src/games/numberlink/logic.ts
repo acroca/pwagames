@@ -29,7 +29,7 @@ export const SIZES: { id: string; label: string }[] = [
 export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '6';
 
-/** Ways of cutting one random path that Easy and Hard try before drawing another (Medium draws one per try). */
+/** Ways of cutting one random path that are tried before drawing another: the path is the costly part. */
 const CUTS_PER_PATH = 20;
 /** Tries after which Easy stops insisting on a layout that needs no lookahead. */
 const EASY_TRIES = 20_000;
@@ -202,7 +202,7 @@ export function generate(variant: string, seed: number): NumberlinkPuzzle {
   let best: { p: NumberlinkPuzzle; lookaheads: number } | null = null;
   for (let tries = 0, layouts = 0; ; ) {
     const path = hamiltonianPath(rng, n);
-    for (let k = 0; k < (difficulty ? CUTS_PER_PATH : 1); k++, tries++) {
+    for (let k = 0; k < CUTS_PER_PATH; k++, tries++) {
       const pairs = Math.round(n * (difficulty === 'e' ? 1.4 + 0.2 * rng() : 0.9 + 0.5 * rng()));
       // Cut the path into `pairs` pieces of at least two cells.
       const cuts = shuffle(rng, Array.from({ length: n * n - 3 }, (_, i) => i + 2)).slice(0, pairs - 1).sort((a, b) => a - b);

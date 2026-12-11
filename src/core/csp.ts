@@ -4,6 +4,8 @@
  * deductions; `fixpoint` runs them to exhaustion (the "logic solver"), and `search` adds backtracking on
  * top of them (the "counting solver").
  */
+import { shuffle, type Rng } from './rng';
+
 export type Doms = Uint32Array;
 /** Prunes domains in place; returns false when it finds a contradiction. */
 export type Propagator = (d: Doms) => boolean;
@@ -233,4 +235,38 @@ export function gridNeighbours(rows: number, cols: number, diagonal = false): nu
     }
   }
   return out;
+}
+
+/**
+ * A random way of giving every variable one of its values (`masks[i]`) with no two peers alike, or null when there is
+ * none or it takes more than `budget` steps to find. The variable with the fewest values left goes first, which
+ * finds a full grid many times sooner than filling the cells in order.
+ */
+export function randomFill(rng: Rng, masks: number[], peers: (i: number) => number[], budget = 5000): number[] | null {
+  const cand = masks.slice();
+  const value = new Array<number>(cand.length).fill(-1);
+  const fill = (left: number): boolean => {
+    if (left === 0) return true;
+    if (--budget < 0) return false;
+    let best = -1;
+    let fewest = 99;
+    for (let i = 0; i < cand.length; i++) {
+      if (value[i] >= 0) continue;
+      const count = popcount(cand[i]);
+      if (count < fewest) [best, fewest] = [i, count];
+    }
+    if (fewest === 0) return false;
+    const options: number[] = [];
+    for (let v = 0; v < 32; v++) if (cand[best] & bit(v)) options.push(v);
+    for (const v of shuffle(rng, options)) {
+      value[best] = v;
+      const cut = peers(best).filter((j) => value[j] < 0 && cand[j] & bit(v));
+      for (const j of cut) cand[j] &= ~bit(v);
+      if (fill(left - 1)) return true;
+      for (const j of cut) cand[j] |= bit(v);
+    }
+    value[best] = -1;
+    return false;
+  };
+  return fill(cand.length) ? value : null;
 }

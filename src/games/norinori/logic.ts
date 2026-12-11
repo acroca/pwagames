@@ -2,7 +2,7 @@
  * Norinori: shade cells so that every outlined region holds exactly two shaded cells, and every shaded cell is part
  * of exactly one domino: it has exactly one shaded orthogonal neighbour (so dominoes never touch side by side).
  */
-import { ANY, countBetween, deduce, fixpoint, gridNeighbours, NO, search, YES, type Doms, type Propagator } from '../../core/csp';
+import { ANY, countBetween, deduce, gridNeighbours, NO, search, YES, type Doms, type Propagator } from '../../core/csp';
 import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
 
@@ -34,34 +34,45 @@ const HARD_LAYOUTS = 6;
 
 type Shape = Pick<NorinoriPuzzle, 'size' | 'regions'>;
 
-function propagators(p: Shape): Propagator[] {
-  const n = p.size;
-  const o = gridNeighbours(n, n);
-  const props: Propagator[] = [];
-  const count = Math.max(...p.regions) + 1;
-  for (let g = 0; g < count; g++) {
-    props.push(countBetween(p.regions.flatMap((r, i) => (r === g ? [i] : [])), 2));
-  }
-  // Domino rule: a shaded cell has exactly one shaded neighbour; a cell with two shaded neighbours can't be shaded.
-  props.push((d) => {
-    for (let i = 0; i < n * n; i++) {
-      if (d[i] === NO) continue;
-      let yes = 0;
-      const open: number[] = [];
-      for (const j of o[i]) {
-        if (d[j] === YES) yes++;
-        else if (d[j] === ANY) open.push(j);
-      }
-      if (d[i] === YES) {
-        if (yes > 1 || yes + open.length < 1) return false;
-        if (yes === 1) for (const j of open) d[j] = NO;
-        else if (open.length === 1) d[open[0]] = YES;
-      } else if (yes >= 2 || (yes === 0 && open.length === 0)) {
-        d[i] = NO;
+/** Domino rule: a shaded cell has exactly one shaded neighbour; a cell with two shaded neighbours can't be shaded. */
+const dominoRule = (o: number[][]): Propagator => (d) => {
+  for (let i = 0; i < o.length; i++) {
+    if (d[i] === NO) continue;
+    const near = o[i];
+    let yes = 0;
+    let open = 0;
+    let last = -1;
+    for (let k = 0; k < near.length; k++) {
+      const m = d[near[k]];
+      if (m === YES) yes++;
+      else if (m === ANY) {
+        open++;
+        last = near[k];
       }
     }
-    return true;
-  });
+    if (d[i] === YES) {
+      if (yes > 1 || yes + open < 1) return false;
+      if (yes === 1) {
+        if (open) for (let k = 0; k < near.length; k++) if (d[near[k]] === ANY) d[near[k]] = NO;
+      } else if (open === 1) d[last] = YES;
+    } else if (yes >= 2 || (yes === 0 && open === 0)) {
+      d[i] = NO;
+    }
+  }
+  return true;
+};
+
+/** The domino rule depends on the size alone, and the generator asks for it thousands of times. */
+const dominoRules = new Map<number, Propagator>();
+
+function propagators(p: Shape): Propagator[] {
+  const n = p.size;
+  const cells: number[][] = [];
+  p.regions.forEach((g, i) => (cells[g] ??= []).push(i));
+  const props = cells.map((group) => countBetween(group, 2));
+  let domino = dominoRules.get(n);
+  if (!domino) dominoRules.set(n, (domino = dominoRule(gridNeighbours(n, n))));
+  props.push(domino);
   return props;
 }
 
@@ -100,6 +111,71 @@ export function solveLogic(
   return { solved: ok && d.every((m) => m === YES || m === NO) && validate(p, shaded), shaded, lookaheads, open };
 }
 
+/**
+ * How many cells the plain deductions leave undecided (999 if they contradict each other): what `fixpoint` over
+ * `propagators` comes to, written out over flat arrays. The generator asks this tens of thousands of times per
+ * puzzle, and building the propagators each time was most of its work.
+ */
+function undecided(n: number, o: number[][], regions: number[]): number {
+  const size = n * n;
+  const d = new Uint8Array(size).fill(ANY);
+  // The cells of each region, one region after another: region g has cells[from[g]] to cells[from[g + 1] - 1].
+  let count = 0;
+  for (let i = 0; i < size; i++) if (regions[i] >= count) count = regions[i] + 1;
+  const from = new Int32Array(count + 2);
+  for (let i = 0; i < size; i++) from[regions[i] + 2]++;
+  for (let g = 0; g < count; g++) from[g + 2] += from[g + 1];
+  const cells = new Int32Array(size);
+  for (let i = 0; i < size; i++) cells[from[regions[i] + 1]++] = i;
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (let g = 0; g < count; g++) {
+      let yes = 0;
+      let open = 0;
+      for (let k = from[g]; k < from[g + 1]; k++) {
+        if (d[cells[k]] === YES) yes++;
+        else if (d[cells[k]] === ANY) open++;
+      }
+      if (yes > 2 || yes + open < 2) return 999;
+      if (open === 0 || (yes !== 2 && yes + open !== 2)) continue;
+      const to = yes === 2 ? NO : YES;
+      for (let k = from[g]; k < from[g + 1]; k++) if (d[cells[k]] === ANY) d[cells[k]] = to;
+      changed = true;
+    }
+    for (let i = 0; i < size; i++) {
+      if (d[i] === NO) continue;
+      const near = o[i];
+      let yes = 0;
+      let open = 0;
+      let last = -1;
+      for (let k = 0; k < near.length; k++) {
+        const m = d[near[k]];
+        if (m === YES) yes++;
+        else if (m === ANY) {
+          open++;
+          last = near[k];
+        }
+      }
+      if (d[i] === YES) {
+        if (yes > 1 || yes + open < 1) return 999;
+        if (yes === 1 && open > 0) {
+          for (let k = 0; k < near.length; k++) if (d[near[k]] === ANY) d[near[k]] = NO;
+          changed = true;
+        } else if (yes === 0 && open === 1) {
+          d[last] = YES;
+          changed = true;
+        }
+      } else if (yes >= 2 || (yes === 0 && open === 0)) {
+        d[i] = NO;
+        changed = true;
+      }
+    }
+  }
+  let left = 0;
+  for (let i = 0; i < size; i++) if (d[i] === ANY) left++;
+  return left;
+}
+
 /** Counts solutions (up to `limit`) by propagation plus backtracking. */
 export function countSolutions(p: Shape, limit = 2): number {
   return search(startDoms(p), propagators(p), (v) => validate(p, v.map((x) => x === 1)), limit);
@@ -134,19 +210,27 @@ function plant(rng: Rng, n: number): { regions: number[]; shaded: boolean[] } {
 
 /** Whether the cells of region `g` stay connected without `skip`. */
 function connectedWithout(o: number[][], regions: number[], g: number, skip: number): boolean {
-  const cells = regions.flatMap((r, i) => (r === g && i !== skip ? [i] : []));
-  if (cells.length === 0) return false;
-  const seen = new Set([cells[0]]);
-  const stack = [cells[0]];
+  let total = 0;
+  let first = -1;
+  for (let i = 0; i < regions.length; i++) {
+    if (regions[i] !== g || i === skip) continue;
+    total++;
+    if (first < 0) first = i;
+  }
+  if (total === 0) return false;
+  const seen = new Uint8Array(regions.length);
+  const stack = [first];
+  seen[first] = 1;
+  let reached = 1;
   while (stack.length > 0) {
     for (const j of o[stack.pop()!]) {
-      if (j !== skip && regions[j] === g && !seen.has(j)) {
-        seen.add(j);
-        stack.push(j);
-      }
+      if (j === skip || regions[j] !== g || seen[j]) continue;
+      seen[j] = 1;
+      reached++;
+      stack.push(j);
     }
   }
-  return seen.size === cells.length;
+  return reached === total;
 }
 
 /** How many regions have just two cells: dominoes given away for free. */
@@ -203,12 +287,7 @@ export function generate(variant: string, seed: number): NorinoriPuzzle {
     const planted = plant(rng, n);
     let regions = planted.regions;
     // How many cells the deductions leave undecided (0 = solved); the planted solution always stays valid.
-    const score = (r: number[]): number => {
-      const d = startDoms({ size: n, regions: r });
-      const props = propagators({ size: n, regions: r });
-      if (!fixpoint(d, props)) return 999;
-      return d.filter((m) => m === ANY).length;
-    };
+    const score = (r: number[]): number => undecided(n, o, r);
     let cur = score(regions);
     let done = false;
     let tried = 99;

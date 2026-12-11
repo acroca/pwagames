@@ -2,7 +2,7 @@
  * Jigsaw Sudoku: fill an N×N grid with 1..N so every row, column and irregular region (N cells each) holds each
  * digit exactly once. Some digits are given.
  */
-import { allDifferent, bit, deduce, gridNeighbours, isSingle, lowest, search, type Doms, type Propagator } from '../../core/csp';
+import { allDifferent, bit, deduce, gridNeighbours, isSingle, lowest, randomFill, search, type Doms, type Propagator } from '../../core/csp';
 import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
 
@@ -176,32 +176,10 @@ function randomRegions(rng: Rng, n: number): number[] | null {
   return owner.map((x) => (x < 0 ? n - 1 : x));
 }
 
-/** A random full grid for the regions by randomised backtracking (null if it takes too long or can't be done). */
+/** A random full grid for the regions (null if it takes too long or can't be done). */
 function randomSolution(rng: Rng, n: number, regions: number[]): number[] | null {
-  const grid = new Array<number>(n * n).fill(0);
-  const rowUsed = new Array<number>(n).fill(0);
-  const colUsed = new Array<number>(n).fill(0);
-  const regUsed = new Array<number>(n).fill(0);
-  let budget = 20000;
-  const fill = (i: number): boolean => {
-    if (i === n * n) return true;
-    if (--budget < 0) return false;
-    const [r, c] = [Math.floor(i / n), i % n];
-    for (const v of shuffle(rng, Array.from({ length: n }, (_, k) => k))) {
-      const b = 1 << v;
-      if ((rowUsed[r] | colUsed[c] | regUsed[regions[i]]) & b) continue;
-      rowUsed[r] |= b;
-      colUsed[c] |= b;
-      regUsed[regions[i]] |= b;
-      grid[i] = v + 1;
-      if (fill(i + 1)) return true;
-      rowUsed[r] &= ~b;
-      colUsed[c] &= ~b;
-      regUsed[regions[i]] &= ~b;
-    }
-    return false;
-  };
-  return fill(0) ? grid : null;
+  // Bits 1 to n.
+  return randomFill(rng, regions.map(() => (2 << n) - 2), peersOf(n, regions));
 }
 
 /** Random regions with a full grid that fits them. */
