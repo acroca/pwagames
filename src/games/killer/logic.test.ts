@@ -96,11 +96,17 @@ describe('generate', () => {
     }, 60_000);
   }
 
-  it('grades difficulty by technique level', () => {
-    const solvedAt = (p: KillerPuzzle, level: 0 | 1 | 2) => logicCandidates(p, level).every((m) => !(m & (m - 1)));
-    expect(solvedAt(generate('easy', 5), 1)).toBe(true);
-    expect(solvedAt(generate('medium', 5), 0)).toBe(false);
-    expect(solvedAt(generate('hard', 5), 1)).toBe(false);
+  it('grades difficulty by technique level: each level needs a technique the one below lacks', () => {
+    const solvedAt = (p: KillerPuzzle, level: 1 | 2 | 3) => logicCandidates(p, level).every((m) => m && !(m & (m - 1)));
+    for (const seed of [5, 6, 7, 8]) {
+      expect(solvedAt(generate('easy', seed), 1)).toBe(true);
+      const medium = generate('medium', seed);
+      expect(solvedAt(medium, 1)).toBe(false);
+      expect(solvedAt(medium, 2)).toBe(true);
+      const hard = generate('hard', seed);
+      expect(solvedAt(hard, 2)).toBe(false);
+      expect(solvedAt(hard, 3)).toBe(true);
+    }
   }, 30_000);
 });
 

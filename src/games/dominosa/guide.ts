@@ -43,14 +43,14 @@ export const guide: RawGuide = {
       'Doubles are a good place to start: two equal numbers touch in few places.',
       'Once a pair is placed, every other spot where the same two numbers touch is not a domino: those squares pair up with another neighbour.',
       'A square with only one free neighbour forms a domino with it. Corners and edges get there first.',
-      'Easy boards have many pairs that touch in only one place; Medium ones have a few. Hard ones have next to none: suppose two squares are a domino and, if that leaves some square without a partner or some pair without a place, rule it out.',
+      'Easy boards have many pairs that touch in only one place, and the tips above are enough for them. Medium ones have a few and leave you stuck at least once; Hard ones have next to none and leave you stuck again and again. When you are stuck, suppose two squares are a domino and, if that leaves some square without a partner or some pair without a place, rule it out.',
     ],
     es: [
       'Busca una pareja de números que aparezca junta en un solo sitio: ese sitio es un dominó.',
       'Los dobles son un buen comienzo: dos números iguales se tocan en pocos sitios.',
       'Cuando una pareja ya está colocada, cualquier otro sitio donde se toquen esos dos números no es un dominó: esas casillas se emparejan con otra vecina.',
       'Una casilla con una sola vecina libre forma un dominó con ella. Las esquinas y los bordes llegan antes a eso.',
-      'Los tableros fáciles tienen muchas parejas que solo se tocan en un sitio; los medios, unas pocas. Los difíciles casi ninguna: supón que dos casillas forman un dominó y, si eso deja alguna casilla sin compañera o alguna pareja sin sitio, descártalo.',
+      'Los tableros fáciles tienen muchas parejas que solo se tocan en un sitio, y les bastan los consejos anteriores. Los medios tienen unas pocas y te dejan atascado al menos una vez; los difíciles casi ninguna, y te dejan atascado una y otra vez. Cuando te atasques, supón que dos casillas forman un dominó y, si eso deja alguna casilla sin compañera o alguna pareja sin sitio, descártalo.',
     ],
   },
 };

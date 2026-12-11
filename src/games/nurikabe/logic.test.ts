@@ -6,6 +6,7 @@ import {
   countSolutions,
   DEFAULT_VARIANT,
   generate,
+  hardTarget,
   solveLogic,
   validate,
   VARIANTS,
@@ -79,7 +80,7 @@ describe('generate', () => {
 
   for (const { id } of VARIANTS) {
     it(`variant ${id}: unique, logically solvable and graded`, () => {
-      for (const seed of [1, 2]) {
+      for (const seed of [1, 2, 3, 4]) {
         const p = generate(id, seed);
         const cells = p.size * p.size;
         expect(p.size).toBe(parseInt(id));
@@ -92,11 +93,15 @@ describe('generate', () => {
         const r = solveLogic(p);
         expect(r.solved).toBe(true);
         expect(r.sea).toEqual(p.solution);
-        // Easy needs the basic techniques only; Hard has them stuck again and again.
+        // Easy needs the basic techniques only; Medium has them stuck at least once, Hard again and again.
         const stuck = r.steps[BOTTLENECKS] + r.steps[COMPLETIONS];
         expect(solveLogic(p, BASIC).solved).toBe(stuck === 0);
         if (id.endsWith('e')) expect(stuck).toBe(0);
-        if (id.endsWith('h')) expect(stuck).toBeGreaterThanOrEqual(p.size - 2);
+        else if (id.endsWith('h')) expect(stuck).toBeGreaterThanOrEqual(hardTarget(p.size));
+        else {
+          expect(stuck).toBeGreaterThanOrEqual(1);
+          expect(stuck).toBeLessThan(hardTarget(p.size));
+        }
         p.clues.forEach((clue, i) => {
           if (!clue) return;
           expect(p.solution[i]).toBe(false);

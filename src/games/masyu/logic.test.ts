@@ -5,6 +5,7 @@ import {
   DEFAULT_VARIANT,
   edgeCount,
   generate,
+  HARD_LOOKAHEADS,
   hEdge,
   type MasyuPuzzle,
   NONE,
@@ -86,16 +87,19 @@ describe('generate', () => {
 
 describe('difficulty', () => {
   for (const { id } of SIZES) {
-    it(`size ${id}: Easy never needs lookahead, Hard needs it more often than Medium`, () => {
-      const lookaheads = (d: string) => SEEDS.map((seed) => solveLogic(generated(id + d, seed)).lookaheads);
-      const mean = (xs: number[]) => xs.reduce((sum, x) => sum + x, 0) / xs.length;
+    it(`size ${id}: Easy never needs lookahead, Medium needs it but less often than Hard, Hard often enough`, () => {
+      const target = HARD_LOOKAHEADS[Number(id)];
       for (const seed of SEEDS) {
         const easy = generated(`${id}e`, seed);
         expect(solveLogic(easy, RULES)).toEqual({ solved: true, loop: easy.solution, lookaheads: 0 });
-        expect(solveLogic(generated(`${id}h`, seed), RULES).solved).toBe(false);
+        const medium = generated(id, seed);
+        expect(solveLogic(medium, RULES).solved).toBe(false);
+        expect(solveLogic(medium).lookaheads).toBeGreaterThanOrEqual(1);
+        expect(solveLogic(medium).lookaheads).toBeLessThan(target);
+        const hard = generated(`${id}h`, seed);
+        expect(solveLogic(hard, RULES).solved).toBe(false);
+        expect(solveLogic(hard).lookaheads).toBeGreaterThanOrEqual(target);
       }
-      expect(Math.min(...lookaheads('h'))).toBeGreaterThanOrEqual(3);
-      expect(mean(lookaheads('h'))).toBeGreaterThan(mean(lookaheads('')) + 1);
     }, 120_000);
   }
 });

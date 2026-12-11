@@ -528,7 +528,7 @@ export function validate(puzzle: KillerPuzzle, grid: number[]): boolean {
 interface Config {
   /** Techniques the generated puzzle must be solvable with. */
   level: Level;
-  /** Puzzles fully solvable below this level are rejected as too easy. */
+  /** Puzzles fully solvable below this level are too easy: the level's own techniques must be needed at least once. */
   minLevel: Level;
   /** Relative weights of cage sizes, indexed by size. */
   weights: number[];
@@ -536,10 +536,15 @@ interface Config {
   maxGivens: number;
 }
 
+/**
+ * What each variant asks of a puzzle. Easy falls to the techniques of level 1. Medium can't be finished with those:
+ * it needs a technique of level 2 somewhere. Hard can't be finished with Medium's either: it needs an innie/outie
+ * difference (level 3).
+ */
 const CONFIGS: Record<string, Config> = {
   easy: { level: 1, minLevel: 0, weights: [0, 0, 5, 4, 1], givens: 2, maxGivens: 6 },
-  medium: { level: 2, minLevel: 1, weights: [0, 0, 3, 4, 3], givens: 0, maxGivens: 0 },
-  hard: { level: 3, minLevel: 2, weights: [0, 0, 1, 3, 3, 3], givens: 0, maxGivens: 0 },
+  medium: { level: 2, minLevel: 2, weights: [0, 0, 3, 4, 3], givens: 0, maxGivens: 0 },
+  hard: { level: 3, minLevel: 3, weights: [0, 0, 1, 3, 3, 3], givens: 0, maxGivens: 0 },
 };
 const MAX_SINGLES = 2;
 const MAX_REFINES = 40;
@@ -662,9 +667,50 @@ const buildPuzzle = (
 });
 
 /**
+ * Makes a puzzle that came out too easy harder: joins neighbouring cages back together, one pair at a time, keeping a
+ * join while the variant's techniques still solve the puzzle. Returns the puzzle as soon as the techniques below
+ * `cfg.minLevel` no longer do, or null if no join gets it there. Splitting cages wherever the solver is stuck leaves
+ * many small ones, which the simpler techniques handle too; most puzzles that need the harder ones are found this way.
+ */
+const harden = (
+  rng: Rng,
+  groups: number[][],
+  solution: number[],
+  givens: number[],
+  cfg: Config,
+  variant: string,
+  seed: number,
+): KillerPuzzle | null => {
+  const maxSize = cfg.weights.length - 1;
+  const id = new Int16Array(N);
+  groups.forEach((g, k) => g.forEach((c) => (id[c] = k)));
+  // One pair of touching cells per pair of touching cages.
+  const borders = new Map<number, [number, number]>();
+  for (const i of CELLS) for (const j of NEIGHBORS[i]) if (id[i] < id[j]) borders.set(id[i] * N + id[j], [i, j]);
+  for (const [i, j] of shuffle(rng, [...borders.values()])) {
+    const [a, b] = [id[i], id[j]];
+    if (a === b) continue;
+    const [ga, gb] = [groups[a], groups[b]];
+    if (ga.length + gb.length > maxSize || ga.some((c) => gb.some((d) => solution[c] === solution[d]))) continue;
+    groups[a] = [...ga, ...gb];
+    groups[b] = [];
+    const puzzle = buildPuzzle(groups.filter((g) => g.length), solution, givens, variant, seed);
+    if (!isSolved(runLogic(puzzle, cfg.level))) {
+      groups[a] = ga;
+      groups[b] = gb;
+      continue;
+    }
+    for (const c of gb) id[c] = a;
+    if (!isSolved(runLogic(puzzle, (cfg.minLevel - 1) as Level))) return puzzle;
+  }
+  return null;
+};
+
+/**
  * Generates a puzzle with a unique solution reachable by `solveLogic`. Builds a random cage partition of a random
  * grid, then repeatedly splits a cage (or, in easy, adds a given) at a cell the variant's technique level cannot
- * resolve, restarting when no refinement is possible.
+ * resolve, restarting when no refinement is possible. A puzzle that the techniques of the level below also solve is
+ * hardened (see `harden`) or thrown away, so medium and hard always need their own techniques.
  */
 export function generate(variant: string, seed: number): KillerPuzzle {
   const cfg = CONFIGS[variant] ?? CONFIGS[DEFAULT_VARIANT];
@@ -682,9 +728,11 @@ export function generate(variant: string, seed: number): KillerPuzzle {
       if (!cand) break;
       const open = shuffle(rng, CELLS.filter((i) => POP[cand[i]] > 1));
       if (!open.length) {
-        if (cfg.minLevel && isSolved(runLogic(puzzle, (cfg.minLevel - 1) as Level))) break;
-        const { solved, grid } = solveLogic(puzzle);
-        if (solved && grid.every((v, i) => v === solution[i]) && countSolutions(puzzle) === 1) return puzzle;
+        const tooEasy = cfg.minLevel > 0 && isSolved(runLogic(puzzle, (cfg.minLevel - 1) as Level));
+        const final = tooEasy ? harden(rng, groups, solution, givens, cfg, variant, seed) : puzzle;
+        if (!final) break;
+        const { solved, grid } = solveLogic(final);
+        if (solved && grid.every((v, i) => v === solution[i]) && countSolutions(final) === 1) return final;
         break;
       }
       if (numGivens < cfg.maxGivens && rng() < 0.5) {

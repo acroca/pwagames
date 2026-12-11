@@ -265,12 +265,13 @@ function seaExits(ctx: Ctx, a: Analysis, out: Uint8Array): boolean {
 /**
  * Cells numbered island `k` could still grow into within its remaining size, treating `blocked` as sea. Paths may
  * not touch another numbered island; merging an orphan costs its full size. The distance is a lower bound of the
- * true cost, so the result over-approximates (which keeps every deduction based on it sound).
+ * true cost, so the result over-approximates (which keeps every deduction based on it sound). `dist`, when given,
+ * receives that distance per cell (-1 = out of reach).
  */
-function reach(ctx: Ctx, g: Uint8Array, a: Analysis, k: number, blocked = -1): number[] {
+function reach(ctx: Ctx, g: Uint8Array, a: Analysis, k: number, blocked = -1, dist = new Int16Array(ctx.cells)): number[] {
   const own = a.compCells[k];
   const budget = a.compClue[k] - own.length;
-  const dist = new Int16Array(ctx.cells).fill(-1);
+  dist.fill(-1);
   const buckets: number[][] = Array.from({ length: budget + 1 }, () => []);
   for (const c of own) dist[c] = 0;
   buckets[0].push(...own);
@@ -328,33 +329,50 @@ function unreachable(ctx: Ctx, a: Analysis, out: Uint8Array): boolean {
 /**
  * Sea connectivity: an unknown cell is sea if, were it land, the sea cells could no longer be joined through
  * sea/unknown cells or the region they can occupy would be smaller than the sea's known total size.
+ *
+ * One walk over that region answers this for every cell: it notes, per cell, how much of the region (and how many
+ * of its sea cells) hangs on it alone.
  */
 function seaBottlenecks(ctx: Ctx, a: Analysis, out: Uint8Array): boolean {
   const g = a.grid;
-  const seas: number[] = [];
-  for (let i = 0; i < ctx.cells; i++) if (g[i] === SEA) seas.push(i);
-  if (seas.length === 0) return false;
-  const mark = new Int16Array(ctx.cells).fill(-1);
-  const stack: number[] = [];
-  const fits = (blocked: number): boolean => {
-    const start = seas[0] === blocked ? seas[1] : seas[0];
-    let region = 1;
-    mark[start] = blocked;
-    stack.push(start);
-    while (stack.length) {
-      for (const v of ctx.adj[stack.pop()!]) {
-        if (v === blocked || g[v] === LAND || mark[v] === blocked) continue;
-        mark[v] = blocked;
-        region++;
-        stack.push(v);
+  const root = g.indexOf(SEA);
+  if (root < 0) return false;
+  let seas = 0;
+  for (let i = 0; i < ctx.cells; i++) if (g[i] === SEA) seas++;
+  const disc = new Int16Array(ctx.cells).fill(-1);
+  const low = new Int16Array(ctx.cells);
+  // Cells and sea cells at or below each cell in the walk, and those cut off from the root when the cell is taken out.
+  const below = new Int16Array(ctx.cells);
+  const seaBelow = new Int16Array(ctx.cells);
+  const cut = new Int16Array(ctx.cells);
+  const seaCut = new Int16Array(ctx.cells);
+  let time = 0;
+  const walk = (u: number, parent: number): void => {
+    disc[u] = low[u] = time++;
+    below[u] = 1;
+    seaBelow[u] = g[u] === SEA ? 1 : 0;
+    for (const v of ctx.adj[u]) {
+      if (g[v] === LAND) continue;
+      if (disc[v] >= 0) {
+        if (v !== parent && disc[v] < low[u]) low[u] = disc[v];
+        continue;
+      }
+      walk(v, u);
+      below[u] += below[v];
+      seaBelow[u] += seaBelow[v];
+      if (low[v] < low[u]) low[u] = low[v];
+      if (low[v] >= disc[u]) {
+        cut[u] += below[v];
+        seaCut[u] += seaBelow[v];
       }
     }
-    return region >= ctx.totalSea && seas.every((s) => mark[s] === blocked);
   };
-  if (!fits(-2)) throw CONTRADICTION;
+  walk(root, -1);
+  if (below[root] < ctx.totalSea || seaBelow[root] < seas) throw CONTRADICTION;
   let changed = false;
   for (let i = 0; i < ctx.cells; i++) {
-    if (g[i] === UNKNOWN && !fits(i)) changed = set(out, i, SEA) || changed;
+    if (g[i] !== UNKNOWN || disc[i] < 0) continue;
+    if (seaCut[i] > 0 || below[root] - 1 - cut[i] < ctx.totalSea) changed = set(out, i, SEA) || changed;
   }
   return changed;
 }
@@ -363,12 +381,16 @@ function seaBottlenecks(ctx: Ctx, a: Analysis, out: Uint8Array): boolean {
 function islandBottlenecks(ctx: Ctx, a: Analysis, out: Uint8Array): boolean {
   const g = a.grid;
   let changed = false;
+  const dist = new Int16Array(ctx.cells);
   a.compCells.forEach((list, k) => {
     const clue = a.compClue[k];
     if (!clue || clue === list.length) return;
-    for (const x of reach(ctx, g, a, k)) {
-      if (g[x] !== UNKNOWN || list.length + reach(ctx, g, a, k, x).length >= clue) continue;
-      changed = set(out, x, LAND) || changed;
+    const within = reach(ctx, g, a, k, -1, dist);
+    for (const x of within) {
+      if (g[x] !== UNKNOWN) continue;
+      // A cell at the very end of the island's range leads nowhere further, so blocking it loses that cell alone.
+      const left = dist[x] === clue - list.length ? within.length - 1 : reach(ctx, g, a, k, x).length;
+      if (list.length + left < clue) changed = set(out, x, LAND) || changed;
     }
   });
   return changed;
@@ -660,6 +682,11 @@ const MAX_PLATEAU = 10;
 const MAX_SCAN = 30;
 /** Sea fraction the finished layout is thinned towards, where possible. */
 const TARGET_SEA = 0.57;
+/**
+ * A fresh layout of which the solver leaves more than this share undecided is dropped at once: few of those can be
+ * repaired, and trying is the slowest part of the generator.
+ */
+const MAX_UNDECIDED = 0.5;
 
 const pickIslandSize = (rng: Rng): number => {
   let x = rng() * SIZE_WEIGHTS.reduce((s, w) => s + w, 0);
@@ -855,21 +882,20 @@ function densify(rng: Rng, d: Draft, n: number, adj: number[][], maxLevel: numbe
   return d;
 }
 
-/** Hard puzzles make the basic techniques get stuck at least this many times. */
-const hardTarget = (n: number): number => n - 2;
-/** Changes tried on one solved layout to make it hard. */
-const HARDEN_TRIES = 150;
-/** Layouts a Hard puzzle may go through before the hardest one found is taken. */
-const HARD_LAYOUTS = 24;
+/** Hard puzzles make the basic techniques get stuck at least this many times; Medium ones at least once and fewer. */
+export const hardTarget = (n: number): number => n - 2;
+/** Changes tried on one solved layout to bring it to its level. */
+const TUNE_TRIES = 150;
 
 /**
- * Hill-climbs a solved draft towards `target` stuck points: a random cell is flipped or a random island's number
- * moved, and the change is kept when the puzzle stays fully solvable and the basic techniques get stuck at least as
- * often as before.
+ * Hill-climbs a solved draft until the basic techniques get stuck between `least` and `most` times: a random cell is
+ * flipped or a random island's number moved, and the change is kept when the puzzle stays fully solvable and that
+ * count is no further from the range than before.
  */
-function harden(rng: Rng, d: Draft, n: number, adj: number[][], target: number): { d: Draft; stuck: number } {
+function tune(rng: Rng, d: Draft, n: number, adj: number[][], least: number, most: number): { d: Draft; stuck: number } {
+  const off = (stuck: number): number => Math.max(least - stuck, stuck - most, 0);
   let { stuck } = attempt(n, d, COMPLETIONS);
-  for (let tries = 0; tries < HARDEN_TRIES && stuck < target; tries++) {
+  for (let tries = 0; tries < TUNE_TRIES && off(stuck) > 0; tries++) {
     const next: Draft = { owner: d.owner.slice(), numberAt: [...d.numberAt] };
     if (rng() < 0.5) {
       const id = randInt(rng, next.numberAt.length);
@@ -878,7 +904,7 @@ function harden(rng: Rng, d: Draft, n: number, adj: number[][], target: number):
       next.numberAt[id] = pick(rng, others);
     } else if (!flip(rng, next, n, adj, randInt(rng, n * n))) continue;
     const r = attempt(n, next, COMPLETIONS);
-    if (r.unknown > 0 || r.stuck < stuck) continue;
+    if (r.unknown > 0 || off(r.stuck) > off(stuck)) continue;
     d = next;
     stuck = r.stuck;
   }
@@ -892,9 +918,10 @@ function harden(rng: Rng, d: Draft, n: number, adj: number[][], target: number):
  * sideways step, a bounded number of times) and restarting from a fresh layout when no change helps. Islands are then
  * grown towards ~57% sea where that keeps the puzzle solvable. Deterministic for (variant, seed).
  *
- * Easy does all of this with the basic techniques only, so they are all the puzzle needs. Hard goes on changing the
- * finished layout until the basic techniques get stuck `hardTarget` times, moving to another layout when one will
- * not get there.
+ * Easy does all of this with the basic techniques only, so they are all the puzzle needs. Medium and Hard go on
+ * changing the finished layout until the basic techniques get stuck the number of times their level asks for (Hard
+ * `hardTarget` times or more, Medium at least once and fewer than that), moving to another layout when one will not
+ * get there.
  */
 export function generate(variant: string, seed: number): NurikabePuzzle {
   const { size: sizeId, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
@@ -902,13 +929,13 @@ export function generate(variant: string, seed: number): NurikabePuzzle {
   const maxLevel = difficulty === 'e' ? BASIC : COMPLETIONS;
   const rng = mulberry32(seed);
   const adj = neighbors(size);
-  const target = difficulty === 'h' ? hardTarget(size) : 0;
-  let hardest: { puzzle: NurikabePuzzle; stuck: number } | null = null;
-  for (let layouts = 1; ; layouts++) {
-    if (hardest && layouts > HARD_LAYOUTS) return hardest.puzzle;
+  const least = difficulty === 'h' ? hardTarget(size) : difficulty === '' ? 1 : 0;
+  const most = difficulty === '' ? hardTarget(size) - 1 : Infinity;
+  for (;;) {
     let d = layout(rng, size, adj);
     if (!d) continue;
     let best = attempt(size, d, maxLevel);
+    if (best.unknown > MAX_UNDECIDED * size * size) continue;
     for (let plateau = 0; best.unknown > 0 && plateau < MAX_PLATEAU; ) {
       let equal: { d: Draft; r: typeof best } | null = null;
       let improved = false;
@@ -934,12 +961,13 @@ export function generate(variant: string, seed: number): NurikabePuzzle {
     }
     if (best.unknown > 0) continue;
     d = densify(rng, d, size, adj, maxLevel);
-    let stuck = 0;
-    if (target) ({ d, stuck } = harden(rng, d, size, adj, target));
+    if (difficulty !== 'e') {
+      const tuned = tune(rng, d, size, adj, least, most);
+      if (tuned.stuck < least || tuned.stuck > most) continue;
+      d = tuned.d;
+    }
     const solution = Array.from(d.owner, (o) => o < 0);
     const puzzle: NurikabePuzzle = { size, clues: cluesOf(d), solution, variant: sizeId + difficulty, seed };
-    if (!validate(puzzle, puzzle.solution) || countSolutions(puzzle) !== 1) continue;
-    if (stuck >= target) return puzzle;
-    if (!hardest || stuck > hardest.stuck) hardest = { puzzle, stuck };
+    if (validate(puzzle, puzzle.solution) && countSolutions(puzzle) === 1) return puzzle;
   }
 }

@@ -60,8 +60,11 @@ describe('generate', () => {
           expect(validate(p, p.solution)).toBe(true);
           const res = solveLogic(p);
           expect(res).toMatchObject({ solved: true, shaded: p.solution });
-          // Easy falls to the plain deductions; on Hard they stall again and again.
+          // Easy falls to the plain deductions; they stall on Medium at least once, and on Hard again and again.
           if (difficulty === 'e') expect(solveLogic(p, false)).toMatchObject({ solved: true, lookaheads: 0, open: 0 });
+          else expect(solveLogic(p, false).solved).toBe(false);
+          if (difficulty === '') expect(res.lookaheads).toBeGreaterThanOrEqual(1);
+          if (difficulty === '') expect(res.lookaheads).toBeLessThan(hardLookaheads(n));
           if (difficulty === 'h') expect(res.lookaheads).toBeGreaterThanOrEqual(hardLookaheads(n));
           sum += twoCellRegions(p.regions);
         }
@@ -72,6 +75,19 @@ describe('generate', () => {
       expect(tiny[1]).toBeGreaterThan(tiny[2]);
     }, 240_000);
   }
+
+  it('lays dominoes across region borders', () => {
+    // Regions whose two shaded cells are not side by side: each is half of a different domino.
+    let split = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const { size: n, regions, solution } = generate('5e', seed);
+      for (let g = 0; g <= Math.max(...regions); g++) {
+        const [a, b] = solution.flatMap((on, i) => (on && regions[i] === g ? [i] : []));
+        if (b - a !== n && (b - a !== 1 || b % n === 0)) split++;
+      }
+    }
+    expect(split).toBeGreaterThan(0);
+  });
 });
 
 describe('validate', () => {

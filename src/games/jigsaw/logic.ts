@@ -195,49 +195,64 @@ function randomGrid(rng: Rng, n: number): { regions: number[]; solution: number[
 /** Easy gets back one digit for every two it can't do without, so there is always more than one place to go on. */
 const EASY_SPARE = 0.5;
 
-/** Hard, by size: the lookaheads a grid must need, and how many thinnings to try before settling for the best seen. */
-const HARD: Record<string, { lookaheads: number; tries: number }> = {
-  '5': { lookaheads: 2, tries: 40 },
-  '6': { lookaheads: 3, tries: 32 },
-  '7': { lookaheads: 6, tries: 10 },
-  '9': { lookaheads: 20, tries: 4 },
-};
-/** Hard thins a grid this many times before moving on to another: some small grids never need lookahead. */
-const GRID_TRIES = 8;
+/** Hard, by size: the lookaheads a puzzle needs at least. Medium needs at most half as many. */
+export const HARD: Record<string, number> = { '5': 2, '6': 3, '7': 6, '9': 20 };
+/** A grid is thinned this many times before moving on to another: some grids never give what a level asks for. */
+const GRID_TRIES = 4;
+
+/**
+ * Whether the grid, which had one solution with the digit of `i` given, has another without it. Any other solution
+ * differs at `i`, so the search starts there and is over far sooner than counting to two.
+ */
+function ambiguousWithout(p: JigsawPuzzle, props: Propagator[], i: number): boolean {
+  const d = startDoms(p);
+  d[i] &= ~bit(p.solution[i]);
+  return search(d, props, (v) => validate(p, v), 1) > 0;
+}
 
 /**
  * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
- * Digits are removed in random order while the grid stays solvable: Easy by singles only; Medium by singles and
- * locked candidates and then, for the digits still there, with lookahead; Hard with lookahead from the start, and it
- * keeps the thinning that needs it most. A full grid takes long to find at 9×9, so Hard thins the same one again.
+ * Digits are removed in random order while the grid stays solvable: Easy by singles only, and it gets some back;
+ * Medium by singles and locked candidates and then, for the digits still there, with a little lookahead (at most half
+ * of what Hard asks for), and singles alone must not solve the result; Hard while there is one solution, and
+ * lookahead must solve the result and be needed at least `HARD` times. A thinning that misses its level is thrown
+ * away and the grid thinned again, in another order.
  */
 export function generate(variant: string, seed: number): JigsawPuzzle {
   const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
   const n = Number(size);
   const rng = mulberry32(seed);
   let { regions, solution } = randomGrid(rng, n);
-  let best: JigsawPuzzle | undefined;
-  let most = -1;
-  for (let tries = 0; ; ) {
+  for (let tries = 1; ; tries++) {
     const givens = solution.slice();
     const p: JigsawPuzzle = { size: n, regions, givens, solution, variant: size + difficulty, seed };
+    const props = propagators(p);
+    // Whether the grid can do without the digit just taken from `i`.
+    const solvable = (i: number, level: number): boolean => {
+      if (level < LOOKAHEAD) return solveLogic(p, level).solved;
+      // A digit lookahead can't do without nearly always leaves two solutions, which the search finds far sooner.
+      if (ambiguousWithout(p, props, i)) return false;
+      // Lookahead solves nearly every grid with one solution, so Hard leaves that check for the end.
+      if (difficulty === 'h') return true;
+      const { solved, lookaheads } = solveLogic(p);
+      return solved && lookaheads <= HARD[size] / 2;
+    };
     for (const level of difficulty === 'e' ? [SINGLES] : difficulty === 'h' ? [LOOKAHEAD] : [LOCKED, LOOKAHEAD]) {
       for (const i of shuffle(rng, Array.from({ length: n * n }, (_, k) => k))) {
         if (!givens[i]) continue;
         givens[i] = 0;
-        // A digit lookahead can't do without nearly always leaves two solutions, which the search finds far sooner.
-        if ((level === LOOKAHEAD && countSolutions(p) > 1) || !solveLogic(p, level).solved) givens[i] = solution[i];
+        if (!solvable(i, level)) givens[i] = solution[i];
       }
     }
     if (difficulty === 'e') {
       const removed = shuffle(rng, givens.flatMap((g, i) => (g ? [] : [i])));
       for (const i of removed.slice(0, Math.round((n * n - removed.length) * EASY_SPARE))) givens[i] = solution[i];
+      return p;
     }
-    if (countSolutions(p) !== 1) continue;
-    if (difficulty !== 'h') return p;
-    const { lookaheads } = solveLogic(p);
-    if (lookaheads > most) [best, most] = [p, lookaheads];
-    if (most >= HARD[size].lookaheads || ++tries === HARD[size].tries) return best!;
+    if (difficulty === 'h') {
+      const { solved, lookaheads } = solveLogic(p);
+      if (solved && lookaheads >= HARD[size]) return p;
+    } else if (!solveLogic(p, SINGLES).solved) return p;
     if (tries % GRID_TRIES === 0) ({ regions, solution } = randomGrid(rng, n));
   }
 }

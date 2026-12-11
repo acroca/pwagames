@@ -59,15 +59,19 @@ describe('generate', () => {
         expect(validate(p, p.solution)).toBe(true);
         const result = solveLogic(p);
         expect(result).toMatchObject({ solved: true, tents: p.solution });
-        // Easy opens wide and never needs the common-neighbour reasoning; Hard needs it again and again.
+        // Easy opens wide and never needs the common-neighbour reasoning; Medium needs it, but fewer times than
+        // Hard, which needs it again and again.
+        expect(solveLogic(p, false).solved).toBe(id.endsWith('e'));
         if (id.endsWith('e')) {
-          expect(solveLogic(p, false).solved).toBe(true);
+          expect(result.stuck).toBe(0);
           const { rounds, first } = solveRounds(p);
           expect(rounds).toBeLessThanOrEqual(n / 2);
           expect(first).toBeGreaterThanOrEqual(0.5);
         } else if (id.endsWith('h')) {
-          expect(solveLogic(p, false).solved).toBe(false);
           expect(result.stuck).toBeGreaterThanOrEqual(HARD_STUCK);
+        } else {
+          expect(result.stuck).toBeGreaterThanOrEqual(1);
+          expect(result.stuck).toBeLessThan(HARD_STUCK);
         }
       }
     }, 60_000);

@@ -33,11 +33,14 @@ export const DEFAULT_VARIANT = '6';
 const CUTS_PER_PATH = 20;
 /** Tries after which Easy stops insisting on a layout that needs no lookahead. */
 const EASY_TRIES = 20_000;
-/** Changes tried to make a Hard layout harder, and the fewest lookaheads it should end up needing. */
+/** Changes tried to make a layout harder, and the fewest lookaheads a Hard one should end up needing. */
 const HARDEN_MOVES = 150;
 export const hardLookaheads = (n: number): number => n - 3;
-/** Layouts Hard hardens before settling for the best one seen. */
-const HARD_LAYOUTS = 8;
+/**
+ * Layouts after which Medium and Hard return the nearest one seen, so that the search is sure to end. At least one
+ * layout in three reaches its level, so this is never expected to happen.
+ */
+const LAST_RESORT = 100;
 
 type Shape = Pick<NumberlinkPuzzle, 'size' | 'pairs' | 'ends'>;
 
@@ -162,6 +165,16 @@ function cutPath(n: number, path: number[], cuts: number[], variant: string, see
   return { size: n, pairs: cuts.length + 1, ends, solution, links, variant, seed };
 }
 
+/** Whether `cuts` leaves at least three pairs, and pieces of at least two cells. */
+const cutsFit = (n: number, cuts: number[]): boolean =>
+  cuts.length >= 2 && [...cuts, n * n].every((c, j) => c - (j ? cuts[j - 1] : 0) >= 2);
+
+/** The cuts one change away from `cuts`: two neighbouring pieces joined into one, or a cut moved by one cell. */
+function changes(n: number, cuts: number[]): number[][] {
+  const moved = (k: number, by: number): number[] => cuts.map((c, j) => (j === k ? c + by : c));
+  return cuts.flatMap((_, k) => [cuts.filter((_, j) => j !== k), moved(k, -1), moved(k, 1)]).filter((next) => cutsFit(n, next));
+}
+
 /**
  * Makes a solvable layout harder: joins two neighbouring pieces of the path into one, or moves a cut by one cell, and
  * keeps the change when the solver still finishes and needs lookahead at least as often, up to once per row.
@@ -180,8 +193,7 @@ function harden(
     const k = randInt(rng, next.length);
     if (rng() < 0.5) next.splice(k, 1);
     else next[k] += rng() < 0.5 ? 1 : -1;
-    // At least three pairs, and pieces of at least two cells.
-    if (next.length < 2 || [...next, n * n].some((c, j) => c - (j ? next[j - 1] : 0) < 2)) continue;
+    if (!cutsFit(n, next)) continue;
     const q = cutPath(n, path, next, p.variant, p.seed);
     const res = solveLogic(q);
     if (!res.solved || res.lookaheads < lookaheads || countSolutions(q) !== 1) continue;
@@ -192,14 +204,17 @@ function harden(
 
 /**
  * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
- * Easy has more pairs and needs no lookahead; Hard starts from a Medium layout and has pairs taken away until it
- * needs lookahead repeatedly.
+ * Easy has more pairs and needs no lookahead. Medium needs it at least once and fewer than `hardLookaheads` times:
+ * a layout that does as it is, or one that needs none with a single change that makes it so. Hard has pieces joined
+ * and shifted again and again (see `harden`) and is kept when it needs lookahead at least `hardLookaheads` times.
  */
 export function generate(variant: string, seed: number): NumberlinkPuzzle {
   const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
   const n = Number(size);
   const rng = mulberry32(seed);
-  let best: { p: NumberlinkPuzzle; lookaheads: number } | null = null;
+  const target = hardLookaheads(n);
+  const medium = (lookaheads: number): boolean => lookaheads >= 1 && lookaheads < target;
+  let nearest: { p: NumberlinkPuzzle; lookaheads: number } | null = null;
   for (let tries = 0, layouts = 0; ; ) {
     const path = hamiltonianPath(rng, n);
     for (let k = 0; k < CUTS_PER_PATH; k++, tries++) {
@@ -208,16 +223,30 @@ export function generate(variant: string, seed: number): NumberlinkPuzzle {
       const cuts = shuffle(rng, Array.from({ length: n * n - 3 }, (_, i) => i + 2)).slice(0, pairs - 1).sort((a, b) => a - b);
       if (cuts.some((c, j) => j > 0 && c - cuts[j - 1] < 2)) continue;
       const p = cutPath(n, path, cuts, size + difficulty, seed);
-      if (difficulty !== 'e') {
-        // Cheap filter first: skip layouts the plain deductions barely dent before spending time on lookahead.
-        const d = startDoms(p);
-        if (!fixpoint(d, propagators(p)) || d.filter((m) => m === ANY).length > edgeCount(n) * 0.3) continue;
+      if (difficulty === 'e') {
+        if (solveLogic(p, tries >= EASY_TRIES).solved && countSolutions(p) === 1) return p;
+        continue;
       }
-      if (!solveLogic(p, difficulty !== 'e' || tries >= EASY_TRIES).solved || countSolutions(p) !== 1) continue;
-      if (difficulty !== 'h') return p;
-      const hard = harden(rng, path, cuts, p);
-      if (!best || hard.lookaheads > best.lookaheads) best = hard;
-      if (best.lookaheads >= hardLookaheads(n) || ++layouts >= HARD_LAYOUTS) return best.p;
+      // Cheap filter first: skip layouts the plain deductions barely dent before spending time on lookahead.
+      const d = startDoms(p);
+      if (!fixpoint(d, propagators(p)) || d.filter((m) => m === ANY).length > edgeCount(n) * 0.3) continue;
+      const res = solveLogic(p);
+      if (!res.solved || countSolutions(p) !== 1) continue;
+      if (difficulty === 'h') {
+        const hard = harden(rng, path, cuts, p);
+        if (hard.lookaheads >= target) return hard.p;
+        if (!nearest || hard.lookaheads > nearest.lookaheads) nearest = hard;
+      } else {
+        if (medium(res.lookaheads)) return p;
+        if (res.lookaheads > 0) continue;
+        for (const next of shuffle(rng, changes(n, cuts))) {
+          const q = cutPath(n, path, next, p.variant, seed);
+          const changed = solveLogic(q);
+          if (changed.solved && medium(changed.lookaheads) && countSolutions(q) === 1) return q;
+        }
+        nearest ??= { p, lookaheads: 0 };
+      }
+      if (++layouts >= LAST_RESORT) return nearest.p;
     }
   }
 }

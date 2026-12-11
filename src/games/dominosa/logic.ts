@@ -30,12 +30,12 @@ export const SIZES: { id: string; label: string }[] = [
 export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '5';
 
-/** Hard needs lookahead at least this many times. */
+/** Hard needs lookahead at least this many times; Medium at least once, and fewer times than this. */
 export const hardLookaheads = (max: number): number => Math.max(2, max - 2);
-/** Deals tried before Hard settles for the best one seen. */
-const MAX_DEALS = 3000;
 /** Swaps tried to give an Easy board more openings. */
 const EASY_SWAPS = 600;
+/** Swaps tried to give a Medium board its sticking point, before dealing again. */
+const MEDIUM_SWAPS = 200;
 
 /** All pairs of neighbouring cells of a rows × cols grid: horizontal first, then vertical. */
 export function edgesFor(rows: number, cols: number): [number, number][] {
@@ -140,8 +140,10 @@ function randomTiling(rng: Rng, rows: number, cols: number): [number, number][] 
 
 /**
  * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
- * Easy and Medium re-deal the numbers until the plain deductions solve the board, and Easy carries on until it has
- * many openings; Hard is a deal that needs lookahead several times.
+ * Easy and Medium re-deal the numbers until the plain deductions solve the board. Easy carries on until it has many
+ * openings. Medium carries on until they no longer do: they settle at least half of the places and then stall, and
+ * lookahead is needed at least once to finish, but fewer than `hardLookaheads` times. Hard deals again and again
+ * until a board needs lookahead `hardLookaheads` times or more (one deal in a few hundred).
  */
 export function generate(variant: string, seed: number): DominosaPuzzle {
   const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
@@ -152,8 +154,7 @@ export function generate(variant: string, seed: number): DominosaPuzzle {
   const edgeOf = new Map(edges.map(([a, b], e) => [`${a}:${b}`, e]));
   const pairs: [number, number][] = [];
   for (let a = 0; a <= max; a++) for (let b = a; b <= max; b++) pairs.push([a, b]);
-  let best: { p: DominosaPuzzle; lookaheads: number } | null = null;
-  for (let deals = 1; ; deals++) {
+  for (;;) {
     const tiles = randomTiling(rng, rows, cols);
     const labels = shuffle(rng, pairs.slice());
     const numbers = new Array<number>(rows * cols).fill(0);
@@ -167,9 +168,7 @@ export function generate(variant: string, seed: number): DominosaPuzzle {
     const p: DominosaPuzzle = { max, rows, cols, numbers, edges, solution, variant: size + difficulty, seed };
     if (difficulty === 'h') {
       const { solved, lookaheads } = solveLogic(p);
-      if (!solved || countSolutions(p) !== 1) continue;
-      if (!best || lookaheads > best.lookaheads) best = { p, lookaheads };
-      if (lookaheads >= hardLookaheads(max) || deals >= MAX_DEALS) return best.p;
+      if (solved && lookaheads >= hardLookaheads(max) && countSolutions(p) === 1) return p;
       continue;
     }
     /** Swaps two dominoes' numbers, or turns one round; returns the numbers as they were. */
@@ -197,7 +196,7 @@ export function generate(variant: string, seed: number): DominosaPuzzle {
       if (s <= score) score = s;
       else numbers.splice(0, numbers.length, ...saved);
     }
-    if (!solveLogic(p, difficulty === '').solved || countSolutions(p) !== 1) continue;
+    if (!solveLogic(p, false).solved || countSolutions(p) !== 1) continue;
     if (difficulty === 'e') {
       // Keep re-dealing, now towards more openings, without losing what the plain deductions can do.
       let most = openings(p);
@@ -207,7 +206,19 @@ export function generate(variant: string, seed: number): DominosaPuzzle {
         if (count >= most && solveLogic(p, false).solved) most = count;
         else numbers.splice(0, numbers.length, ...saved);
       }
+      return p;
     }
-    return p;
+    // Medium: keep re-dealing from one solvable board to the next, until a swap leaves the plain deductions stuck
+    // partway (not at the start, as on Hard) on a board that lookahead still solves, in fewer goes than Hard asks.
+    for (let iter = 0; iter < MEDIUM_SWAPS; iter++) {
+      const saved = redeal();
+      const left = undecided();
+      if (left === 0) continue;
+      if (left <= edges.length / 2) {
+        const { solved, lookaheads } = solveLogic(p);
+        if (solved && lookaheads < hardLookaheads(max) && countSolutions(p) === 1) return p;
+      }
+      numbers.splice(0, numbers.length, ...saved);
+    }
   }
 }

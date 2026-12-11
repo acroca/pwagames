@@ -5,6 +5,7 @@ import {
   countSolutions,
   DEFAULT_VARIANT,
   generate,
+  HARD_STALLS,
   SIZES,
   solveLogic,
   validate,
@@ -102,14 +103,20 @@ describe('difficulty', () => {
   const mean = (ps: SlitherlinkPuzzle[], f: (p: SlitherlinkPuzzle) => number) => ps.reduce((sum, p) => sum + f(p), 0) / ps.length;
 
   for (const { id } of SIZES) {
-    it(`size ${id}: Easy needs only the basic rules, Hard stalls them more often with fewer clues`, () => {
+    it(`size ${id}: Easy needs only the basic rules, Medium more but less than Hard, Hard stalls them often with fewer clues`, () => {
       const [easy, medium, hard] = ['e', '', 'h'].map((d) => SEEDS.map((seed) => generated(id + d, seed)));
+      const target = HARD_STALLS[Number(id)];
       for (const p of easy) {
         expect(solveLogic(p, BASIC)).toMatchObject({ solved: true, edges: p.solution, stalls: 0 });
         expect(clueCount(p)).toBeGreaterThan(clueCount(medium[0]));
       }
+      for (const p of medium) {
+        expect(solveLogic(p, BASIC).solved).toBe(false);
+        expect(solveLogic(p).stalls).toBeLessThan(target);
+      }
       for (const p of hard) {
         expect(solveLogic(p, BASIC).solved).toBe(false);
+        expect(solveLogic(p).stalls).toBeGreaterThanOrEqual(target);
         expect(p.clues).not.toContain(0);
       }
       // No clue is left that the solver could do without.

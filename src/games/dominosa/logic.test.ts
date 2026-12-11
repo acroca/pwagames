@@ -56,9 +56,14 @@ describe('generate', () => {
           expect(validate(p, p.solution)).toBe(true);
           const res = solveLogic(p);
           expect(res).toMatchObject({ solved: true, layout: p.solution });
-          // Easy and Medium fall to the plain deductions; on Hard they stall several times.
+          // Easy falls to the plain deductions; on Medium they stall at least once, and on Hard several times.
+          expect(solveLogic(p, false).solved).toBe(difficulty === 'e');
           if (difficulty === 'h') expect(res.lookaheads).toBeGreaterThanOrEqual(hardLookaheads(max));
-          else expect(solveLogic(p, false)).toMatchObject({ solved: true, lookaheads: 0, open: 0 });
+          else if (difficulty === 'e') expect(res).toMatchObject({ lookaheads: 0, open: 0 });
+          else {
+            expect(res.lookaheads).toBeGreaterThanOrEqual(1);
+            expect(res.lookaheads).toBeLessThan(hardLookaheads(max));
+          }
           sum += openings(p);
         }
         return sum;

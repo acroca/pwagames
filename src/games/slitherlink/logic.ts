@@ -668,17 +668,20 @@ const EASY_KEEP = 1.15;
  * (they say the most, so keeping them lets more of the others go).
  */
 const HARD_ORDER = [0, 2, 1, 3];
-/** Hard wants the cheap rules to stall at least this often (about the hardest quarter of Medium puzzles). */
-const HARD_STALLS: Record<number, number> = { 5: 7, 6: 10, 7: 13 };
-/** Loops a Hard puzzle may go through before the one with the most stalls is taken. */
-const HARD_TRIES = 4;
+/**
+ * Hard wants the cheap rules to stall at least this often (about the hardest quarter of what Medium's way of removing
+ * clues gives); Medium stays below it.
+ */
+export const HARD_STALLS: Record<number, number> = { 5: 7, 6: 10, 7: 13 };
 
 /**
  * Generates a puzzle whose loop is the boundary of a random region; clues are removed in random order while
  * `solveLogic` still solves it, so the solution is unique and reachable without guessing.
  *
- * Easy removes clues only while the basic rules alone solve it, and stops a little earlier. Hard removes every clue
- * the solver can do without, 0s first, and wants a loop where the cheap rules stall often.
+ * Easy removes clues only while the basic rules alone solve it, and stops a little earlier. Medium keeps a clue whose
+ * removal would make the cheap rules stall as often as in Hard, and redraws the loop if the basic rules still solve
+ * what is left. Hard removes every clue the solver can do without, 0s first, and redraws the loop until the cheap
+ * rules stall `HARD_STALLS` times (about every other loop gets there).
  */
 export function generate(variant: string, seed: number): SlitherlinkPuzzle {
   const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
@@ -687,8 +690,8 @@ export function generate(variant: string, seed: number): SlitherlinkPuzzle {
   const rng = mulberry32(seed);
   const keep = difficulty === 'h' ? 0 : Math.round(KEEP[n] * n * n * (difficulty === 'e' ? EASY_KEEP : 1));
   const maxLevel = difficulty === 'e' ? BASIC : ADVANCED;
-  let hardest: { puzzle: SlitherlinkPuzzle; stalls: number } | null = null;
-  for (let tries = 1; ; ) {
+  const maxStalls = difficulty === '' ? HARD_STALLS[n] - 1 : Infinity;
+  for (;;) {
     const region = growRegion(rng, n);
     const side = (c: number) => (c < t.nCells ? region[c] : 0);
     const on = Array.from({ length: t.nEdges }, (_, e) => side(t.edgeCell[2 * e]) !== side(t.edgeCell[2 * e + 1]));
@@ -696,7 +699,7 @@ export function generate(variant: string, seed: number): SlitherlinkPuzzle {
     const clues = Array.from({ length: t.nCells }, (_, c) => cellEdgeCount(solution, n, c));
     const puzzle: SlitherlinkPuzzle = { size: n, clues, solution, variant: size + difficulty, seed };
     const full = solveLogic(puzzle, maxLevel);
-    if (!full.solved) continue;
+    if (!full.solved || full.stalls > maxStalls) continue;
     let stalls = full.stalls;
     const order = shuffle(rng, Array.from(clues.keys()));
     if (difficulty === 'h') order.sort((a, b) => HARD_ORDER[clues[a]] - HARD_ORDER[clues[b]]);
@@ -706,13 +709,12 @@ export function generate(variant: string, seed: number): SlitherlinkPuzzle {
       const clue = clues[c];
       clues[c] = -1;
       const without = solveLogic(puzzle, maxLevel);
-      if (without.solved) {
+      if (without.solved && without.stalls <= maxStalls) {
         count--;
         stalls = without.stalls;
       } else clues[c] = clue;
     }
-    if (difficulty !== 'h' || stalls >= HARD_STALLS[n]) return puzzle;
-    if (!hardest || stalls > hardest.stalls) hardest = { puzzle, stalls };
-    if (++tries > HARD_TRIES) return hardest.puzzle;
+    if (difficulty === 'e') return puzzle;
+    if (difficulty === 'h' ? stalls >= HARD_STALLS[n] : !solveLogic(puzzle, BASIC).solved) return puzzle;
   }
 }
