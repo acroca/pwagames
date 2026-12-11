@@ -4,6 +4,7 @@ import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, combinations, runs, type KakuroPuzzle, type Run } from './logic';
 import { t } from '../../core/i18n';
+import './style.css';
 
 export const kakuro: GameModule<KakuroPuzzle, PadState> = {
   id: 'kakuro',

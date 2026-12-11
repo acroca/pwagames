@@ -4,6 +4,7 @@ import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, counts, floodOpen, neighbors, type MinesweeperPuzzle } from './logic';
 import { t as tr } from '../../core/i18n';
+import './style.css';
 
 /** Hold this long (ms) to use the other tool. */
 const LONG_PRESS = 400;

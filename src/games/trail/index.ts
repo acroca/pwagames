@@ -5,6 +5,7 @@ import type { GameModule } from '../../core/types';
 import { el, TEXT_DY } from '../../core/util';
 import { cellEdges, edgeCells, edgeCount } from '../masyu/logic';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, type TrailPuzzle } from './logic';
+import './style.css';
 
 export interface TrailState {
   /** Per edge (see masyu `edgeCount`): 1 = a line drawn between its two cells. */

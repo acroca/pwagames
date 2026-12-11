@@ -311,7 +311,7 @@ Every game has the same app bar and behaviour:
 - Progress is **saved automatically** (per game), so you can switch games and come back.
 - **English and Spanish**: the language follows the phone's language by default; switch it with
   the EN / ES selector on the menu. A link ending in `?lang=es` (or `?lang=en`) opens the app
-  in that language. Translations live in `src/core/es.ts` and `src/core/guides.ts`.
+  in that language. Translations live beside each game (`es.ts`, `guide.ts`) and in `src/core/es.ts`.
 - **Rules**: the menu's Rules button (and *How to play* in each game's sheet) explains every game
   with examples.
 - **New** opens a sheet to pick a size and a difficulty, start a new puzzle, restart the current
@@ -538,11 +538,17 @@ solver and an independent rule checker.
 
 ```
 src/main.ts              menu + routing
+src/style.css            styles of the app and of what several games share
 src/core/                shell (app bar, timer, undo, check, autosave), worker, input helpers,
                          number pad shared by the number games
 src/games/registry.ts    games in menu order
-src/games/generators.ts  generator table used by the worker
-src/games/<game>/        logic.ts (generator + solvers), index.ts (UI), tests
+src/games/<game>/        everything of one game:
+                           logic.ts   generator + solvers (no DOM: the worker runs it)
+                           index.ts   board, input and the game's entry for the registry
+                           style.css  its styles
+                           guide.ts   its rules sheet, in English and Spanish
+                           es.ts      Spanish for its other text
+                           *.test.ts  tests
 e2e/                     browser tests of the built app (Playwright)
 ```
 

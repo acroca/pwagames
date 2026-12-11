@@ -1,0 +1,66 @@
+import { ex, type RawGuide } from '../../core/guideKit';
+
+/** The rules sheet for this game, in English and Spanish. */
+export const guide: RawGuide = {
+  goal: {
+    en: 'Fill every region with the numbers from 1 up to its size, so that equal numbers never touch.',
+    es: 'Rellena cada región con los números del 1 hasta su tamaño, sin que dos números iguales se toquen.',
+  },
+  rules: {
+    en: [
+      'A region of three squares holds 1, 2 and 3; a region of five holds 1 to 5. A region of a single square is always a 1.',
+      'Every number appears once in its region.',
+      'Two equal numbers can’t be neighbours, not even diagonally, whether or not they are in the same region.',
+    ],
+    es: [
+      'Una región de tres casillas contiene 1, 2 y 3; una de cinco, del 1 al 5. Una región de una sola casilla es siempre un 1.',
+      'Cada número aparece una vez en su región.',
+      'Dos números iguales no pueden ser vecinos, ni siquiera en diagonal, estén o no en la misma región.',
+    ],
+  },
+  controls: {
+    en: [
+      'Tap a square, then a number on the pad. Tap the same number again (or ⌫) to clear it.',
+      'Turn on Notes to pencil in candidates.',
+      'A number turns red when it repeats in its region, touches an equal one, or is too big for its region.',
+    ],
+    es: [
+      'Toca una casilla y luego un número del teclado. Toca el mismo número otra vez (o ⌫) para borrarlo.',
+      'Activa Notas para anotar candidatos.',
+      'Un número se pone rojo cuando se repite en su región, toca a otro igual o es demasiado grande para su región.',
+    ],
+  },
+  examples: [
+    ex(
+      { grid: ['1 3 2', '2 4 1', '1 3 2'], regions: ['a a b', 'a a b', 'c c c'], mark: 'ok' },
+      'A solved 3×3. The region of four holds 1 to 4, the region of two holds 1 and 2, and the bottom row 1 to 3. No two equal numbers touch, not even at a corner.',
+      'Un 3×3 resuelto. La región de cuatro contiene del 1 al 4, la de dos el 1 y el 2, y la fila de abajo del 1 al 3. No hay dos números iguales que se toquen, ni por una esquina.',
+    ),
+    ex(
+      { grid: ['!3 .', '. !3'], regions: ['a b', 'a b'], mark: 'bad' },
+      'Not allowed: two 3s touch at a corner. Diagonal neighbours count, even across regions.',
+      'No permitido: dos 3 se tocan por una esquina. Las vecinas en diagonal cuentan, aunque sean de regiones distintas.',
+    ),
+    ex(
+      { grid: ['1 !4 2'], regions: ['a a a'], mark: 'bad' },
+      'Not allowed: a region of three squares only holds 1, 2 and 3.',
+      'No permitido: una región de tres casillas solo contiene 1, 2 y 3.',
+    ),
+  ],
+  tips: {
+    en: [
+      'Start with the single squares (always 1) and with regions that are nearly full.',
+      'A number rules itself out of all eight squares around it. When that leaves a square with one candidate, write it in.',
+      'In every region, look for a number that fits in only one of its squares.',
+      'If a number can only go in two or three squares of a region, a square outside it that touches all of them can’t hold that number.',
+      'Easy puzzles need only the first three tips, and Medium ones the fourth as well. Hard ones get stuck: try a number and, if it leaves a square or a region with no way out, rule it out.',
+    ],
+    es: [
+      'Empieza por las casillas sueltas (siempre 1) y por las regiones casi llenas.',
+      'Un número se descarta a sí mismo en las ocho casillas que lo rodean. Si eso deja una casilla con un solo candidato, escríbelo.',
+      'En cada región, busca un número que solo quepa en una de sus casillas.',
+      'Si un número solo puede ir en dos o tres casillas de una región, una casilla de fuera que las toque todas no puede llevar ese número.',
+      'Los fáciles solo piden los tres primeros consejos, y los medios también el cuarto. Los difíciles se atascan: prueba un número y, si deja alguna casilla o región sin salida, descártalo.',
+    ],
+  },
+};

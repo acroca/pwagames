@@ -5,6 +5,7 @@ import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, cageOf, opSymbol, type CalcudokuPuzzle } from './logic';
 import { t } from '../../core/i18n';
+import './style.css';
 
 /** Single-cell cages are shown as given digits. */
 const givensOf = (p: CalcudokuPuzzle): number[] => {

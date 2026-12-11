@@ -3,6 +3,7 @@ import type { GameModule } from '../../core/types';
 import { el, TEXT_DY } from '../../core/util';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, type SlitherlinkPuzzle } from './logic';
 import { t } from '../../core/i18n';
+import './style.css';
 
 const EMPTY = 0;
 const LINE = 1;

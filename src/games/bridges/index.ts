@@ -3,6 +3,7 @@ import { t } from '../../core/i18n';
 import type { GameModule } from '../../core/types';
 import { el, TEXT_DY } from '../../core/util';
 import { crosses, DEFAULT_VARIANT, SIZES, VARIANTS, type BridgesPuzzle } from './logic';
+import './style.css';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** Island radius, in cells. */

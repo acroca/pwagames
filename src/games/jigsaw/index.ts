@@ -5,6 +5,7 @@ import { REGION_HUES, regionWalls, tintRegions } from '../../core/regions';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { DEFAULT_VARIANT, peersOf, SIZES, VARIANTS, type JigsawPuzzle } from './logic';
+import './style.css';
 
 export const jigsaw: GameModule<JigsawPuzzle, PadState> = {
   id: 'jigsaw',

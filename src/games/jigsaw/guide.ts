@@ -1,0 +1,59 @@
+import { ex, PINWHEEL, type RawGuide } from '../../core/guideKit';
+
+/** The rules sheet for this game, in English and Spanish. */
+export const guide: RawGuide = {
+  goal: {
+    en: 'Fill the grid with digits so that every row, column and irregular region contains each digit once.',
+    es: 'Rellena la cuadrícula con dígitos para que cada fila, columna y región irregular contenga cada dígito una vez.',
+  },
+  rules: {
+    en: [
+      'Each row and each column holds the digits 1 to N exactly once (N is the grid size).',
+      'Instead of square boxes, the grid is split into N irregular regions of N squares, marked by thick lines and soft colors. Each region also holds every digit exactly once.',
+      'The digits in black are given and can’t be changed.',
+    ],
+    es: [
+      'Cada fila y cada columna contiene los dígitos de 1 a N exactamente una vez (N es el tamaño de la cuadrícula).',
+      'En lugar de cajas cuadradas, la cuadrícula se divide en N regiones irregulares de N casillas, marcadas con líneas gruesas y colores suaves. Cada región también contiene cada dígito exactamente una vez.',
+      'Los dígitos en negro vienen dados y no se pueden cambiar.',
+    ],
+  },
+  controls: {
+    en: [
+      'Tap a square, then a number on the pad. Tap the same number again (or ⌫) to clear it.',
+      'Turn on Notes to pencil in candidates.',
+      'Squares sharing a row, column or region with the selected one are highlighted; clashing digits turn red.',
+    ],
+    es: [
+      'Toca una casilla y luego un número del teclado. Toca el mismo número otra vez (o ⌫) para borrarlo.',
+      'Activa Notas para anotar candidatos.',
+      'Las casillas que comparten fila, columna o región con la seleccionada se resaltan; los dígitos que chocan se ponen rojos.',
+    ],
+  },
+  examples: [
+    ex(
+      { grid: ['1 2 3 4', '3 4 1 2', '2 1 4 3', '4 3 2 1'], regions: PINWHEEL, mark: 'ok' },
+      'A solved 4×4: every row, every column and each of the four colored regions holds 1, 2, 3 and 4.',
+      'Un 4×4 resuelto: cada fila, cada columna y cada una de las cuatro regiones de color contiene 1, 2, 3 y 4.',
+    ),
+    ex(
+      { grid: ['1 2 3 .', '. *4 . .', '. . . .', '. . . .'], regions: PINWHEEL },
+      'The region at the top already holds 1, 2 and 3, so its fourth square must be 4. Follow the thick lines: the region dips into the second row.',
+      'La región de arriba ya tiene 1, 2 y 3, así que su cuarta casilla debe ser 4. Sigue las líneas gruesas: la región baja hasta la segunda fila.',
+    ),
+  ],
+  tips: {
+    en: [
+      'Look for a digit that can go in only one square of a region, row or column.',
+      'If a digit of a region can only go in one row, it can’t go anywhere else in that row (and the same for columns).',
+      'Odd-shaped regions often have a square squeezed between others: start there.',
+      'Easy puzzles need only the first tip and give extra digits. Hard ones get stuck even with the second: try a digit in a square with few options and, if some row, column or region is left with no place for a digit, rule it out.',
+    ],
+    es: [
+      'Busca un dígito que solo pueda ir en una casilla de una región, fila o columna.',
+      'Si un dígito de una región solo puede ir en una fila, no puede ir en ningún otro lugar de esa fila (y lo mismo con las columnas).',
+      'Las regiones de forma rara suelen tener una casilla encajada entre otras: empieza por ahí.',
+      'Los puzzles fáciles solo necesitan el primer consejo y dan dígitos de más. Los difíciles se atascan incluso con el segundo: prueba un dígito en una casilla con pocas opciones y, si alguna fila, columna o región se queda sin sitio para un dígito, descártalo.',
+    ],
+  },
+};

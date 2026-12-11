@@ -4,6 +4,7 @@ import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, type HitoriPuzzle } from './logic';
 import { t } from '../../core/i18n';
+import './style.css';
 
 const NORMAL = 0;
 const SHADED = 1;

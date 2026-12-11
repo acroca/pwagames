@@ -1,0 +1,63 @@
+import { ex, type RawGuide } from '../../core/guideKit';
+
+/** The rules sheet for this game, in English and Spanish. */
+export const guide: RawGuide = {
+  goal: {
+    en: 'Fill the white squares with digits so every run adds up to its clue, like a crossword made of sums.',
+    es: 'Llena las casillas blancas con dígitos para que cada tramo sume su pista, como un crucigrama de sumas.',
+  },
+  rules: {
+    en: [
+      'Fill every white square with a digit from 1 to 9.',
+      'A run is an unbroken line of white squares, across or down.',
+      'A number in the top-right half of a dark square is the sum of the run to its right.',
+      'A number in the bottom-left half of a dark square is the sum of the run below it.',
+      'Digits can’t repeat within a run.',
+    ],
+    es: [
+      'Llena cada casilla blanca con un dígito del 1 al 9.',
+      'Un tramo es una línea continua de casillas blancas, en horizontal o en vertical.',
+      'Un número en la mitad superior derecha de una casilla oscura es la suma del tramo que tiene a su derecha.',
+      'Un número en la mitad inferior izquierda de una casilla oscura es la suma del tramo que tiene debajo.',
+      'Los dígitos no pueden repetirse dentro de un tramo.',
+    ],
+  },
+  controls: {
+    en: [
+      'Tap a square, then a number on the pad. Tap the same number again (or ⌫) to clear it.',
+      'Turn on Notes to pencil in candidates.',
+      'Under the board, the app lists the digit sets that fit the two runs of the selected square. Sets that clash with digits you already placed are dimmed. Settings can hide the list.',
+    ],
+    es: [
+      'Toca una casilla y luego un número del teclado. Toca el mismo número otra vez (o ⌫) para borrarlo.',
+      'Activa Notas para anotar candidatos.',
+      'Bajo el tablero, la app lista los conjuntos de dígitos que encajan en los dos tramos de la casilla seleccionada. Los que chocan con dígitos ya colocados se atenúan. Puedes ocultar la lista en Ajustes.',
+    ],
+  },
+  examples: [
+    ex(
+      { grid: ['\\ 3\\ 4\\', '\\4 1 3', '\\3 2 1'], mark: 'ok' },
+      'A solved corner. Across: 1 + 3 = 4 and 2 + 1 = 3. Down: 1 + 2 = 3 and 3 + 1 = 4.',
+      'Una esquina resuelta. En horizontal: 1 + 3 = 4 y 2 + 1 = 3. En vertical: 1 + 2 = 3 y 3 + 1 = 4.',
+    ),
+    ex(
+      ['\\ 3\\ 4\\', '\\4 *1 .', '\\3 . .'],
+      'How to start it: two squares that add up to 3 are 1 and 2, and two that add up to 4 are 1 and 3 (2 + 2 would repeat). The highlighted square is in a “3” run and a “4” run, so it must be 1.',
+      'Cómo empezarla: dos casillas que suman 3 son 1 y 2, y dos que suman 4 son 1 y 3 (2 + 2 repetiría). La casilla resaltada está en un tramo «3» y en un tramo «4», así que debe ser 1.',
+    ),
+  ],
+  tips: {
+    en: [
+      'Learn the sums with a single combination. Two squares: 3, 4, 16 and 17. Three squares: 6, 7, 23 and 24.',
+      'A square belongs to two runs: only digits allowed by both are possible.',
+      'Long runs with very low or very high sums are as restricted as short ones: nine squares always hold 1 to 9.',
+      'Easy puzzles need only the first two tips, minding the digits already placed in each run. Hard ones have few single-combination sums: note the candidates of every square and drop the combinations they can’t form, again and again.',
+    ],
+    es: [
+      'Aprende las sumas con una sola combinación. Dos casillas: 3, 4, 16 y 17. Tres casillas: 6, 7, 23 y 24.',
+      'Una casilla pertenece a dos tramos: solo valen los dígitos permitidos por ambos.',
+      'Los tramos largos con sumas muy bajas o muy altas están tan limitados como los cortos: nueve casillas siempre llevan del 1 al 9.',
+      'Los puzzles fáciles solo necesitan los dos primeros consejos, teniendo en cuenta los dígitos ya colocados en cada tramo. Los difíciles tienen pocas sumas de una sola combinación: anota los candidatos de cada casilla y descarta las combinaciones que no pueden formar, una y otra vez.',
+    ],
+  },
+};

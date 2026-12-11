@@ -4,6 +4,7 @@ import { trackStrokes } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, type DominosaPuzzle } from './logic';
+import './style.css';
 
 export interface DominosaState {
   /** Per possible domino (see `puzzle.edges`): 1 = placed. */

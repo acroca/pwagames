@@ -1,0 +1,12 @@
+/* Calcudoku */
+.board-calcudoku {
+  border-width: 3px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+}
+
+.board-calcudoku .walls {
+  --wall: 3px;
+  /* Half a pixel up and left keeps the odd-width stroke on whole pixels, over the thin grid line. */
+  transform: translate(-0.5px, -0.5px);
+}

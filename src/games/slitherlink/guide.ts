@@ -1,0 +1,63 @@
+import { ex, type RawGuide } from '../../core/guideKit';
+
+/** The rules sheet for this game, in English and Spanish. */
+export const guide: RawGuide = {
+  goal: {
+    en: 'Draw a single closed loop along the grid lines that satisfies every number.',
+    es: 'Dibuja un único bucle cerrado sobre las líneas de la cuadrícula que cumpla todos los números.',
+  },
+  rules: {
+    en: [
+      'The loop runs along the sides of the squares, from dot to neighbouring dot.',
+      'Each number (0 to 3) tells how many of the four sides of its square belong to the loop.',
+      'The loop never crosses itself or branches, and there is only one loop.',
+      'Squares with no number can have any number of sides in the loop.',
+    ],
+    es: [
+      'El bucle recorre los lados de las casillas, de un punto al punto vecino.',
+      'Cada número (de 0 a 3) indica cuántos de los cuatro lados de su casilla pertenecen al bucle.',
+      'El bucle nunca se cruza ni se ramifica, y solo hay un bucle.',
+      'Las casillas sin número pueden tener cualquier cantidad de lados en el bucle.',
+    ],
+  },
+  controls: {
+    en: [
+      'Tap the gap between two dots to cycle: line → ✕ → empty. A ✕ is your own mark for a side you know is not in the loop.',
+      'Drag from dot to dot to draw several lines; a drag that starts on a line erases.',
+      'A number turns grey once it has the right number of lines, and red if it has too many or can no longer get enough. A dot with more than two lines turns red.',
+    ],
+    es: [
+      'Toca el hueco entre dos puntos para alternar: línea → ✕ → vacío. La ✕ es tu propia marca para un lado que sabes que no está en el bucle.',
+      'Arrastra de punto a punto para dibujar varias líneas; si empiezas sobre una línea, borra.',
+      'Un número se pone gris cuando tiene la cantidad correcta de líneas, y rojo si tiene demasiadas o ya no puede conseguir suficientes. Un punto con más de dos líneas se pone rojo.',
+    ],
+  },
+  examples: [
+    ex(
+      { grid: ['3 2', '2 3'], board: 'dots', lines: [['edge', '0,0 2,0 2,2 1,2 1,1 0,1 0,0']], mark: 'ok' },
+      'A solved 2×2. Count the sides of each square that the loop uses: three for each 3, two for each 2.',
+      'Un 2×2 resuelto. Cuenta los lados de cada casilla que usa el bucle: tres para cada 3, dos para cada 2.',
+    ),
+    ex(
+      { grid: ['3 0'], board: 'dots', lines: [['edge', '1,0 0,0 0,1 1,1'], ['cross', '1,0.5 1.5,0 2,0.5 1.5,1']] },
+      'None of the sides of a 0 are in the loop, so they all get a ✕. That includes the side it shares with the 3, which must therefore use its other three sides.',
+      'Ningún lado de un 0 está en el bucle, así que todos llevan ✕. Eso incluye el lado que comparte con el 3, que por tanto debe usar sus otros tres lados.',
+    ),
+  ],
+  tips: {
+    en: [
+      'Every dot has either two lines or none. When a dot has two, put ✕ on its other sides.',
+      'A line that reaches a dot with only one open side left must continue through it. A dot with no line and a single open side gets a ✕ there.',
+      'Two 3s side by side: the side between them and the two outer sides parallel to it are always lines.',
+      'In a corner of the grid, a 3 uses both outer sides and a 1 uses neither.',
+      'Easy puzzles need only counting and the first two tips. Hard ones have no 0s to start from and fewer numbers, and call for patterns like the other two again and again.',
+    ],
+    es: [
+      'Cada punto tiene dos líneas o ninguna. Cuando un punto ya tiene dos, pon ✕ en sus otros lados.',
+      'Una línea que llega a un punto al que solo le queda un lado abierto debe continuar por él. Un punto sin líneas y con un solo lado abierto lleva ✕ ahí.',
+      'Dos 3 juntos: el lado entre ellos y los dos lados exteriores paralelos a él siempre son líneas.',
+      'En una esquina de la cuadrícula, un 3 usa los dos lados exteriores y un 1 no usa ninguno.',
+      'Los puzzles fáciles solo necesitan contar y los dos primeros consejos. Los difíciles no tienen ceros por donde empezar, tienen menos números y piden patrones como los otros dos una y otra vez.',
+    ],
+  },
+};

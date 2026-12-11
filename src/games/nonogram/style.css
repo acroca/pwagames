@@ -1,0 +1,21 @@
+/* Nonogram */
+.board-nonogram {
+  display: grid;
+  grid-template-columns: calc(var(--cell) * 2.6) repeat(var(--size), var(--cell));
+  grid-template-rows: calc(var(--cell) * 3) repeat(var(--size), var(--cell));
+}
+
+.col-clue {
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0;
+  padding-bottom: 0.2rem;
+  line-height: 1.12;
+}
+
+.row-clue {
+  justify-content: flex-end;
+  align-items: center;
+  padding-right: 0.3rem;
+}

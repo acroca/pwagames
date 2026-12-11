@@ -20,12 +20,16 @@ npm run e2e      # browser tests of that build (Playwright; first `npx playwrigh
 
 - Every generated puzzle must have exactly one solution, reachable by logic alone. New or
   changed generators need tests that verify this with the counting solver.
-- User-facing text needs a Spanish translation in `src/core/es.ts` (and `src/core/guides.ts`
-  for rules).
+- User-facing text needs a Spanish translation: in the game's own `es.ts`, or in
+  `src/core/es.ts` for the app itself and for text more than one game uses. Rules go in the
+  game's `guide.ts`, in both languages.
 - A change players will notice (a new game, a new option, a rule that works differently) gets
   one short, plain line in `src/core/changelog.ts`, in English and Spanish. Small fixes and
   internal work don't.
-- A new game lives in `src/games/<game>/` and is registered in `src/games/registry.ts` and
-  `src/games/generators.ts`. See the project layout in the [README](README.md).
+- A new game is a folder, `src/games/<game>/`, named after the game's id: `logic.ts` (exporting
+  `generate`), `index.ts`, `style.css`, `guide.ts` and `es.ts`. The generator, the rules and the
+  Spanish text are found by the folder; the only other code to touch is one line in
+  `src/games/registry.ts`, which puts the game on the menu. See the project layout in the
+  [README](README.md).
 
 By contributing you agree that your contributions are licensed under the [MIT License](LICENSE).

@@ -4,6 +4,7 @@ import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, type FutoshikiPuzzle } from './logic';
 import { t } from '../../core/i18n';
+import './style.css';
 
 /** Width of the sign gutters between cells, in cell units. */
 const GAP = 0.42;
