@@ -14,6 +14,11 @@ export interface Change {
 export const CHANGES: Change[] = [
   {
     date: '2026-12-11',
+    en: 'Bigger boards on small phones: the notes button now sits beside the number pad.',
+    es: 'Tableros más grandes en móviles pequeños: el botón de notas ahora está junto al teclado numérico.',
+  },
+  {
+    date: '2026-12-11',
     en: 'The next puzzle is made while you play, so there is less waiting between puzzles.',
     es: 'El siguiente puzzle se prepara mientras juegas, así que se espera menos entre uno y otro.',
   },

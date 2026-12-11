@@ -61,3 +61,14 @@
   text-decoration: line-through;
   opacity: 0.6;
 }
+
+@media (max-height: 640px) {
+  .combos {
+    min-height: 2.9rem;
+    margin-bottom: 0.25rem;
+    font-size: 0.9rem;
+  }
+  .combo-row {
+    line-height: 1.45rem;
+  }
+}
