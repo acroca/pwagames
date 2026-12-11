@@ -4,6 +4,7 @@ import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { DEFAULT_VARIANT, EMPTY, SIZES, VARIANTS, type BinairoPuzzle } from './logic';
 import { t } from '../../core/i18n';
+import './style.css';
 
 export interface BinairoState {
   /** Player entries: EMPTY, 0 or 1 (givens are read from the puzzle). */

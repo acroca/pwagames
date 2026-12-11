@@ -5,6 +5,7 @@ import type { GameModule } from '../../core/types';
 import { el, TEXT_DY } from '../../core/util';
 import { edgeCells } from '../masyu/logic';
 import { DEFAULT_VARIANT, EMPTY, NONE, SAME, SIZES, VARIANTS, type BalancePuzzle } from './logic';
+import './style.css';
 
 export interface BalanceState {
   /** Per cell: EMPTY, 0 (circle) or 1 (diamond). Givens start filled in. */

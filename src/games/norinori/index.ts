@@ -5,6 +5,7 @@ import { REGION_HUES, regionWalls, tintRegions } from '../../core/regions';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, type NorinoriPuzzle } from './logic';
+import './style.css';
 
 const EMPTY = 0;
 const SHADED = 1;

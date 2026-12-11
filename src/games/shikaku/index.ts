@@ -5,6 +5,7 @@ import { regionWalls } from '../../core/regions';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { area, cellsOf, DEFAULT_VARIANT, SIZES, VARIANTS, type Rect, type ShikakuPuzzle } from './logic';
+import './style.css';
 
 export interface ShikakuState {
   /** The rectangles drawn so far, each as [top, left, bottom, right]. They never overlap. */

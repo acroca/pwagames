@@ -1,0 +1,37 @@
+/* Tents */
+.board-tents {
+  --tree: #15803d;
+  --tent: #d97706;
+}
+.board-tents .tree,
+.board-tents .tent {
+  width: 78%;
+  height: 78%;
+}
+.board-tents .tree {
+  color: var(--tree);
+}
+.board-tents .tent {
+  display: none;
+  color: var(--tent);
+}
+.board-tents .is-tent .tent {
+  display: block;
+}
+.board-tents .grass-dot {
+  display: none;
+  width: 18%;
+  height: 18%;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.7;
+}
+.board-tents .is-grass .grass-dot {
+  display: block;
+}
+.board-tents .cell.is-tent.clash {
+  background: color-mix(in srgb, var(--bad) 35%, var(--surface));
+}
+.board-tents .cell.wrong {
+  box-shadow: inset 0 0 0 3px var(--bad);
+}

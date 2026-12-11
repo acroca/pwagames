@@ -4,6 +4,7 @@ import { cyclePaint } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, type KuromasuPuzzle } from './logic';
+import './style.css';
 
 const EMPTY = 0;
 const SHADED = 1;

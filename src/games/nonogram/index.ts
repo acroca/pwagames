@@ -4,6 +4,7 @@ import { el } from '../../core/util';
 import { BLANK, CROSS, FILL, Stroke, isSolved, lineSatisfied, mistakes, type Mark, type Tool } from './game';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, col, row, type Puzzle } from './logic';
 import { t as tr } from '../../core/i18n';
+import './style.css';
 
 export interface NonogramState {
   cells: Mark[];

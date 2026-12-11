@@ -4,6 +4,7 @@ import { el } from '../../core/util';
 import { sudokuCells } from '../sudoku';
 import { DEFAULT_VARIANT, VARIANTS, cageOf, type KillerPuzzle } from './logic';
 import { t } from '../../core/i18n';
+import './style.css';
 
 const housePeers = gridPeers(9, 3);
 const INSET = 0.09;

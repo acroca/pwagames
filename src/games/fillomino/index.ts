@@ -4,6 +4,7 @@ import { mountPad, newPadState, padMistakes, padProgress, padSolved, padValidSav
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, type FillominoPuzzle } from './logic';
+import './style.css';
 
 export const fillomino: GameModule<FillominoPuzzle, PadState> = {
   id: 'fillomino',

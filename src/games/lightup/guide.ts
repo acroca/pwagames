@@ -1,0 +1,66 @@
+import { ex, type RawGuide } from '../../core/guideKit';
+
+/** The rules sheet for this game, in English and Spanish. */
+export const guide: RawGuide = {
+  goal: {
+    en: 'Light up every white square with bulbs, without letting bulbs shine on each other.',
+    es: 'Ilumina todas las casillas blancas con bombillas, sin que las bombillas se iluminen entre sí.',
+  },
+  rules: {
+    en: [
+      'A bulb lights its own square and every square in its row and column, in both directions, until a black wall.',
+      'Every white square must be lit.',
+      'No bulb may be lit by another bulb.',
+      'A number on a wall says exactly how many bulbs are in the squares touching its sides (diagonals don’t count). Walls without a number can have any amount.',
+    ],
+    es: [
+      'Una bombilla ilumina su casilla y todas las de su fila y columna, en ambos sentidos, hasta un muro negro.',
+      'Todas las casillas blancas deben quedar iluminadas.',
+      'Ninguna bombilla puede quedar iluminada por otra.',
+      'Un número en un muro indica exactamente cuántas bombillas hay en las casillas que tocan sus lados (las diagonales no cuentan). Los muros sin número pueden tener cualquier cantidad.',
+    ],
+  },
+  controls: {
+    en: [
+      'Tap a white square to cycle: bulb → dot → empty. A dot is your own mark for a square you know has no bulb.',
+      'Drag to apply the same mark to several squares.',
+      'Lit squares turn yellow, and bulbs that light each other turn red. A wall number turns grey when it is met and red when it can’t be.',
+    ],
+    es: [
+      'Toca una casilla blanca para alternar: bombilla → punto → vacía. El punto es tu propia marca para una casilla que sabes que no tiene bombilla.',
+      'Arrastra para aplicar la misma marca a varias casillas.',
+      'Las casillas iluminadas se ponen amarillas, y las bombillas que se iluminan entre sí, rojas. El número de un muro se pone gris cuando se cumple y rojo cuando ya no puede cumplirse.',
+    ],
+  },
+  examples: [
+    ex(
+      ['. % . . .', '% %💡 % # .', '. % . . .'],
+      'A bulb lights its row and column in both directions. The wall stops the light, so the square behind it stays dark.',
+      'Una bombilla ilumina su fila y su columna en ambos sentidos. El muro corta la luz, así que la casilla de detrás queda a oscuras.',
+    ),
+    ex(
+      { grid: ['% %💡 %', '%💡 #4 %💡', '% %💡 %'], mark: 'ok' },
+      'A 4 has a bulb on each of its four sides. These bulbs don’t light each other: the wall is in the way.',
+      'Un 4 tiene una bombilla en cada uno de sus cuatro lados. Estas bombillas no se iluminan entre sí: el muro está en medio.',
+    ),
+    ex(
+      { grid: ['!💡 % % !💡'], mark: 'bad' },
+      'Not allowed: two bulbs in the same row with no wall between them.',
+      'No permitido: dos bombillas en la misma fila sin un muro entre ellas.',
+    ),
+  ],
+  tips: {
+    en: [
+      'A wall whose number equals its free neighbours gets a bulb on each: always a 4, a 3 on the edge, a 2 in a corner. A 0 rules them all out.',
+      'A square that is already lit can’t hold a bulb: mark it with a dot.',
+      'If a dark square can only be lit from one place, put a bulb there.',
+      'Easy puzzles keep most wall numbers, and nearly every bulb follows from them. Hard ones leave more than half the bulbs to the last tip, again and again.',
+    ],
+    es: [
+      'Un muro cuyo número iguala sus vecinas libres lleva bombilla en todas: siempre un 4, un 3 en el borde, un 2 en una esquina. Un 0 las descarta todas.',
+      'Una casilla ya iluminada no puede tener bombilla: márcala con un punto.',
+      'Si una casilla a oscuras solo puede iluminarse desde un sitio, pon la bombilla ahí.',
+      'Los puzzles fáciles conservan casi todos los números de los muros, y casi todas las bombillas salen de ellos. Los difíciles dejan más de la mitad de las bombillas al último consejo, una y otra vez.',
+    ],
+  },
+};

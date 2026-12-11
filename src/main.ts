@@ -1,4 +1,6 @@
 import { registerSW } from 'virtual:pwa-register';
+// The shared styles come first: each game's own stylesheet, loaded with the game, builds on them.
+import './style.css';
 import { BEST_KEY, GameScreen, bestTimes, loadSession, sessionKey, type Saved } from './core/shell';
 import { openGuide } from './core/guide';
 import { LANGS, applyStatic, lang, onLangChange, setLang, t } from './core/i18n';
@@ -10,7 +12,6 @@ import { initInstall, initShare } from './core/install';
 import { initNews } from './core/news';
 import { identifyInstall, trackGame } from './core/analytics';
 import { blockEdgeSwipe } from './core/edgeswipe';
-import './style.css';
 
 identifyInstall();
 blockEdgeSwipe();

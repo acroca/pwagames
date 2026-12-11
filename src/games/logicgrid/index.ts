@@ -14,6 +14,7 @@ import {
   type Entity,
   type LogicGridPuzzle,
 } from './logic';
+import './style.css';
 
 const EMPTY = 0;
 const NO = 1;

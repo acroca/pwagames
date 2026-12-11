@@ -5,6 +5,7 @@ import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, ruledOut, type QueensPuzzle } from './logic';
 import { t } from '../../core/i18n';
+import './style.css';
 
 const EMPTY = 0;
 const MARK = 1;

@@ -4,6 +4,7 @@ import { trackStrokes } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, type NumberlinkPuzzle } from './logic';
+import './style.css';
 
 export interface NumberlinkState {
   /** Per cell: 0 or the pair number painted there (endpoints start filled in and stay locked). */

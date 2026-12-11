@@ -18,6 +18,7 @@ import {
   type Sheet,
   type TakeTenPuzzle,
 } from './logic';
+import './style.css';
 
 export interface TakeTenState {
   /** The sheet in play; see `Sheet`. */

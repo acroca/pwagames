@@ -5,6 +5,7 @@ import { cyclePaint } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { BOTTOM, DEFAULT_VARIANT, LEFT, MIDDLE, RIGHT, SIZES, TOP, UNKNOWN, VARIANTS, WATER, type BattleshipsPuzzle } from './logic';
+import './style.css';
 
 const EMPTY = 0;
 const SEA = 1;

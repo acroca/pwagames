@@ -3,6 +3,7 @@ import { t } from '../../core/i18n';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { BLACK, cellEdges, DEFAULT_VARIANT, edgeCells, edgeCount, NONE, SIZES, VARIANTS, type MasyuPuzzle } from './logic';
+import './style.css';
 
 const EMPTY = 0;
 const LINE = 1;

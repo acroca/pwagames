@@ -16,6 +16,7 @@ import {
   type AlibiPuzzle,
   type Clue,
 } from './logic';
+import './style.css';
 
 export interface AlibiState {
   /** Per person: the cell they are placed on, or -1. */
