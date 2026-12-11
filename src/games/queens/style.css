@@ -85,6 +85,24 @@
 .board-queens .cell.auto::after {
   opacity: 0.7;
 }
+/* Faded ✕ cells: a wash over the region color and a lighter ✕, so the open cells are the ones that pop. */
+.board-queens {
+  --fade: rgba(255, 255, 255, 0.62);
+  --fade-mark: rgba(15, 23, 42, 0.5);
+}
+@media (prefers-color-scheme: dark) {
+  .board-queens {
+    --fade: rgba(15, 23, 42, 0.62);
+    --fade-mark: rgba(226, 232, 240, 0.6);
+  }
+}
+.board-queens.dim .cell[data-v='mark'] {
+  box-shadow: inset 0 0 0 100vmax var(--fade);
+  color: var(--fade-mark);
+}
+.board-queens.dim .cell.wrong[data-v='mark'] {
+  box-shadow: inset 0 0 0 3px var(--bad), inset 0 0 0 100vmax var(--fade);
+}
 .board-queens .cell.clash {
   color: var(--bad);
 }

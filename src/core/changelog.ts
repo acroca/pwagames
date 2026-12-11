@@ -14,6 +14,11 @@ export interface Change {
 export const CHANGES: Change[] = [
   {
     date: '2026-12-11',
+    en: 'Queens: cells with a ✕ fade out, so the open ones are easy to spot. You can turn it off in the options.',
+    es: 'Reinas: las casillas con ✕ se atenúan para que las libres se vean de un vistazo. Se puede desactivar en las opciones.',
+  },
+  {
+    date: '2026-12-11',
     en: 'Medium and Hard are told apart properly in 14 games: Medium always needs one idea more than Easy, and Hard is always hard.',
     es: 'Medio y Difícil se distinguen de verdad en 14 juegos: Medio siempre pide una idea más que Fácil, y Difícil siempre es difícil.',
   },
