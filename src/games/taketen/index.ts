@@ -144,7 +144,8 @@ export const taketen: GameModule<TakeTenPuzzle, TakeTenState> = {
       enter(i) {
         last = i;
       },
-      end(moved) {
+      end(moved, cancelled) {
+        if (cancelled) return;
         const sheet = ctx.state.cells;
         // A drag from one number to another pairs them directly; a tap selects, then pairs with the next tap.
         if (moved && last !== from) {

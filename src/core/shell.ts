@@ -1,9 +1,9 @@
 import { trackPlay } from './analytics';
-import { generatePuzzle } from './generate';
+import { cancelGeneration, generatePuzzle } from './generate';
 import { openGuide } from './guide';
 import { t } from './i18n';
 import { randomSeed } from './rng';
-import { load, save } from './storage';
+import { keepStorage, load, save } from './storage';
 import type { BasePuzzle, GameContext, GameModule, GameView } from './types';
 import { axisPicks, el, formatResult, formatTime, variantLabel } from './util';
 
@@ -64,13 +64,15 @@ export class GameScreen {
   private session: Saved<any, any> | null = null;
   private board: HTMLElement | null = null;
   private view: GameView | null = null;
-  private history: string[] = [];
+  /** States to go back to, as JSON. One left by a restart also has the clock to put back. */
+  private history: { state: string; elapsed?: number }[] = [];
   private settings: Record<string, boolean> = {};
   private runningSince: number | null = null;
   private ticker = 0;
   private loadToken = 0;
   private fitSize: [number, number] = [1, 1];
   private statusTimer = 0;
+  private spinner = 0;
 
   constructor(private readonly onBack: () => void) {
     $('#back').addEventListener('click', () => this.onBack());
@@ -106,6 +108,8 @@ export class GameScreen {
     this.game = null;
     this.session = null;
     this.loadToken++;
+    this.setLoading(false);
+    cancelGeneration();
     this.screen.hidden = true;
     this.sheet.close();
     this.syncTimer();
@@ -118,6 +122,9 @@ export class GameScreen {
   private async newPuzzle(variant: string) {
     const game = this.game!;
     const token = ++this.loadToken;
+    // Whatever was being generated is no longer wanted: free the worker for this one.
+    this.setLoading(false);
+    cancelGeneration();
     this.persist();
     this.view?.destroy?.();
     this.view = null;
@@ -132,7 +139,7 @@ export class GameScreen {
     if (game.initialPuzzle) {
       puzzle = game.initialPuzzle(variant, seed);
     } else {
-      const spinner = setTimeout(() => (this.loadingEl.hidden = false), LOADING_DELAY);
+      this.setLoading(true);
       try {
         puzzle = await generatePuzzle<BasePuzzle>(game.id, variant, seed);
       } catch (err) {
@@ -142,8 +149,7 @@ export class GameScreen {
         this.addStatusAction(t('Try again'), () => void this.newPuzzle(variant), true);
         return;
       } finally {
-        clearTimeout(spinner);
-        if (token === this.loadToken) this.loadingEl.hidden = true;
+        if (token === this.loadToken) this.setLoading(false);
       }
     }
     if (token !== this.loadToken) return;
@@ -184,7 +190,7 @@ export class GameScreen {
       },
       checkpoint: () => {
         if (!this.session) return;
-        this.history.push(JSON.stringify(this.session.state));
+        this.history.push({ state: JSON.stringify(this.session.state) });
         if (this.history.length > MAX_HISTORY) this.history.shift();
       },
       commit: () => this.commit(),
@@ -205,17 +211,27 @@ export class GameScreen {
       },
       generate: async (variant, seed, extra) => {
         const token = this.loadToken;
-        const spinner = setTimeout(() => (this.loadingEl.hidden = false), LOADING_DELAY);
+        this.setLoading(true);
         try {
           const puzzle = await generatePuzzle<any>(this.game!.id, variant, seed, extra);
           if (token !== this.loadToken) throw new Error('stale');
           return puzzle;
         } finally {
-          clearTimeout(spinner);
-          if (token === this.loadToken) this.loadingEl.hidden = true;
+          if (token === this.loadToken) this.setLoading(false);
         }
       },
     };
+  }
+
+  /**
+   * Shows the "Creating puzzle…" overlay, after a moment so that quick generations don't flash it, or takes it
+   * away. Whoever moves on (another puzzle, another game, back to the menu) takes it away too: a generation
+   * that has been left behind must not, and so cannot be relied on to.
+   */
+  private setLoading(on: boolean) {
+    clearTimeout(this.spinner);
+    if (on) this.spinner = window.setTimeout(() => (this.loadingEl.hidden = false), LOADING_DELAY);
+    else this.loadingEl.hidden = true;
   }
 
   private applyFit() {
@@ -268,7 +284,9 @@ export class GameScreen {
   private undo() {
     const prev = this.history.pop();
     if (prev === undefined || !this.session || this.finished) return;
-    this.session.state = JSON.parse(prev);
+    this.session.state = JSON.parse(prev.state);
+    // Undoing a restart gives the time back along with the board.
+    if (prev.elapsed !== undefined) this.setClock(prev.elapsed);
     this.setStatus('');
     this.view?.render();
     this.afterChange();
@@ -297,6 +315,7 @@ export class GameScreen {
       best[key] = session.elapsed;
       save(BEST_KEY, best);
     }
+    keepStorage();
   }
 
   private showWin() {
@@ -318,7 +337,7 @@ export class GameScreen {
         if (!this.session || !game.retryState) return;
         this.session.state = game.retryState(this.session.puzzle, this.session.state);
         this.session.lost = false;
-        this.resetClock();
+        this.setClock(0);
         this.history = [];
         this.commit();
       });
@@ -361,8 +380,8 @@ export class GameScreen {
     this.renderTime();
   }
 
-  private resetClock() {
-    if (this.session) this.session.elapsed = 0;
+  private setClock(elapsed: number) {
+    if (this.session) this.session.elapsed = elapsed;
     if (this.runningSince !== null) this.runningSince = performance.now();
   }
 
@@ -433,11 +452,14 @@ export class GameScreen {
       const s = this.session;
       if (!s || !confirm(t('Clear the board and start this puzzle over?'))) return;
       this.sheet.close();
-      if (!this.finished) this.history.push(JSON.stringify(s.state));
+      // Undo takes a restart back, clock included. Not once the puzzle is finished: stepping back to just
+      // before the last move, on a fresh clock, would make for a best time of a few seconds.
+      if (this.finished) this.history = [];
+      else this.history.push({ state: JSON.stringify(s.state), elapsed: this.elapsed() });
       s.state = game.retryState ? game.retryState(s.puzzle, s.state) : game.newState(s.puzzle);
       s.solved = false;
       s.lost = false;
-      this.resetClock();
+      this.setClock(0);
       this.commit();
     });
     body.append(restartBtn);

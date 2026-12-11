@@ -5,7 +5,8 @@
  */
 import { ANY, connectedGroup, deduce, gridNeighbours, isSingle, NO, search, YES, type Doms, type Propagator } from '../../core/csp';
 import { splitVariant, withDifficulties } from '../../core/difficulty';
-import { mulberry32, shuffle, type Rng } from '../../core/rng';
+import { mulberry32, shuffle } from '../../core/rng';
+import { randomShading } from '../../core/shading';
 
 export interface KuromasuPuzzle {
   size: number;
@@ -139,36 +140,9 @@ export function countSolutions(p: Shape, limit = 2): number {
   return search(startDoms(p), propagators(p), (v) => validate(p, v.map((x) => x === 1)), limit);
 }
 
-/** Random non-touching shading (about 20–28%) that keeps the white cells connected. */
-function randomShading(rng: Rng, n: number): boolean[] {
-  const o = gridNeighbours(n, n);
-  const shaded = new Array<boolean>(n * n).fill(false);
-  const target = Math.round(n * n * (0.2 + 0.08 * rng()));
-  let count = 0;
-  const connectedWithout = (x: number): boolean => {
-    const start = shaded.findIndex((s, j) => !s && j !== x);
-    const seenCells = new Uint8Array(n * n);
-    seenCells[start] = 1;
-    const stack = [start];
-    let reached = 1;
-    while (stack.length > 0) {
-      for (const j of o[stack.pop()!]) {
-        if (j === x || shaded[j] || seenCells[j]) continue;
-        seenCells[j] = 1;
-        reached++;
-        stack.push(j);
-      }
-    }
-    return reached === n * n - count - 1;
-  };
-  for (const i of shuffle(rng, Array.from({ length: n * n }, (_, k) => k))) {
-    if (count >= target) break;
-    if (o[i].some((j) => shaded[j]) || !connectedWithout(i)) continue;
-    shaded[i] = true;
-    count++;
-  }
-  return shaded;
-}
+/** How much of the grid is shaded: this much, plus up to `SHADE_SPAN` more. */
+const SHADE_MIN = 0.2;
+const SHADE_SPAN = 0.08;
 
 /** Easy gets back one number for every two it can't do without, so there is always more than one place to go on. */
 const EASY_SPARE = 0.5;
@@ -193,7 +167,7 @@ export function generate(variant: string, seed: number): KuromasuPuzzle {
   let best: KuromasuPuzzle | undefined;
   let most = -1;
   for (let tries = 0; ; ) {
-    const solution = randomShading(rng, n);
+    const solution = randomShading(rng, n, SHADE_MIN, SHADE_SPAN);
     const all = solution.map((s, i) => (s ? 0 : seen(n, solution, i)));
     const clues = all.slice();
     const p: KuromasuPuzzle = { size: n, clues, solution, variant: size + difficulty, seed };

@@ -138,7 +138,7 @@ export const nonogram: GameModule<Puzzle, NonogramState> = {
     // Touch drawing: one finger paints; extra fingers are ignored. The finger
     // hides the cell, so the touched row/column clues are highlighted instead.
     const down = (e: PointerEvent) => {
-      if (ctx.finished || stroke || !e.isPrimary) return;
+      if (ctx.finished || stroke || !e.isPrimary || e.button !== 0) return;
       const target = cellAt(e.clientX, e.clientY);
       if (!target) return;
       e.preventDefault();

@@ -114,10 +114,11 @@ export const shikaku: GameModule<ShikakuPuzzle, ShikakuState> = {
         drag.to = i;
         render();
       },
-      end(moved) {
+      end(moved, cancelled) {
         if (!drag) return;
         const rect = spanning(drag.from, drag.to);
         drag = null;
+        if (cancelled) return render();
         const tapped = moved ? -1 : ctx.state.rects.findIndex((r) => overlap(r, rect));
         ctx.checkpoint();
         const { rects } = ctx.state;

@@ -45,8 +45,8 @@ export default defineConfig({
         HTML_PICTURES.reduce((out, file) => out.replaceAll(`/${file}"`, `/${versioned(file)}"`), html),
     },
     VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      // The page decides when to switch to a new version (see main.ts): never in the middle of a puzzle.
+      registerType: 'prompt',
       manifest: {
         name: 'Logic Puzzles',
         short_name: 'Puzzles',
@@ -62,6 +62,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // A first visit is served from the cache straight away, as it was when updates applied themselves.
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
         // Only link previews fetch the share picture; the app never shows it.
         globIgnores: ['og.png'],

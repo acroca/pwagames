@@ -66,7 +66,7 @@ export const kakuro: GameModule<KakuroPuzzle, PadState> = {
     const describe = (run: Run): HTMLElement => {
       const row = el('div', 'combo-row');
       const placed = new Set(run.cells.map((i) => ctx.state.values[i]).filter(Boolean));
-      row.append(el('span', 'combo-head', `${run.dir === 'across' ? '→' : '↓'} ${run.sum} in ${run.cells.length}`));
+      row.append(el('span', 'combo-head', `${run.dir === 'across' ? '→' : '↓'} ${t('{sum} in {n}', { sum: run.sum, n: run.cells.length })}`));
       const list = el('span', 'combo-list');
       for (const set of combinations(run.sum, run.cells.length)) {
         const fits = [...placed].every((d) => set.includes(d));

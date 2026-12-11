@@ -130,7 +130,7 @@ export const bridges: GameModule<BridgesPuzzle, BridgesState> = {
       render();
     };
     const down = (e: PointerEvent) => {
-      if (gesture || !e.isPrimary || ctx.finished) return;
+      if (gesture || !e.isPrimary || e.button !== 0 || ctx.finished) return;
       const [x, y] = local(e);
       const island = islandAt(x, y);
       const edge = island < 0 ? edgeNear(x, y) : -1;
@@ -153,7 +153,8 @@ export const bridges: GameModule<BridgesPuzzle, BridgesState> = {
     const up = (e: PointerEvent) => {
       if (!gesture || e.pointerId !== gesture.id) return;
       const g = gesture;
-      if (g.edge >= 0 && !g.moved) bump(g.edge);
+      // A touch the system took away (pointercancel) is not a tap.
+      if (g.edge >= 0 && !g.moved && e.type === 'pointerup') bump(g.edge);
       const dirty = gesture.dirty;
       gesture = null;
       if (dirty) ctx.commit();

@@ -129,7 +129,7 @@ export const masyu: GameModule<MasyuPuzzle, MasyuState> = {
       g!.y = y;
     };
     const down = (e: PointerEvent) => {
-      if (g || !e.isPrimary || ctx.finished) return;
+      if (g || !e.isPrimary || e.button !== 0 || ctx.finished) return;
       e.preventDefault();
       const [x, y] = local(e);
       g = { id: e.pointerId, x0: x, y0: y, x, y, node: nodeNear(x, y, 0.5), moved: false, paint: null, dirty: false };
