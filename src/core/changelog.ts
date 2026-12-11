@@ -14,6 +14,11 @@ export interface Change {
 export const CHANGES: Change[] = [
   {
     date: '2026-12-11',
+    en: 'The next puzzle is made while you play, so there is less waiting between puzzles.',
+    es: 'El siguiente puzzle se prepara mientras juegas, así que se espera menos entre uno y otro.',
+  },
+  {
+    date: '2026-12-11',
     en: 'Minesweeper: with a mouse, the right button places a flag.',
     es: 'Buscaminas: con ratón, el botón derecho pone una bandera.',
   },
