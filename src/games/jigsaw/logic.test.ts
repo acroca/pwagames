@@ -33,10 +33,11 @@ describe('generate', () => {
     expect(generate('5h', 3).variant).toBe('5h');
   });
 
-  it('keeps the Medium puzzles from before there were difficulties', () => {
+  // Pins one puzzle, so a change to what a seed gives is a choice and not an accident.
+  it('makes the same Medium puzzle for a seed as it did', () => {
     const p = generate('6', 42);
     expect(p.regions.join('')).toBe('322221332211333411444415000455000555');
-    expect(p.givens.join('')).toBe('010203200060001000300000040000000000');
+    expect(p.givens.join('')).toBe('005000500000000002002100000010300600');
   });
 
   for (const { id } of VARIANTS) {

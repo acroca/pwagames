@@ -321,7 +321,9 @@ Every game has the same app bar and behaviour:
 
 Generators live next to each game in `src/games/<game>/logic.ts` and are pure functions of a
 size/difficulty and a seed. They run in a Web Worker (`src/core/worker.ts`) with a loading
-indicator, so the UI never freezes.
+indicator, so the UI never freezes. Once a puzzle has its first move, the next one of the same
+kind is made in the background, so "Next puzzle" has it ready; a generation that runs past 30
+seconds is given up, with a "Try again" button.
 
 Each generator pairs a *logic solver* (constraint propagation using human techniques only)
 with a *counting solver* (propagation + backtracking that stops after finding two solutions).

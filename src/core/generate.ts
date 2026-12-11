@@ -3,6 +3,9 @@ import type { GenerateRequest, GenerateResponse } from './worker';
 /** The worker itself broke (it failed to load, say), as opposed to a generator throwing inside it. */
 class WorkerFailed extends Error {}
 
+/** Longest a puzzle may take to make, many times what the slowest one needs on a slow phone. */
+const TIME_LIMIT = 30_000;
+
 let worker: Worker | null | undefined;
 let nextId = 1;
 const pending = new Map<number, { resolve: (p: unknown) => void; reject: (e: Error) => void }>();
@@ -51,7 +54,13 @@ export async function generatePuzzle<P>(game: string, variant: string, seed: num
   const request: GenerateRequest = { id, game, variant, seed, extra };
   try {
     return (await new Promise<unknown>((resolve, reject) => {
-      pending.set(id, { resolve, reject });
+      // A generator that never finds its puzzle would otherwise leave "Creating puzzle…" up for good.
+      const timer = setTimeout(() => pending.has(id) && cancelGeneration(), TIME_LIMIT);
+      const settle = <T>(done: (value: T) => void) => (value: T) => {
+        clearTimeout(timer);
+        done(value);
+      };
+      pending.set(id, { resolve: settle(resolve), reject: settle(reject) });
       w.postMessage(request);
     })) as P;
   } catch (err) {
@@ -61,8 +70,35 @@ export async function generatePuzzle<P>(game: string, variant: string, seed: num
   }
 }
 
+/** A puzzle made ahead of time, so the player's next one is there when they ask. One is kept at a time. */
+let spare: { key: string; puzzle: Promise<unknown> } | null = null;
+
 /**
- * Drops the puzzles still being generated: their promises reject. A worker runs one generation at a time and
+ * Starts making a puzzle of this kind in the background, unless one is ready or on its way. Does nothing while
+ * the worker is busy with a puzzle someone is waiting for, or when there is no worker: making one on the main
+ * thread would freeze the game being played.
+ */
+export function preparePuzzle(game: string, variant: string, seed: number) {
+  const key = `${game}:${variant}`;
+  if (spare?.key === key || pending.size > 0 || !getWorker()) return;
+  const mine = { key, puzzle: generatePuzzle<unknown>(game, variant, seed) };
+  spare = mine;
+  // One that fails or is cancelled is forgotten, and asked for the usual way when it is wanted.
+  mine.puzzle.catch(() => {
+    if (spare === mine) spare = null;
+  });
+}
+
+/** Hands over the puzzle prepared for this kind of game, if there is one; it may still be on its way. */
+export function takePrepared<P>(game: string, variant: string): Promise<P> | null {
+  if (spare?.key !== `${game}:${variant}`) return null;
+  const { puzzle } = spare;
+  spare = null;
+  return puzzle as Promise<P>;
+}
+
+/**
+ * Drops the puzzles still being generated, a prepared one included: their promises reject. A worker runs one generation at a time and
  * can't be interrupted, so the only way to stop a slow one that is no longer wanted, and not make the next puzzle
  * wait behind it, is to end the worker; the next request starts a new one.
  */

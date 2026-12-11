@@ -2,7 +2,7 @@
  * Suguru (Tectonic): the grid is cut into regions of one to five cells. A region of k cells holds the numbers 1..k
  * once each, and equal numbers never touch, not even diagonally. A few numbers are given.
  */
-import { allDifferent, bit, deduce, gridNeighbours, isSingle, lowest, search, type Doms, type Propagator } from '../../core/csp';
+import { allDifferent, bit, deduce, gridNeighbours, isSingle, lowest, randomFill, search, type Doms, type Propagator } from '../../core/csp';
 import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
 
@@ -160,30 +160,11 @@ function randomRegions(rng: Rng, n: number): number[] | null {
   return owner.map((g) => ids.get(g) ?? (ids.set(g, ids.size), ids.size - 1));
 }
 
-/** A random full grid for the regions by randomised backtracking (null if it takes too long or can't be done). */
+/** A random full grid for the regions (null if it takes too long or can't be done). */
 function randomSolution(rng: Rng, n: number, regions: number[]): number[] | null {
   const groups = regionCells(regions);
-  const grid = new Array<number>(n * n).fill(0);
-  const used = new Array<number>(groups.length).fill(0);
-  let budget = 20000;
-  const fill = (i: number): boolean => {
-    if (i === n * n) return true;
-    if (--budget < 0) return false;
-    const [r, c] = [Math.floor(i / n), i % n];
-    for (const v of shuffle(rng, Array.from({ length: groups[regions[i]].length }, (_, k) => k + 1))) {
-      if (used[regions[i]] & bit(v)) continue;
-      // Only the cells before this one are filled: the one to the left and the three above.
-      if (c > 0 && grid[i - 1] === v) continue;
-      if (r > 0 && (grid[i - n] === v || (c > 0 && grid[i - n - 1] === v) || (c < n - 1 && grid[i - n + 1] === v))) continue;
-      used[regions[i]] |= bit(v);
-      grid[i] = v;
-      if (fill(i + 1)) return true;
-      used[regions[i]] &= ~bit(v);
-      grid[i] = 0;
-    }
-    return false;
-  };
-  return fill(0) ? grid : null;
+  // Bits 1 to the size of the cell's region.
+  return randomFill(rng, regions.map((g) => (2 << groups[g].length) - 2), peersOf(n, regions));
 }
 
 /** Random regions with a full grid that fits them. */
@@ -225,7 +206,8 @@ export function generate(variant: string, seed: number): SuguruPuzzle {
       for (const i of shuffle(rng, Array.from({ length: n * n }, (_, k) => k))) {
         if (!givens[i]) continue;
         givens[i] = 0;
-        if (!solveLogic(p, level).solved) givens[i] = solution[i];
+        // A number lookahead can't do without nearly always leaves two solutions, which the search finds far sooner.
+        if ((level === LOOKAHEAD && countSolutions(p) > 1) || !solveLogic(p, level).solved) givens[i] = solution[i];
       }
     }
     if (difficulty === 'e') {
