@@ -63,11 +63,15 @@ describe('generate', () => {
         expect(validate(p, p.solution)).toBe(true);
         const { steps, ...solved } = solveLogic(p);
         expect(solved).toEqual({ solved: true, grid: p.solution });
-        // Easy falls to the basic techniques; Hard needs the advanced ones again and again.
-        if (id.endsWith('e')) expect(solveLogic(p, false).solved).toBe(true);
-        if (hard) {
-          expect(solveLogic(p, false).solved).toBe(false);
-          expect(steps).toBeGreaterThanOrEqual(n - 3);
+        // Easy falls to the basic techniques; Medium gets stuck without the advanced ones, but fewer times than
+        // Hard, which needs them again and again.
+        const hardSteps = n - 3;
+        expect(solveLogic(p, false).solved).toBe(id.endsWith('e'));
+        if (hard) expect(steps).toBeGreaterThanOrEqual(hardSteps);
+        else if (id.endsWith('e')) expect(steps).toBe(0);
+        else {
+          expect(steps).toBeGreaterThanOrEqual(1);
+          expect(steps).toBeLessThan(hardSteps);
         }
         p.givens.forEach((v, i) => v && expect(v).toBe(p.solution[i]));
         for (const { a, b } of p.ineqs) {

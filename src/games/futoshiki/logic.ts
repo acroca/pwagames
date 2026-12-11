@@ -273,34 +273,42 @@ interface Level {
   advanced: boolean;
   /** Share of all the signs to start from before givens are added: the more signs, the fewer givens it ends up with. */
   signShare: number;
-  /** Per size: the allowed numbers of signs and givens, and how often the advanced techniques must be needed. */
-  sizes: Record<number, { signs: [number, number]; givens: [number, number]; minSteps: number }>;
+  /** Per size: the allowed numbers of signs and givens, and of times the advanced techniques are needed. */
+  sizes: Record<number, { signs: [number, number]; givens: [number, number]; steps: [number, number] }>;
 }
 
 /**
  * What each difficulty (by variant suffix) asks of a puzzle. Easy falls to the basic techniques and has clues to
- * spare. Medium may need an advanced technique here and there. Hard starts from the signs alone, so it has hardly
- * any givens and no clue it could do without, and it needs the advanced techniques again and again.
+ * spare. Medium gets stuck without an advanced technique at least once, but fewer times than Hard. Hard starts from
+ * the signs alone, so it has hardly any givens and no clue it could do without, and it needs the advanced techniques
+ * again and again.
  */
 const LEVELS: Record<Difficulty, Level> = {
   e: {
     advanced: false,
     signShare: 0.5,
-    sizes: { 5: { signs: [14, 17], givens: [4, 6], minSteps: 0 }, 6: { signs: [20, 25], givens: [6, 9], minSteps: 0 } },
+    sizes: {
+      5: { signs: [14, 17], givens: [4, 6], steps: [0, 0] },
+      6: { signs: [20, 25], givens: [6, 9], steps: [0, 0] },
+    },
   },
   '': {
     advanced: true,
     signShare: 0.5,
-    sizes: { 5: { signs: [10, 13], givens: [0, 4], minSteps: 0 }, 6: { signs: [15, 20], givens: [0, 4], minSteps: 0 } },
+    sizes: {
+      5: { signs: [10, 13], givens: [0, 4], steps: [1, 1] },
+      6: { signs: [15, 20], givens: [0, 4], steps: [1, 2] },
+    },
   },
   h: {
     advanced: true,
     signShare: 1,
-    sizes: { 5: { signs: [0, 13], givens: [0, 2], minSteps: 2 }, 6: { signs: [0, 20], givens: [0, 3], minSteps: 3 } },
+    sizes: {
+      5: { signs: [0, 13], givens: [0, 2], steps: [2, Infinity] },
+      6: { signs: [0, 20], givens: [0, 3], steps: [3, Infinity] },
+    },
   },
 };
-/** Puzzles to look at before settling for the one that needed the advanced techniques most often. */
-const TRIES = 60;
 
 /** One generation attempt; `null` if the result misses the level's targets. */
 const tryGenerate = (n: number, rng: Rng, level: Level): (FutoshikiClues & { solution: number[] }) | null => {
@@ -360,22 +368,22 @@ const tryGenerate = (n: number, rng: Rng, level: Level): (FutoshikiClues & { sol
 
 /**
  * Generates a Futoshiki puzzle with a unique solution that `solveLogic` solves without guessing, using the
- * techniques its level allows and needing the ones it asks for (see `LEVELS`). Deterministic for (`variant`,
- * `seed`); the variant is a size followed by a difficulty suffix (see `VARIANTS`), and unknown ones fall back to
- * the default.
+ * techniques its level allows and needing the advanced ones as often as it asks (see `LEVELS`): puzzles are drawn
+ * until one does. Deterministic for (`variant`, `seed`); the variant is a size followed by a difficulty suffix (see
+ * `VARIANTS`), and unknown ones fall back to the default.
  */
 export function generate(variant: string, seed: number): FutoshikiPuzzle {
   const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
   const n = Number(size);
   const level = LEVELS[difficulty];
+  const [minSteps, maxSteps] = level.sizes[n].steps;
   const rng = mulberry32(seed);
-  let best: { puzzle: FutoshikiPuzzle; steps: number } | null = null;
-  for (let tries = 1; ; ) {
+  for (;;) {
     const p = tryGenerate(n, rng, level);
     if (!p) continue;
     const { solved, grid, steps } = solveLogic(p, level.advanced);
-    if (!solved || grid.some((v, i) => v !== p.solution[i]) || countSolutions(p) !== 1) continue;
-    if (!best || steps > best.steps) best = { puzzle: { ...p, variant: size + difficulty, seed }, steps };
-    if (steps >= level.sizes[n].minSteps || tries++ >= TRIES) return best.puzzle;
+    if (!solved || steps < minSteps || steps > maxSteps) continue;
+    if (grid.some((v, i) => v !== p.solution[i]) || countSolutions(p) !== 1) continue;
+    return { ...p, variant: size + difficulty, seed };
   }
 }

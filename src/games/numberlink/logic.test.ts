@@ -65,8 +65,11 @@ describe('generate', () => {
           expect(coloursOf(p, p.links)).toEqual(p.solution);
           const res = solveLogic(p);
           expect(res).toMatchObject({ solved: true, links: p.links });
-          // Easy falls to the plain deductions; on Hard they stall again and again.
+          // Easy falls to the plain deductions; they stall on Medium at least once, and on Hard again and again.
           if (difficulty === 'e') expect(solveLogic(p, false)).toMatchObject({ solved: true, lookaheads: 0, open: 0 });
+          else expect(solveLogic(p, false).solved).toBe(false);
+          if (difficulty === '') expect(res.lookaheads).toBeGreaterThanOrEqual(1);
+          if (difficulty === '') expect(res.lookaheads).toBeLessThan(hardLookaheads(n));
           if (difficulty === 'h') expect(res.lookaheads).toBeGreaterThanOrEqual(hardLookaheads(n));
           sum += p.pairs;
         }

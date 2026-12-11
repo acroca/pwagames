@@ -794,21 +794,30 @@ interface Level {
   maxExtra: (n: number) => number;
   /** The hardest technique the statements are chosen to need. */
   solver: number;
-  /** Effort to rework the statements up to. */
-  minEffort: (n: number) => number;
+  /** The effort a case of size `n` must take, from least to most. */
+  effort: (n: number) => [number, number];
 }
 
-/** Effort a Hard case of each size must reach: about twice what a typical Medium one takes. */
+/**
+ * Effort a Medium and a Hard case of each size must reach. An Easy case takes none, so one is the least that sets
+ * Medium apart; the bigger houses, where a single stuck moment is easily missed, ask for a little more. Hard is
+ * about twice what a typical Medium case takes, and a Medium case stays under it.
+ */
+export const MEDIUM_EFFORT: Record<number, number> = { 5: 1, 6: 1, 7: 2, 8: 2, 9: 3 };
 export const HARD_EFFORT: Record<number, number> = { 5: 5, 6: 5, 7: 7, 8: 10, 9: 12 };
-/** Changes tried per person when reworking a Hard case. */
+/** Changes tried per person when reworking a case whose effort is too low. */
 const HARDEN_STEPS = 20;
-/** Cases built for one puzzle before settling for the one that came closest to its level. */
-const ATTEMPTS = 8;
+/**
+ * Cases built for one puzzle before giving up and using the one that came closest to its level. Only there so the
+ * loop is sure to end: a case fits at the first or second go nearly always, and none of thousands needed a tenth.
+ */
+const ATTEMPTS = 60;
 
 /**
  * What each difficulty (by variant suffix) asks of a case. Easy can be solved by reading the statements alone, and
- * more of them name a room or a neighbouring object. Hard names few rooms, hands out half as many second statements
- * at most and is reworked until its effort reaches `HARD_EFFORT`.
+ * more of them name a room or a neighbouring object. Medium can't: reading gets stuck `MEDIUM_EFFORT` times or
+ * more, though fewer than `HARD_EFFORT`. Hard names few rooms, hands out half as many second statements at most and
+ * gets stuck that often or more. Medium and Hard are reworked until their effort is high enough.
  */
 const LEVELS: Record<Difficulty, Level> = {
   e: {
@@ -816,15 +825,21 @@ const LEVELS: Record<Difficulty, Level> = {
     maxRooms: (n) => n,
     maxExtra: (n) => n,
     solver: READING,
-    minEffort: () => 0,
+    effort: () => [0, 0],
   },
-  '': { weight: WEIGHT, maxRooms: (n) => Math.ceil(n / 2), maxExtra: (n) => n, solver: PLAIN, minEffort: () => 0 },
+  '': {
+    weight: WEIGHT,
+    maxRooms: (n) => Math.ceil(n / 2),
+    maxExtra: (n) => n,
+    solver: PLAIN,
+    effort: (n) => [MEDIUM_EFFORT[n], HARD_EFFORT[n] - 1],
+  },
   h: {
     weight: { ...WEIGHT, room: 1, beside: 2, clear: 1.5, outer: 1.5, above: 0.8, below: 0.8, left: 0.8, right: 0.8 },
     maxRooms: () => 2,
     maxExtra: (n) => Math.floor(n / 2),
     solver: PLAIN,
-    minEffort: (n) => HARD_EFFORT[n],
+    effort: (n) => [HARD_EFFORT[n], Infinity],
   },
 };
 
@@ -857,9 +872,9 @@ function trueClues(layout: Layout, solution: number[], who: number): Clue[] {
 /**
  * Hands out statements: one each to start with, then swaps or adds statements for whoever the level's deductions
  * can't place, keeping a change only when it leaves fewer open squares. Lookahead is never counted on, so a case
- * can be worked through without trying squares out. Returns null when that doesn't reach a solved puzzle. A Hard
- * case is then reworked, dropping second statements and swapping others while it stays solved and its effort
- * doesn't fall.
+ * can be worked through without trying squares out. Returns null when that doesn't reach a solved puzzle. A case
+ * that takes less effort than its level asks is then reworked, dropping second statements and swapping others
+ * while it stays solved and its effort neither falls nor passes the most the level allows.
  */
 function chooseClues(
   layout: Layout,
@@ -923,9 +938,9 @@ function chooseClues(
   }
   if (!res.solved) return null;
 
-  const target = level.minEffort(n);
+  const [least, most] = level.effort(n);
   let reached = effort(res.steps);
-  for (let step = 0; step < HARDEN_STEPS * n && reached < target; step++) {
+  for (let step = 0; step < HARDEN_STEPS * n && reached < least; step++) {
     const who = randInt(rng, n);
     const before = clues[who].slice();
     if (before.length > 1 && rng() < 0.5) clues[who].splice(randInt(rng, 2), 1);
@@ -936,7 +951,7 @@ function chooseClues(
       clues[who][at] = clue;
     }
     const next = solveWith(base, clues, PLAIN);
-    if (next.solved && effort(next.steps) >= reached) reached = effort(next.steps);
+    if (next.solved && effort(next.steps) >= reached && effort(next.steps) <= most) reached = effort(next.steps);
     else clues[who] = before;
   }
   return { clues, effort: reached };
@@ -944,12 +959,14 @@ function chooseClues(
 
 /**
  * Builds a case with a single solution that the plain deductions reach. The variant is a size followed by a
- * difficulty suffix (see `VARIANTS` and `LEVELS`); when no case built fits the level, the closest one is used.
+ * difficulty suffix (see `VARIANTS` and `LEVELS`). Cases are built until one fits the level; should `ATTEMPTS` of
+ * them miss it, which isn't expected to happen, the closest is used.
  */
 export function generate(variant: string, seed: number): AlibiPuzzle {
   const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
   const n = Number(size);
   const level = LEVELS[difficulty];
+  const [least, most] = level.effort(n);
   const rng = mulberry32(seed);
   let best: AlibiPuzzle | null = null;
   let bestMiss = Infinity;
@@ -973,7 +990,7 @@ export function generate(variant: string, seed: number): AlibiPuzzle {
       variant: size + difficulty,
       seed,
     };
-    const miss = Math.max(0, level.minEffort(n) - chosen.effort);
+    const miss = Math.max(0, least - chosen.effort, chosen.effort - most);
     if (miss < bestMiss) [best, bestMiss] = [puzzle, miss];
     if (!bestMiss || attempt++ >= ATTEMPTS) return best!;
   }

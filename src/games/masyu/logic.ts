@@ -67,30 +67,33 @@ function propagators(p: Shape): Propagator[] {
   const props: Propagator[] = [];
   const edges = Array.from({ length: n * n }, (_, i) => cellEdges(n, i));
   const st = (d: Doms, e: number) => (e < 0 ? NO : d[e]);
+  // These run thousands of times per puzzle made, so they count and loop in place and allocate nothing.
 
   for (let i = 0; i < n * n; i++) {
     const es = edges[i].filter((e) => e >= 0);
     const must = p.pearls[i] !== NONE;
+    const settle = (d: Doms, v: number): void => {
+      for (let k = 0; k < es.length; k++) if (d[es[k]] === ANY) d[es[k]] = v;
+    };
     // Every cell has 0 or 2 loop edges; pearls have 2.
     props.push((d) => {
       let yes = 0;
-      const open: number[] = [];
-      for (const e of es) {
-        if (d[e] === YES) yes++;
-        else if (d[e] === ANY) open.push(e);
+      let open = 0;
+      for (let k = 0; k < es.length; k++) {
+        if (d[es[k]] === YES) yes++;
+        else if (d[es[k]] === ANY) open++;
       }
       if (yes > 2) return false;
       if (yes === 2) {
-        for (const e of open) d[e] = NO;
+        settle(d, NO);
         return true;
       }
-      if (yes + open.length < 2) {
+      if (yes + open < 2) {
         if (must || yes === 1) return false;
-        for (const e of open) d[e] = NO;
+        settle(d, NO);
         return true;
       }
-      if (yes === 1 && open.length === 1) d[open[0]] = YES;
-      if (must && open.length + yes === 2) for (const e of open) d[e] = YES;
+      if ((yes === 1 && open === 1) || (must && open + yes === 2)) settle(d, YES);
       return true;
     });
     const [u, dn, l, r] = edges[i];
@@ -127,29 +130,31 @@ function propagators(p: Shape): Propagator[] {
         });
       });
     } else if (p.pearls[i] === WHITE) {
+      // The edges one cell further along each way out, -1 where the board ends first.
+      const [bu, bd, bl, br] = [0, 1, 2, 3].map((k) => (edges[i][k] < 0 ? -1 : edges[step(n, i, k)][k]));
+      const can = (d: Doms, a: number, b: number, c1: number, c2: number): boolean =>
+        a >= 0 && b >= 0 && (d[a] & YES) !== 0 && (d[b] & YES) !== 0 && st(d, c1) !== YES && st(d, c2) !== YES;
+      // The loop turns before or after the pearl: the two edges beyond can't both be drawn.
+      const turn = (d: Doms, a: number, b: number, ea: number, eb: number): void => {
+        if (st(d, a) !== YES || st(d, b) !== YES || ea < 0 || eb < 0) return;
+        if (d[ea] === YES) d[eb] &= NO;
+        if (d[eb] === YES) d[ea] &= NO;
+      };
       props.push((d) => {
-        const can = (a: number, b: number, c1: number, c2: number) =>
-          a >= 0 && b >= 0 && d[a] & YES && d[b] & YES && st(d, c1) !== YES && st(d, c2) !== YES;
-        const hOk = can(l, r, u, dn);
-        const vOk = can(u, dn, l, r);
+        const hOk = can(d, l, r, u, dn);
+        const vOk = can(d, u, dn, l, r);
         if (!hOk && !vOk) return false;
         if (!hOk) {
           d[u] = d[dn] = YES;
-          for (const e of [l, r]) if (e >= 0) d[e] &= NO;
+          if (l >= 0) d[l] &= NO;
+          if (r >= 0) d[r] &= NO;
         } else if (!vOk) {
           d[l] = d[r] = YES;
-          for (const e of [u, dn]) if (e >= 0) d[e] &= NO;
+          if (u >= 0) d[u] &= NO;
+          if (dn >= 0) d[dn] &= NO;
         }
-        // The loop turns before or after the pearl: the two edges beyond can't both be drawn.
-        for (const [a, b, k1, k2] of [[l, r, 2, 3], [u, dn, 0, 1]]) {
-          if (st(d, a) !== YES || st(d, b) !== YES) continue;
-          const [ja, jb] = [step(n, i, k1), step(n, i, k2)];
-          const [ea, eb] = [edges[ja][k1], edges[jb][k2]];
-          if (ea >= 0 && eb >= 0) {
-            if (d[ea] === YES) d[eb] &= NO;
-            if (d[eb] === YES) d[ea] &= NO;
-          }
-        }
+        turn(d, l, r, bl, br);
+        turn(d, u, dn, bu, bd);
         return true;
       });
     }
@@ -162,10 +167,29 @@ function propagators(p: Shape): Propagator[] {
   const endB = new Int32Array(edgeCount(n));
   for (let e = 0; e < endA.length; e++) [endA[e], endB[e]] = edgeCells(n, e);
   const parent = new Int32Array(n * n);
-  const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+  const find = (x: number): number => {
+    let root = x;
+    while (parent[root] !== root) root = parent[root];
+    while (parent[x] !== root) {
+      const next = parent[x];
+      parent[x] = root;
+      x = next;
+    }
+    return root;
+  };
+  const deg = new Int8Array(n * n);
+  // Per piece of line, under its root cell: how many cells it has, how many loose ends, and the first two of them.
+  const size = new Int16Array(n * n);
+  const ends = new Int16Array(n * n);
+  const end1 = new Int16Array(n * n);
+  const end2 = new Int16Array(n * n);
+  const holdsEveryPearl = (root: number): boolean => {
+    for (let k = 0; k < pearlCells.length; k++) if (deg[pearlCells[k]] === 0 || find(pearlCells[k]) !== root) return false;
+    return true;
+  };
   props.push((d) => {
     const total = d.length;
-    const deg = new Int8Array(n * n);
+    deg.fill(0);
     for (let i = 0; i < n * n; i++) parent[i] = i;
     let yesCount = 0;
     for (let e = 0; e < total; e++) {
@@ -176,32 +200,33 @@ function propagators(p: Shape): Propagator[] {
       parent[find(endA[e])] = find(endB[e]);
     }
     if (yesCount === 0) return true;
-    const size = new Map<number, number>();
-    const ends = new Map<number, number[]>();
+    size.fill(0);
+    ends.fill(0);
+    let pieces = 0;
     for (let i = 0; i < n * n; i++) {
       if (deg[i] === 0) continue;
-      const r = find(i);
-      size.set(r, (size.get(r) ?? 0) + 1);
-      if (deg[i] === 1) {
-        if (!ends.has(r)) ends.set(r, []);
-        ends.get(r)!.push(i);
-      }
+      const root = find(i);
+      if (size[root]++ === 0) pieces++;
+      if (deg[i] !== 1) continue;
+      if (ends[root] === 0) end1[root] = i;
+      else if (ends[root] === 1) end2[root] = i;
+      ends[root]++;
     }
-    for (const [root, count] of size) {
-      if (ends.has(root)) continue;
+    for (let root = 0; root < n * n; root++) {
+      if (size[root] === 0 || ends[root] > 0) continue;
       // A cycle: nothing else may be drawn and every pearl must lie on it.
-      if (count !== yesCount) return false;
-      if (pearlCells.some((c) => deg[c] === 0 || find(c) !== root)) return false;
+      if (size[root] !== yesCount || !holdsEveryPearl(root)) return false;
       for (let e = 0; e < total; e++) if (d[e] === ANY) d[e] = NO;
       return true;
     }
-    for (const [root, pair] of ends) {
-      if (pair.length !== 2) continue;
-      const [a, b] = pair;
-      const e = [0, 1, 2, 3].map((k) => (step(n, a, k) === b ? edges[a][k] : -1)).find((x) => x >= 0);
-      if (e === undefined || d[e] !== ANY) continue;
-      const covers = size.get(root) === undefined ? false : [...size.values()].length === 1 && pearlCells.every((c) => deg[c] > 0 && find(c) === root);
-      if (!covers) d[e] = NO;
+    for (let root = 0; root < n * n; root++) {
+      if (ends[root] !== 2) continue;
+      // The edge that would join the two ends, when they are neighbours (the first is the earlier cell).
+      const a = end1[root];
+      const gap = end2[root] - a;
+      const e = gap === n ? edges[a][1] : gap === 1 && a % n < n - 1 ? edges[a][3] : -1;
+      if (e < 0 || d[e] !== ANY) continue;
+      if (pieces !== 1 || !holdsEveryPearl(root)) d[e] = NO;
     }
     return true;
   });
@@ -274,21 +299,21 @@ export const LOOKAHEAD = 1;
  */
 function lookahead(d: Doms, props: Propagator[]): number {
   const copy = new Uint32Array(d.length);
-  for (let found = 0; ; ) {
-    const before = found;
-    for (let e = 0; e < d.length; e++) {
-      for (const v of [NO, YES]) {
-        if (d[e] !== ANY) break;
-        copy.set(d);
-        copy[e] = v;
-        if (fixpoint(copy, props)) continue;
-        d[e] = ANY & ~v;
-        found++;
-        if (!fixpoint(d, props)) return -1;
-      }
+  let found = 0;
+  // Goes round the edges until every other edge has been tried since the last deduction: trying those again against
+  // the same knowledge would find nothing.
+  for (let e = 0, quiet = 0; quiet < d.length; e = (e + 1) % d.length, quiet++) {
+    for (let v = NO; v <= YES && d[e] === ANY; v++) {
+      copy.set(d);
+      copy[e] = v;
+      if (fixpoint(copy, props)) continue;
+      d[e] = ANY & ~v;
+      found++;
+      if (!fixpoint(d, props)) return -1;
+      quiet = 0;
     }
-    if (found === before) return found;
   }
+  return found;
 }
 
 /**
@@ -460,31 +485,35 @@ function fullPuzzle(n: number, region: Uint8Array): MasyuPuzzle {
   return { size: n, pearls, solution: loop, variant: '', seed: 0 };
 }
 
-/** Hard wants the rules to get stuck at least this many times (about the hardest quarter of Medium puzzles). */
-const HARD_LOOKAHEADS: Record<number, number> = { 6: 3, 7: 5, 8: 7 };
-/** Puzzles Hard may make before the one with the most lookaheads is taken; fewer on the larger, slower boards. */
-const HARD_TRIES: Record<number, number> = { 6: 8, 7: 6, 8: 4 };
+/**
+ * Hard wants the rules to get stuck at least this many times (about the hardest third of what thinning the pearls in
+ * random order gives; on 7×7 the hardest fifth); Medium stays below it.
+ */
+export const HARD_LOOKAHEADS: Record<number, number> = { 6: 3, 7: 5, 8: 7 };
 
 /**
  * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
- * Easy does without lookahead throughout, which leaves a few more pearls; Hard makes puzzles the Medium way until
- * one gets the rules stuck often enough.
+ * Easy does without lookahead throughout, which leaves a few more pearls. Medium needs lookahead at least once and
+ * fewer than `HARD_LOOKAHEADS` times: a pearl whose removal would take it that far is kept. Hard makes puzzles until
+ * one needs it that often.
  */
 export function generate(variant: string, seed: number): MasyuPuzzle {
   const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
   const n = Number(size);
   const m = n - 1;
   const maxLevel = difficulty === 'e' ? RULES : LOOKAHEAD;
+  const least = difficulty === 'h' ? HARD_LOOKAHEADS[n] : difficulty === '' ? 1 : 0;
+  const most = difficulty === '' ? HARD_LOOKAHEADS[n] - 1 : Infinity;
   const rng = mulberry32(seed);
-  let hardest: { p: MasyuPuzzle; lookaheads: number } | null = null;
-  for (let tries = 1; ; ) {
+  for (;;) {
     // Hill-climb the loop's region towards a full-pearl puzzle with one solution that plain deduction solves.
     let region = growRegion(rng, m);
-    const score = (r: Uint8Array): { s: number; p: MasyuPuzzle } => {
+    const score = (r: Uint8Array): { s: number; p: MasyuPuzzle; lookaheads: number } => {
       const p = fullPuzzle(n, r);
       const count = countSolutions(p, 6);
-      if (count > 1) return { s: count, p };
-      return { s: solveLogic(p, maxLevel).solved ? 1 : 1.5, p };
+      if (count > 1) return { s: count, p, lookaheads: 0 };
+      const { solved, lookaheads } = solveLogic(p, maxLevel);
+      return { s: solved ? 1 : 1.5, p, lookaheads };
     };
     let cur = score(region);
     for (let iter = 0; iter < 400 && cur.s > 1; iter++) {
@@ -502,15 +531,15 @@ export function generate(variant: string, seed: number): MasyuPuzzle {
     const p = { ...cur.p, variant: size + difficulty, seed };
     const sites = p.pearls.flatMap((x, i) => (x ? [i] : []));
     if (sites.length < n) continue;
+    let { lookaheads } = cur;
     for (const i of shuffle(rng, sites)) {
       const keep = p.pearls[i];
       p.pearls[i] = NONE;
-      if (!solveLogic(p, maxLevel).solved) p.pearls[i] = keep;
+      const without = solveLogic(p, maxLevel);
+      if (without.solved && without.lookaheads <= most) lookaheads = without.lookaheads;
+      else p.pearls[i] = keep;
     }
-    if (countSolutions(p) !== 1) continue;
-    if (difficulty !== 'h') return p;
-    const { lookaheads } = solveLogic(p);
-    if (!hardest || lookaheads > hardest.lookaheads) hardest = { p, lookaheads };
-    if (lookaheads >= HARD_LOOKAHEADS[n] || ++tries > HARD_TRIES[n]) return hardest.p;
+    if (lookaheads < least || lookaheads > most || countSolutions(p) !== 1) continue;
+    return p;
   }
 }

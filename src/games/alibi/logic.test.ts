@@ -4,6 +4,7 @@ import {
   DEFAULT_VARIANT,
   HARD_EFFORT,
   LINES,
+  MEDIUM_EFFORT,
   NAMES,
   OBJECTS,
   PLAIN,
@@ -147,11 +148,17 @@ describe('generate', () => {
           const res = solveLogic(p, PLAIN);
           expect(res.solved).toBe(true);
           expect(res.positions).toEqual(p.solution);
-          // Easy needs nothing but reading the statements; Hard gets stuck on that again and again, and says less.
+          // Easy needs nothing but reading the statements; Medium gets stuck on that, Hard again and again, and
+          // says less.
           const said = p.clues.flat();
           const rooms = said.filter((clue) => clue.kind === 'room').length;
           if (difficulty === 'e') expect(solveLogic(p, READING).solved).toBe(true);
           else expect(rooms).toBeLessThanOrEqual(Math.ceil(n / 2));
+          if (difficulty === '') {
+            expect(solveLogic(p, READING).solved).toBe(false);
+            expect(effort(res.steps)).toBeGreaterThanOrEqual(MEDIUM_EFFORT[n]);
+            expect(effort(res.steps)).toBeLessThan(HARD_EFFORT[n]);
+          }
           if (difficulty === 'h') {
             expect(effort(res.steps)).toBeGreaterThanOrEqual(HARD_EFFORT[n]);
             expect(solveLogic(p, READING).solved).toBe(false);
@@ -162,6 +169,37 @@ describe('generate', () => {
       },
       120_000,
     );
+  }
+});
+
+describe('difficulty levels', () => {
+  it('asks for some effort of a Medium case, and for less than of a Hard one', () => {
+    for (const { id } of SIZES) {
+      expect(MEDIUM_EFFORT[Number(id)]).toBeGreaterThanOrEqual(1);
+      expect(MEDIUM_EFFORT[Number(id)]).toBeLessThan(HARD_EFFORT[Number(id)]);
+    }
+  });
+
+  for (const { id } of SIZES) {
+    const n = Number(id);
+    it(`keeps Easy, Medium and Hard ${id}×${id} cases apart`, () => {
+      for (let seed = 1; seed <= (n >= 8 ? 2 : 4); seed++) {
+        // Easy: reading the statements is enough, so nothing else is ever called for.
+        const easy = generate(`${id}e`, seed * 104729);
+        expect(solveLogic(easy, READING).solved).toBe(true);
+        expect(effort(solveLogic(easy, PLAIN).steps)).toBe(0);
+        // Medium: reading gets stuck, but less often than in any Hard case.
+        const medium = generate(id, seed * 104729);
+        expect(solveLogic(medium, READING).solved).toBe(false);
+        const took = effort(solveLogic(medium, PLAIN).steps);
+        expect(took).toBeGreaterThanOrEqual(MEDIUM_EFFORT[n]);
+        expect(took).toBeLessThan(HARD_EFFORT[n]);
+        // Hard: it gets stuck as often as the size asks.
+        const hard = solveLogic(generate(`${id}h`, seed * 104729), PLAIN);
+        expect(hard.solved).toBe(true);
+        expect(effort(hard.steps)).toBeGreaterThanOrEqual(HARD_EFFORT[n]);
+      }
+    });
   }
 });
 

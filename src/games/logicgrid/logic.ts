@@ -195,9 +195,10 @@ export interface LogicResult {
  * Solves the way the player does, on the grid of people against items: `can[k][person]` is the set of items of
  * category k the person may still have. Each clue is read on its own, over and over, until nothing changes; nothing
  * is ever tried out. A round reads every clue against the grid as the round found it, so `rounds` (the rounds that
- * told something: how long the longest chain of deductions is) doesn't depend on the order of the clues.
+ * told something: how long the longest chain of deductions is) doesn't depend on the order of the clues. With
+ * `maxRounds` it gives up after that many, which is how far an Easy puzzle of a size goes (see `EASY_ROUNDS`).
  */
-export function solveLogic(p: Pick<LogicGridPuzzle, 'size' | 'cats' | 'clues'>): LogicResult {
+export function solveLogic(p: Pick<LogicGridPuzzle, 'size' | 'cats' | 'clues'>, maxRounds = Infinity): LogicResult {
   const n = p.size;
   const K = p.cats.length;
   const all = (1 << n) - 1;
@@ -258,7 +259,7 @@ export function solveLogic(p: Pick<LogicGridPuzzle, 'size' | 'cats' | 'clues'>):
   };
   const MIRROR = { older: 'younger', younger: 'older', older1: 'younger1', younger1: 'older1' } as const;
 
-  while (changed && sound) {
+  while (changed && sound && rounds < maxRounds) {
     changed = false;
     seen = can.map((row) => row.slice());
 
@@ -319,33 +320,57 @@ export function solveLogic(p: Pick<LogicGridPuzzle, 'size' | 'cats' | 'clues'>):
 const WEIGHT = { given: 0.25, link: 2.5, not: 1.2, unlink: 1, either: 1.4, age: 2.2, age1: 1.6 };
 export type Sort = keyof typeof WEIGHT;
 
-/** Rounds an Easy puzzle of each size may take at most, and a Hard one at least; a typical Medium one lies between. */
+/**
+ * Rounds an Easy puzzle of each size may take at most, and a Hard one at least; a Medium one takes more than the
+ * first and fewer than the second. A single group is the exception. All its clues name a person, so one reading
+ * marks them all and what is left is squares that stand alone in a row or column: five people are settled in three
+ * rounds at most, whatever the clues. Medium and Hard both take the three there and differ in their plain clues.
+ */
 export const EASY_ROUNDS: Record<string, number> = { '5x1': 2, '4x2': 3, '5x2': 4, '4x3': 4 };
 export const HARD_ROUNDS: Record<string, number> = { '5x1': 3, '4x2': 8, '5x2': 10, '4x3': 11 };
-/** Puzzles built for one request before settling for the one that came closest to its level. */
-const ATTEMPTS = 60;
+/**
+ * Puzzles built for one request before giving up and using the one that came closest to its level. Only there so
+ * the loop is sure to end: the rarest level (Hard with three groups) fits one time in ten, so 400 misses in a row
+ * don't happen.
+ */
+const ATTEMPTS = 400;
 
 interface Level {
   /** A sort with no weight is never used. */
   weight: Record<Sort, number>;
-  /** Plain "Ana has a dog" clues a puzzle of `K` categories may keep. */
-  maxGiven: (K: number) => number;
+  /** Plain "Ana has a dog" clues a puzzle of `K` categories keeps, from fewest to most. */
+  given: (K: number) => [number, number];
   /** The rounds the solver may take, from fewest to most, for a size. */
   rounds: (size: string) => [number, number];
+  /** Whether a clue the solver could do without stays when dropping it would take the rounds past the most. */
+  spare: boolean;
 }
 
 /**
- * What each difficulty (by variant suffix) asks of a puzzle. Easy picks plain clues more readily and only drops a
- * clue while the solver still gets through in a few rounds, so two or three of them stay. Hard has no plain clues,
- * leans on what someone doesn't have, choices of two and ages, and takes many rounds of going back over the clues.
+ * What each difficulty (by variant suffix) asks of a puzzle. Easy picks plain clues more readily, keeps two or
+ * three of them and is solved in a few rounds. Medium keeps one at most (one or two with a single group, where a
+ * plain clue is what sets it apart from Hard) and takes more rounds than Easy allows, fewer than Hard asks. Hard
+ * has no plain clues, leans on what someone doesn't have, choices of two and ages, and takes many rounds of going
+ * back over the clues.
  */
 const LEVELS: Record<Difficulty, Level> = {
-  e: { weight: { ...WEIGHT, given: 1.5 }, maxGiven: (K) => K + 1, rounds: (size) => [0, EASY_ROUNDS[size]] },
-  '': { weight: WEIGHT, maxGiven: (K) => (K === 1 ? 2 : 1), rounds: () => [0, Infinity] },
+  e: {
+    weight: { ...WEIGHT, given: 1.5 },
+    given: (K) => [2, Math.min(K + 1, 3)],
+    rounds: (size) => [0, EASY_ROUNDS[size]],
+    spare: true,
+  },
+  '': {
+    weight: WEIGHT,
+    given: (K) => (K === 1 ? [1, 2] : [0, 1]),
+    rounds: (size) => [EASY_ROUNDS[size] + 1, Math.max(EASY_ROUNDS[size] + 1, HARD_ROUNDS[size] - 1)],
+    spare: false,
+  },
   h: {
     weight: { ...WEIGHT, given: 0, link: 0.5, not: 1.6, unlink: 1.6, either: 1.8 },
-    maxGiven: () => 0,
+    given: () => [0, 0],
     rounds: (size) => [HARD_ROUNDS[size], Infinity],
+    spare: false,
   },
 };
 
@@ -413,7 +438,7 @@ function spoils(either: Clue, other: Clue): boolean {
  * Picks clues: walks the true clues in a weighted random order, keeping each one that settles more squares, until
  * the solver finishes; then drops every clue the solver can do without, as long as it doesn't take it more than
  * `maxRounds` rounds (or than it took with every clue, if that was more). Returns the clues and the rounds they
- * take, or null when too many of what is left simply name someone's item.
+ * take, or null when too many or too few of what is left simply name someone's item.
  */
 function chooseClues(
   p: Shape,
@@ -454,13 +479,16 @@ function chooseClues(
     const next = solveLogic({ ...p, clues: without });
     if (next.solved && next.rounds <= limit) [clues, res] = [without, next];
   }
-  if (clues.filter((clue) => sortOf(clue) === 'given').length > level.maxGiven(p.cats.length)) return null;
+  const [fewest, most] = level.given(p.cats.length);
+  const kept = clues.filter((clue) => sortOf(clue) === 'given').length;
+  if (kept < fewest || kept > most) return null;
   return { clues: shuffle(rng, clues), rounds: res.rounds };
 }
 
 /**
  * Builds a puzzle with a single solution that `solveLogic` reaches. The variant is a size followed by a difficulty
- * suffix (see `VARIANTS` and `LEVELS`); when no puzzle built fits the level, the closest one is used.
+ * suffix (see `VARIANTS` and `LEVELS`). Puzzles are built until one fits the level; should `ATTEMPTS` of them miss
+ * its rounds, which isn't expected to happen, the closest is used.
  */
 export function generate(variant: string, seed: number): LogicGridPuzzle {
   const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
@@ -482,7 +510,7 @@ export function generate(variant: string, seed: number): LogicGridPuzzle {
       items: type === AGES ? range(n).map((i) => firstAge + i) : shuffle(rng, range(CATEGORIES[type].items.length)).slice(0, n),
     }));
     const solution = cats.map(() => shuffle(rng, range(n)));
-    const chosen = chooseClues({ size: n, cats }, solution, rng, level, maxRounds);
+    const chosen = chooseClues({ size: n, cats }, solution, rng, level, level.spare ? maxRounds : Infinity);
     if (!chosen) continue;
     const names = shuffle(rng, range(NAMES.length)).slice(0, n).sort((a, b) => a - b);
     const miss = Math.max(0, minRounds - chosen.rounds, chosen.rounds - maxRounds);

@@ -34,13 +34,13 @@ export const guide: RawGuide = {
       'A square on the small side of a sign can’t be N, and one on the large side can’t be 1.',
       'Chains add up: a square that is greater than a square that is itself greater than a third one is at least 3.',
       'Once the signs have narrowed things down, finish like a Sudoku: look for the only place a digit fits in a row or column.',
-      'Easy puzzles need only these tips. Hard ones give almost no digits and call for more, again and again: two squares of a row or column that can only hold the same two digits keep them for themselves, and a square smaller than several others in its own row or column must leave room for all of them.',
+      'Easy puzzles need only these tips. Medium ones call for more once or twice, and Hard ones, which give almost no digits, again and again: two squares of a row or column that can only hold the same two digits keep them for themselves, and a square smaller than several others in its own row or column must leave room for all of them.',
     ],
     es: [
       'Una casilla en el lado menor de un signo no puede ser N, y una en el lado mayor no puede ser 1.',
       'Las cadenas se acumulan: una casilla mayor que otra que a su vez es mayor que una tercera vale al menos 3.',
       'Cuando los signos ya hayan acotado las opciones, termina como en un Sudoku: busca el único lugar donde cabe un dígito en una fila o columna.',
-      'Los puzzles fáciles solo necesitan estos consejos. Los difíciles casi no dan dígitos y piden más, una y otra vez: dos casillas de una fila o columna que solo admiten los mismos dos dígitos se los quedan, y una casilla menor que varias otras de su misma fila o columna debe dejar sitio para todas.',
+      'Los puzzles fáciles solo necesitan estos consejos. Los medios piden más una o dos veces, y los difíciles, que casi no dan dígitos, una y otra vez: dos casillas de una fila o columna que solo admiten los mismos dos dígitos se los quedan, y una casilla menor que varias otras de su misma fila o columna debe dejar sitio para todas.',
     ],
   },
 };

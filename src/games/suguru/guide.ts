@@ -53,14 +53,14 @@ export const guide: RawGuide = {
       'A number rules itself out of all eight squares around it. When that leaves a square with one candidate, write it in.',
       'In every region, look for a number that fits in only one of its squares.',
       'If a number can only go in two or three squares of a region, a square outside it that touches all of them can’t hold that number.',
-      'Easy puzzles need only the first three tips, and Medium ones the fourth as well. Hard ones get stuck: try a number and, if it leaves a square or a region with no way out, rule it out.',
+      'Easy puzzles need only the first three tips. Medium ones need more, mostly the fourth. Hard ones get stuck several times even so: try a number and, if it leaves a square or a region with no way out, rule it out.',
     ],
     es: [
       'Empieza por las casillas sueltas (siempre 1) y por las regiones casi llenas.',
       'Un número se descarta a sí mismo en las ocho casillas que lo rodean. Si eso deja una casilla con un solo candidato, escríbelo.',
       'En cada región, busca un número que solo quepa en una de sus casillas.',
       'Si un número solo puede ir en dos o tres casillas de una región, una casilla de fuera que las toque todas no puede llevar ese número.',
-      'Los fáciles solo piden los tres primeros consejos, y los medios también el cuarto. Los difíciles se atascan: prueba un número y, si deja alguna casilla o región sin salida, descártalo.',
+      'Los fáciles solo piden los tres primeros consejos. Los medios piden más, casi siempre el cuarto. Los difíciles se atascan varias veces aun así: prueba un número y, si deja alguna casilla o región sin salida, descártalo.',
     ],
   },
 };

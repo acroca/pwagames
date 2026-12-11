@@ -90,9 +90,10 @@ describe('generate', () => {
           if (c.type === AGES) expect(c.items).toEqual(c.items.map((_, i) => c.items[0] + i));
           else for (const i of c.items) expect(CATEGORIES[c.type].items[i]).toBeDefined();
         }
-        // At most a couple of clues simply name someone's item: a few more when Easy, none when Hard.
+        // At most a couple of clues simply name someone's item: two or three when Easy, none when Hard.
         const given = p.clues.filter((c) => sortOf(c) === 'given');
-        expect(given.length).toBeLessThanOrEqual(difficulty === 'h' ? 0 : difficulty === 'e' ? K + 1 : K === 1 ? 2 : 1);
+        expect(given.length).toBeLessThanOrEqual(difficulty === 'h' ? 0 : difficulty === 'e' ? Math.min(K + 1, 3) : K === 1 ? 2 : 1);
+        if (difficulty === 'e') expect(given.length).toBeGreaterThanOrEqual(2);
         // A choice of two is never narrowed to one by another clue about the same subject.
         for (const c of p.clues) {
           if (c.kind !== 'either') continue;
@@ -105,8 +106,9 @@ describe('generate', () => {
         const res = solveLogic(p);
         expect(res.solved).toBe(true);
         expect(res.solution).toEqual(p.solution);
-        // Easy is done in a few rounds; Hard takes many.
+        // Easy is done in a few rounds; Medium takes more; Hard takes many.
         if (difficulty === 'e') expect(res.rounds).toBeLessThanOrEqual(EASY_ROUNDS[size]);
+        if (difficulty === '') expect(res.rounds).toBeGreaterThan(EASY_ROUNDS[size]);
         if (difficulty === 'h') expect(res.rounds).toBeGreaterThanOrEqual(HARD_ROUNDS[size]);
         // No clue is redundant: without it the solver gets stuck or, when Easy, needs more rounds than allowed.
         const maxRounds = difficulty === 'e' ? EASY_ROUNDS[size] : Infinity;
@@ -117,6 +119,40 @@ describe('generate', () => {
       }
     });
   }
+});
+
+describe('difficulty levels', () => {
+  for (const { id: size } of SIZES) {
+    const K = Number(size.split('x')[1]);
+    const givens = (p: LogicGridPuzzle) => p.clues.filter((c) => sortOf(c) === 'given').length;
+    it(`keeps Easy, Medium and Hard ${size} puzzles apart`, () => {
+      for (let seed = 1; seed <= 12; seed++) {
+        // Easy: solved within its few rounds, starting from two or three plain clues.
+        const easy = generate(`${size}e`, seed * 104729);
+        expect(solveLogic(easy, EASY_ROUNDS[size]).solved).toBe(true);
+        expect(givens(easy)).toBeGreaterThanOrEqual(2);
+        expect(givens(easy)).toBeLessThanOrEqual(3);
+        // Medium: those rounds aren't enough, and it takes fewer than any Hard puzzle.
+        const medium = generate(size, seed * 104729);
+        expect(solveLogic(medium, EASY_ROUNDS[size]).solved).toBe(false);
+        // A single group can't take more than three rounds, so there Medium differs from Hard by its plain clue.
+        if (K === 1) expect(givens(medium)).toBeGreaterThanOrEqual(1);
+        else expect(solveLogic(medium).rounds).toBeLessThan(HARD_ROUNDS[size]);
+        // Hard: many rounds and no plain clue.
+        const hard = generate(`${size}h`, seed * 104729);
+        expect(solveLogic(hard)).toMatchObject({ solved: true });
+        expect(solveLogic(hard).rounds).toBeGreaterThanOrEqual(HARD_ROUNDS[size]);
+        expect(givens(hard)).toBe(0);
+      }
+    });
+  }
+
+  it('leaves room for a Medium between Easy and Hard wherever there are two groups or more', () => {
+    for (const { id: size } of SIZES) {
+      if (size.endsWith('x1')) expect(HARD_ROUNDS[size]).toBe(EASY_ROUNDS[size] + 1);
+      else expect(HARD_ROUNDS[size]).toBeGreaterThan(EASY_ROUNDS[size] + 1);
+    }
+  });
 });
 
 describe('countSolutions', () => {
@@ -187,6 +223,13 @@ describe('solveLogic', () => {
       { kind: 'same', a: { person: q }, b: { cat: 1, item: q } },
     ]));
     expect(solveLogic(told)).toMatchObject({ solved: true, rounds: 1 });
+  });
+
+  it('gives up after the rounds it is allowed', () => {
+    expect(solveLogic(UNIQUE, 3)).toMatchObject({ solved: true, rounds: 3 });
+    const cut = solveLogic(UNIQUE, 2);
+    expect(cut).toMatchObject({ solved: false, rounds: 2 });
+    expect(cut.open).toBeGreaterThan(0);
   });
 
   it('stops where an ambiguous puzzle leaves a choice', () => {

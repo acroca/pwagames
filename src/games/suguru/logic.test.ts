@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  countSolutions, DEFAULT_VARIANT, generate, LOCKED, MAX_REGION, peersOf, regionCells, SINGLES, SIZES, solveLogic,
+  countSolutions, DEFAULT_VARIANT, generate, HARD, LOCKED, MAX_REGION, peersOf, regionCells, SINGLES, SIZES, solveLogic,
   type SuguruPuzzle, validate, VARIANTS,
 } from './logic';
 
@@ -77,6 +77,16 @@ describe('generate', () => {
       const lookaheads = (v: string) => sum(SEEDS.map((seed) => solveLogic(make(v, seed)).lookaheads));
       expect(numbers(`${id}e`)).toBeGreaterThan(numbers(id));
       expect(lookaheads(`${id}h`)).toBeGreaterThan(lookaheads(id));
+    }, 120_000);
+
+    it(`size ${id}: the levels don't overlap`, () => {
+      for (const seed of SEEDS) {
+        // Singles are enough for Easy and not for Medium, which needs at most half the lookahead Hard starts at.
+        expect(solveLogic(make(`${id}e`, seed), SINGLES).solved).toBe(true);
+        expect(solveLogic(make(id, seed), SINGLES).solved).toBe(false);
+        expect(solveLogic(make(id, seed)).lookaheads).toBeLessThanOrEqual(HARD[id] / 2);
+        expect(solveLogic(make(`${id}h`, seed)).lookaheads).toBeGreaterThanOrEqual(HARD[id]);
+      }
     }, 120_000);
   }
 });

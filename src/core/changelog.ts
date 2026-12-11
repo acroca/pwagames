@@ -14,6 +14,16 @@ export interface Change {
 export const CHANGES: Change[] = [
   {
     date: '2026-12-11',
+    en: 'Medium and Hard are told apart properly in 14 games: Medium always needs one idea more than Easy, and Hard is always hard.',
+    es: 'Medio y Difícil se distinguen de verdad en 14 juegos: Medio siempre pide una idea más que Fácil, y Difícil siempre es difícil.',
+  },
+  {
+    date: '2026-12-11',
+    en: 'Norinori: dominoes can now lie across the border between two regions.',
+    es: 'Norinori: las fichas ahora pueden quedar a caballo entre dos regiones.',
+  },
+  {
+    date: '2026-12-11',
     en: 'Bigger boards on small phones: the notes button now sits beside the number pad.',
     es: 'Tableros más grandes en móviles pequeños: el botón de notas ahora está junto al teclado numérico.',
   },

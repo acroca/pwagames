@@ -50,14 +50,14 @@ export const guide: RawGuide = {
       'A row or column with a 0 is all grass. If its number equals its free squares, they are all tents.',
       'A tree with only one free neighbour gets its tent there.',
       'After placing a tent, mark every empty square around it as grass, diagonals included.',
-      'Easy puzzles give away most squares at the start and need only the tips above. Hard ones need one more idea, more than once: when a tree has two squares left for its tent, a square that touches both of them can’t hold a tent.',
+      'Easy puzzles give away most squares at the start and need only the tips above. Medium ones need one more idea once, and Hard ones more than once: when a tree has two squares left for its tent, a square that touches both of them can’t hold a tent.',
     ],
     es: [
       'Una casilla sin árbol al lado nunca puede tener tienda: márcala como hierba.',
       'Una fila o columna con un 0 es toda hierba. Si su número iguala sus casillas libres, todas son tiendas.',
       'Un árbol con una sola vecina libre pone su tienda ahí.',
       'Después de plantar una tienda, marca como hierba todas las casillas vacías que la rodean, diagonales incluidas.',
-      'Los puzzles fáciles regalan casi todas las casillas al principio y solo necesitan los consejos anteriores. Los difíciles piden una idea más, y más de una vez: cuando a un árbol le quedan dos casillas para su tienda, una casilla que toque a las dos no puede tener tienda.',
+      'Los puzzles fáciles regalan casi todas las casillas al principio y solo necesitan los consejos anteriores. Los medios piden una idea más una vez, y los difíciles más de una vez: cuando a un árbol le quedan dos casillas para su tienda, una casilla que toque a las dos no puede tener tienda.',
     ],
   },
 };

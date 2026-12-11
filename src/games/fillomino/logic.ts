@@ -185,42 +185,48 @@ function partition(rng: Rng, n: number, max: number): number[] | null {
   return owner.map((g) => sizes[g]);
 }
 
-/** Hard, by size: the lookaheads a grid must need, and how many thinnings to try before settling for the best seen. */
-const HARD: Record<string, { lookaheads: number; tries: number }> = {
-  '5': { lookaheads: 22, tries: 8 },
-  '6': { lookaheads: 38, tries: 8 },
-  '8': { lookaheads: 75, tries: 3 },
-};
+/** A random grid: every cell holds the size of its piece. */
+function randomGrid(rng: Rng, n: number, max: number): number[] {
+  for (;;) {
+    const grid = partition(rng, n, max);
+    if (grid) return grid;
+  }
+}
+
+/** Hard, by size: the lookaheads a puzzle needs at least. Medium needs at most half as many. */
+export const HARD: Record<string, number> = { '5': 22, '6': 38, '8': 70 };
+/** A grid is thinned this many times before moving on to another: some grids never give what Hard asks for. */
+const GRID_TRIES = 3;
 
 /**
  * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
- * Numbers are taken away in random order while the grid stays solvable: Easy by plain deductions only, Medium by
- * plain deductions and then, for the numbers still there, with lookahead; Hard with lookahead from the start, which
- * leans on it more, and it keeps the thinning that needs it most. There is no search for a second solution at the
- * end: a grid `solveLogic` finishes has none, and on a grid this short of numbers the search can take seconds.
+ * Numbers are taken away in random order while the grid stays solvable: Easy by plain deductions only; Medium by
+ * plain deductions and then, for the numbers still there, with some lookahead (at most half of what Hard asks for),
+ * and the plain deductions must not solve the result; Hard with lookahead from the start, which leans on it more,
+ * and the result must need it at least `HARD` times. A thinning that misses its level is thrown away and the grid
+ * thinned again, in another order. There is no search for a second solution at the end: a grid `solveLogic`
+ * finishes has none, and on a grid this short of numbers the search can take seconds.
  */
 export function generate(variant: string, seed: number): FillominoPuzzle {
   const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
   const { size: n, max } = SIZES.find((x) => x.id === size)!;
   const rng = mulberry32(seed);
-  let solution: number[] | null;
-  do solution = partition(rng, n, max);
-  while (!solution);
-  let best: FillominoPuzzle | undefined;
-  let most = -1;
-  for (let tries = 0; ; ) {
+  // The lookaheads a grid may come to need while it is thinned.
+  const most = difficulty === 'h' ? Infinity : HARD[size] / 2;
+  let solution = randomGrid(rng, n, max);
+  for (let tries = 1; ; tries++) {
     const givens = solution.slice();
     const p: FillominoPuzzle = { size: n, maxValue: max, givens, solution, variant: size + difficulty, seed };
     for (const lookahead of difficulty === 'e' ? [false] : difficulty === 'h' ? [true] : [false, true]) {
       for (const i of shuffle(rng, Array.from({ length: n * n }, (_, k) => k))) {
         if (!givens[i]) continue;
         givens[i] = 0;
-        if (!solveLogic(p, lookahead).solved) givens[i] = solution[i];
+        const { solved, lookaheads } = solveLogic(p, lookahead);
+        if (!solved || lookaheads > most) givens[i] = solution[i];
       }
     }
-    if (difficulty !== 'h') return p;
-    const { lookaheads } = solveLogic(p);
-    if (lookaheads > most) [best, most] = [p, lookaheads];
-    if (most >= HARD[size].lookaheads || ++tries === HARD[size].tries) return best!;
+    // Medium must get stuck at least once, Hard as often as it asks for.
+    if (difficulty === 'e' || solveLogic(p).lookaheads >= (difficulty === 'h' ? HARD[size] : 1)) return p;
+    if (tries % GRID_TRIES === 0) solution = randomGrid(rng, n, max);
   }
 }

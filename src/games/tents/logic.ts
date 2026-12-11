@@ -233,47 +233,34 @@ function layout(rng: Rng, n: number): { trees: boolean[]; tents: boolean[] } | n
 
 /** Times the solver must get stuck on a Hard puzzle. */
 export const HARD_STUCK = 2;
-/** Layouts tried before settling for the closest one seen. */
-const ATTEMPTS = 6000;
-
-interface Level {
-  /** Whether a layout will do that the solver solved getting stuck `stuck` times. */
-  accept: (p: Shape, stuck: number) => boolean;
-  /** Of two layouts that won't do, the one with the higher rank is closer. */
-  rank: (stuck: number) => number;
-}
 
 /**
- * What each difficulty (by variant suffix) asks of a layout. Easy never needs the common-neighbour reasoning, gives
- * away half of the squares beside a tree at once and settles the rest in a short chain of deductions; Medium takes
- * whatever comes; Hard gets stuck without the common-neighbour reasoning `HARD_STUCK` times or more.
+ * What each difficulty (by variant suffix) asks of a layout that the solver solved getting stuck `stuck` times. Easy
+ * never needs the common-neighbour reasoning, gives away half of the squares beside a tree at once and settles the
+ * rest in a short chain of deductions; Medium gets stuck without the common-neighbour reasoning at least once, but
+ * fewer than `HARD_STUCK` times; Hard gets stuck `HARD_STUCK` times or more.
  */
-const LEVELS: Record<Difficulty, Level> = {
-  e: {
-    accept: (p, stuck) => {
-      if (stuck) return false;
-      const { rounds, first } = solveRounds(p);
-      return first >= 0.5 && rounds <= p.size / 2;
-    },
-    rank: (stuck) => -stuck,
+const LEVELS: Record<Difficulty, (p: Shape, stuck: number) => boolean> = {
+  e: (p, stuck) => {
+    if (stuck) return false;
+    const { rounds, first } = solveRounds(p);
+    return first >= 0.5 && rounds <= p.size / 2;
   },
-  '': { accept: () => true, rank: () => 0 },
-  h: { accept: (_, stuck) => stuck >= HARD_STUCK, rank: (stuck) => stuck },
+  '': (_, stuck) => stuck >= 1 && stuck < HARD_STUCK,
+  h: (_, stuck) => stuck >= HARD_STUCK,
 };
 
 /**
  * Generates a puzzle with a unique solution that `solveLogic` solves completely: layouts are re-rolled until one is
- * solved the way the difficulty asks. Deterministic per (variant, seed); the variant is a size followed by a
- * difficulty suffix (see `VARIANTS`).
+ * solved the way the difficulty asks (the rarest kind, a 6×6 Hard, is about one layout in a thousand). Deterministic
+ * per (variant, seed); the variant is a size followed by a difficulty suffix (see `VARIANTS`).
  */
 export function generate(variant: string, seed: number): TentsPuzzle {
   const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
   const n = Number(size);
-  const level = LEVELS[difficulty];
+  const accept = LEVELS[difficulty];
   const rng = mulberry32(seed);
-  let best: TentsPuzzle | undefined;
-  let bestRank = -Infinity;
-  for (let attempt = 0; attempt < ATTEMPTS || !best; attempt++) {
+  for (;;) {
     const lay = layout(rng, n);
     if (!lay) continue;
     const rowCounts = Array.from({ length: n }, (_, r) => lay.tents.slice(r * n, r * n + n).filter(Boolean).length);
@@ -281,15 +268,8 @@ export function generate(variant: string, seed: number): TentsPuzzle {
     const base = { size: n, trees: lay.trees, rowCounts, colCounts };
     // Trees whose tent could go in more than one place make a puzzle ambiguous; solveLogic decides.
     const result = solveLogic(base);
-    if (!result.solved) continue;
-    const accepted = level.accept(base, result.stuck);
-    const rank = level.rank(result.stuck);
-    if (!accepted && rank <= bestRank) continue;
+    if (!result.solved || !accept(base, result.stuck)) continue;
     const p: TentsPuzzle = { ...base, solution: result.tents, variant: size + difficulty, seed };
-    if (countSolutions(p) !== 1) continue;
-    if (accepted) return p;
-    best = p;
-    bestRank = rank;
+    if (countSolutions(p) === 1) return p;
   }
-  return best!;
 }
