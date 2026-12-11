@@ -1540,3 +1540,66 @@ button.primary {
     --diamond: #f472b6;
   }
 }
+
+/*
+ * Short screens (small phones, a phone held sideways): the controls give height back to the board. The notes
+ * button stands beside the pad as an icon instead of taking a row of its own, and the lines around them close up.
+ */
+@media (max-height: 640px) {
+  .status {
+    min-height: 2.25rem;
+    margin-top: 0.125rem;
+    font-size: 1rem;
+  }
+  .toolbar {
+    padding: 0.25rem 0.75rem calc(var(--safe-bottom) + 0.5rem);
+  }
+  .pad {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.4rem;
+  }
+  .pad-modes {
+    margin-bottom: 0;
+  }
+  .pad-modes .tool {
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 44px;
+    padding: 0 0.5rem;
+  }
+  /* The word stays for screen readers. */
+  .notes-toggle span:not(.pencil) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .pad-btn {
+    min-width: 40px;
+    min-height: 46px;
+  }
+  .tool {
+    min-height: 46px;
+  }
+}
+
+/*
+ * For people who have asked their device for less motion: changes show at once instead of popping, sliding or
+ * shaking. The spinner keeps turning, being the only sign that a puzzle is on its way.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .spinner {
+    animation-duration: 1.6s !important;
+    animation-iteration-count: infinite !important;
+  }
+}

@@ -119,7 +119,10 @@ export function mountPad(opts: PadOptions): Pad {
   };
   notesBtn.addEventListener('click', toggleNotes);
   modes.append(notesBtn);
-  ctx.toolbar.append(modes, pad);
+  // One box for both, so a short screen can stand the notes button beside the pad (see `.pad` in the styles).
+  const box = el('div', 'pad');
+  box.append(modes, pad);
+  ctx.toolbar.append(box);
 
   const editable = (i: number | null): i is number => i !== null && !ctx.finished && !opts.locked(i);
 

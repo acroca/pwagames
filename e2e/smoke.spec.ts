@@ -171,3 +171,14 @@ test('the right mouse button flags a Minesweeper cell instead of opening it', as
   await expect(hidden).toHaveClass(/flag/);
   await expect(page.locator('.board-minesweeper')).not.toHaveClass(/lost/);
 });
+
+test('on a short screen the notes button stands beside the pad, leaving the board its room', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, 'sudoku');
+  const cell = (await page.locator('.board-sudoku .cell').first().boundingBox())!;
+  expect(cell.width).toBeGreaterThanOrEqual(30);
+  const notes = (await page.locator('.notes-toggle').boundingBox())!;
+  const one = (await page.locator('.pad-btn').first().boundingBox())!;
+  expect(notes.x + notes.width).toBeLessThanOrEqual(one.x);
+  await expect(page.getByRole('button', { name: 'Notes' })).toBeVisible();
+});
