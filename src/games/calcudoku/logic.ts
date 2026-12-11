@@ -1,4 +1,5 @@
 import { splitVariant, withDifficulties, type Difficulty } from '../../core/difficulty';
+import { latinSquare } from '../../core/latin';
 import { mulberry32, pick, shuffle, type Rng } from '../../core/rng';
 
 export type CageOp = '+' | '-' | '*' | '/' | '=';
@@ -440,30 +441,6 @@ export function validate(puzzle: CalcudokuPuzzle, grid: number[]): boolean {
 
 // ---------------------------------------------------------------------------
 // Generation
-
-/** Random Latin square by randomized backtracking. */
-function latinSquare(rng: Rng, n: number): number[] {
-  const grid = new Array<number>(n * n).fill(0);
-  const rowUsed = new Array<number>(n).fill(0);
-  const colUsed = new Array<number>(n).fill(0);
-  const fill = (i: number): boolean => {
-    if (i === n * n) return true;
-    const r = Math.floor(i / n);
-    const c = i % n;
-    const free = Array.from({ length: n }, (_, k) => k + 1).filter((d) => !((rowUsed[r] | colUsed[c]) & bit(d)));
-    for (const d of shuffle(rng, free)) {
-      grid[i] = d;
-      rowUsed[r] |= bit(d);
-      colUsed[c] |= bit(d);
-      if (fill(i + 1)) return true;
-      rowUsed[r] &= ~bit(d);
-      colUsed[c] &= ~bit(d);
-    }
-    return false;
-  };
-  fill(0);
-  return grid;
-}
 
 const neighbors = (i: number, n: number): number[] => {
   const r = Math.floor(i / n);

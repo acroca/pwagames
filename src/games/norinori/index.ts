@@ -1,23 +1,17 @@
+import { cellName, gridCells } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
-import { cyclePaint } from '../../core/pointer';
+import { MARKED, RULED_OUT, markRules, mountMarks, type MarkState } from '../../core/marks';
 import { REGION_HUES, regionWalls, tintRegions } from '../../core/regions';
 import type { GameModule } from '../../core/types';
-import { el } from '../../core/util';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, type NorinoriPuzzle } from './logic';
 import './style.css';
 
-const EMPTY = 0;
-const SHADED = 1;
-const DOT = 2;
+const SHADED = MARKED;
+const DOT = RULED_OUT;
 const NAMES = ['empty', 'shaded', 'unshaded'];
 
-export interface NorinoriState {
-  /** Per cell: EMPTY, SHADED or DOT (marked as unshaded). */
-  cells: number[];
-}
-
-export const norinori: GameModule<NorinoriPuzzle, NorinoriState> = {
+export const norinori: GameModule<NorinoriPuzzle, MarkState> = {
   id: 'norinori',
   title: 'Norinori',
   blurb: 'Shade two cells in every region, in dominoes that never touch.',
@@ -25,32 +19,16 @@ export const norinori: GameModule<NorinoriPuzzle, NorinoriState> = {
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
   variantAxes: sizeAxes(SIZES),
-  newState: (p) => ({ cells: new Array(p.size * p.size).fill(EMPTY) }),
-  isSolved: (p, s) => s.cells.every((v, i) => (v === SHADED) === p.solution[i]),
-  mistakes: (p, s) =>
-    s.cells.flatMap((v, i) => ((v === SHADED && !p.solution[i]) || (v === DOT && p.solution[i]) ? [i] : [])),
-  hasProgress: (_, s) => s.cells.some((v) => v !== EMPTY),
-  isValidSave: (p, s) => Array.isArray(s?.cells) && s.cells.length === p.size * p.size,
+  ...markRules<NorinoriPuzzle>(),
 
   mount(ctx) {
     const { board } = ctx;
     const { size: n, regions } = ctx.puzzle;
-    board.classList.add('grid-board');
-    board.style.setProperty('--n', String(n));
-    board.setAttribute('role', 'grid');
-    board.setAttribute('aria-label', t('Norinori board'));
     const tint = tintRegions(n, regions);
-    const cells = regions.map((_, i) => {
-      const cell = el('div', 'cell');
-      cell.dataset.i = String(i);
-      cell.setAttribute('role', 'gridcell');
-      cell.style.setProperty('--tint', `color-mix(in srgb, hsl(${REGION_HUES[tint[i]]} 75% 55%) 20%, var(--surface))`);
-      board.append(cell);
-      return cell;
-    });
+    const cells = gridCells(board, n, t('Norinori board'));
+    cells.forEach((cell, i) => cell.style.setProperty('--tint', `color-mix(in srgb, hsl(${REGION_HUES[tint[i]]} 75% 55%) 20%, var(--surface))`));
     board.append(regionWalls(n, regions));
     ctx.fit(n, n);
-    ctx.toolbar.append(el('p', 'hint', t('Tap: shade → dot → clear. Drag to paint.')));
 
     const render = () => {
       const s = ctx.state.cells;
@@ -65,26 +43,10 @@ export const norinori: GameModule<NorinoriPuzzle, NorinoriState> = {
         cell.classList.toggle('dot', v === DOT);
         cell.classList.toggle('clash', v === SHADED && (nb > 1 || (perRegion.get(regions[i]) ?? 0) > 2));
         cell.classList.remove('wrong');
-        cell.setAttribute('aria-label', `${t('Row {r}, column {c}', { r: r + 1, c: c + 1 })}: ${t(NAMES[v])}`);
+        cell.setAttribute('aria-label', `${cellName(n, i)}: ${t(NAMES[v])}`);
       });
     };
 
-    const stop = cyclePaint({
-      board,
-      canEdit: () => !ctx.finished,
-      locked: () => false,
-      get: (i) => ctx.state.cells[i],
-      set: (i, v) => (ctx.state.cells[i] = v),
-      next: (v) => (v + 1) % 3,
-      checkpoint: ctx.checkpoint,
-      changed: render,
-      commit: ctx.commit,
-    });
-
-    return {
-      render,
-      showMistakes: (wrong) => wrong.forEach((i) => cells[i].classList.add('wrong')),
-      destroy: stop,
-    };
+    return mountMarks(ctx, { cells, hint: t('Tap: shade → dot → clear. Drag to paint.'), render });
   },
 };

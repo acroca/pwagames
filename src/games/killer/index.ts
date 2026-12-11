@@ -1,3 +1,4 @@
+import { svgEl } from '../../core/svg';
 import { gridPeers, mountPad, newPadState, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
@@ -76,14 +77,8 @@ export const killer: GameModule<KillerPuzzle, PadState> = {
       const k = p.cages[cage[i]];
       cell.setAttribute('aria-label', `${cell.getAttribute('aria-label')}${t(', cage of {n} summing to {sum}', { n: k.cells.length, sum: k.sum })}`);
     });
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('class', 'cage-lines');
-    svg.setAttribute('viewBox', '0 0 9 9');
-    svg.setAttribute('aria-hidden', 'true');
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', cagePath(9, cage));
-    svg.append(path);
-    ctx.board.append(svg);
+    const svg = svgEl('svg', { class: 'cage-lines', viewBox: '0 0 9 9', 'aria-hidden': 'true' }, ctx.board);
+    svgEl('path', { d: cagePath(9, cage) }, svg);
     ctx.fit(9, 9);
 
     const peerCache: number[][] = [];

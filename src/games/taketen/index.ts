@@ -1,3 +1,4 @@
+import { cellName } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { trackStrokes } from '../../core/pointer';
@@ -96,7 +97,7 @@ export const taketen: GameModule<TakeTenPuzzle, TakeTenState> = {
         cell.setAttribute('role', 'gridcell');
         if (i === selected) cell.classList.add('sel');
         if (flash?.cells.includes(i)) cell.classList.add(flash.cls);
-        const where = t('Row {r}, column {c}', { r: Math.floor(i / COLS) + 1, c: (i % COLS) + 1 });
+        const where = cellName(COLS, i);
         cell.setAttribute('aria-label', `${where}: ${live ? v : t('crossed out')}`);
         return cell;
       });

@@ -1,3 +1,4 @@
+import { cellName, gridCells } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { trackStrokes } from '../../core/pointer';
@@ -35,18 +36,8 @@ export const shikaku: GameModule<ShikakuPuzzle, ShikakuState> = {
   mount(ctx) {
     const { board } = ctx;
     const { size: n, clues } = ctx.puzzle;
-    board.classList.add('grid-board');
-    board.style.setProperty('--n', String(n));
-    board.setAttribute('role', 'grid');
-    board.setAttribute('aria-label', t('Shikaku board'));
-    const cells = clues.map((clue, i) => {
-      const cell = el('div', 'cell');
-      cell.dataset.i = String(i);
-      cell.setAttribute('role', 'gridcell');
-      if (clue) cell.append(el('span', 'num', String(clue)));
-      board.append(cell);
-      return cell;
-    });
+    const cells = gridCells(board, n, t('Shikaku board'));
+    cells.forEach((cell, i) => clues[i] && cell.append(el('span', 'num', String(clues[i]))));
     // The area of the rectangle being dragged out.
     const badge = el('span', 'size-badge');
     badge.hidden = true;
@@ -87,7 +78,7 @@ export const shikaku: GameModule<ShikakuPuzzle, ShikakuState> = {
         if (rect) cell.style.setProperty('--h', String(70 + (((rect[0] * n + rect[1]) * 137) % 260)));
         const what = clues[i] ? String(clues[i]) : t('empty');
         const where = rect ? t('in a rectangle of {n}', { n: area(rect) }) : t('not in a rectangle');
-        cell.setAttribute('aria-label', `${t('Row {r}, column {c}', { r: Math.floor(i / n) + 1, c: (i % n) + 1 })}: ${what}, ${where}`);
+        cell.setAttribute('aria-label', `${cellName(n, i)}: ${what}, ${where}`);
       });
       board.querySelector('.walls')?.remove();
       board.append(regionWalls(n, owner));

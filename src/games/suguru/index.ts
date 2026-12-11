@@ -1,3 +1,4 @@
+import { cellName } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { mountPad, newPadState, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
@@ -36,7 +37,7 @@ export const suguru: GameModule<SuguruPuzzle, PadState> = {
       cell.dataset.i = String(i);
       cell.setAttribute('role', 'gridcell');
       cell.style.setProperty('--tint', `color-mix(in srgb, hsl(${REGION_HUES[tint[i]]} 75% 55%) 16%, var(--surface))`);
-      const where = t('Row {r}, column {c}', { r: Math.floor(i / n) + 1, c: (i % n) + 1 });
+      const where = cellName(n, i);
       cell.setAttribute('aria-label', `${where}, ${t('region of {n}', { n: groups[g].length })}`);
       board.append(cell);
       return cell;

@@ -1,3 +1,5 @@
+import { cellName, gridCells } from '../../core/board';
+import { svgEl, type SvgAttrs } from '../../core/svg';
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { trackStrokes } from '../../core/pointer';
@@ -12,7 +14,6 @@ export interface TrailState {
   links: number[];
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
 /** While dragging, a finger this close to a cell's centre (in cells) is on it: cutting a corner doesn't count. */
 const REACH = 0.4;
 /** A finger that moved less than this (in cells) between going down and up has tapped. */
@@ -36,30 +37,11 @@ export const trail: GameModule<TrailPuzzle, TrailState> = {
     const { board } = ctx;
     const { size: n, marks, count } = ctx.puzzle;
     const total = edgeCount(n);
-    board.classList.add('grid-board');
-    board.style.setProperty('--n', String(n));
-    board.setAttribute('role', 'grid');
-    board.setAttribute('aria-label', t('Trail board'));
-    const cells = marks.map((_, i) => {
-      const cell = el('div', 'cell');
-      cell.dataset.i = String(i);
-      cell.setAttribute('role', 'gridcell');
-      board.append(cell);
-      return cell;
-    });
+    const cells = gridCells(board, n, t('Trail board'));
 
     // The path and the numbers are one drawing laid over the grid, with a cell's centre at (column + ½, row + ½).
-    const svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('class', 'trail-art');
-    svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
-    svg.setAttribute('aria-hidden', 'true');
-    const make = (tag: string, attrs: Record<string, string | number>, text?: string) => {
-      const node = document.createElementNS(SVG_NS, tag);
-      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-      if (text !== undefined) node.textContent = text;
-      svg.append(node);
-      return node;
-    };
+    const svg = svgEl('svg', { class: 'trail-art', viewBox: `0 0 ${n} ${n}`, 'aria-hidden': 'true' });
+    const make = (tag: string, attrs: SvgAttrs, text?: string) => svgEl(tag, attrs, svg, text);
     const xy = (i: number): [number, number] => [(i % n) + 0.5, Math.floor(i / n) + 0.5];
     const ends = Array.from({ length: total }, (_, e) => edgeCells(n, e));
     const lineEls = ends.map(([a, b]) => {
@@ -106,7 +88,7 @@ export const trail: GameModule<TrailPuzzle, TrailState> = {
         cell.classList.toggle('on', degree[i] > 0);
         cell.classList.toggle('bad', bad);
         discEls[i]?.setAttribute('class', `disc${reached[i] && degree[i] ? ' reached' : ''}${bad ? ' bad' : ''}`);
-        const where = t('Row {r}, column {c}', { r: Math.floor(i / n) + 1, c: (i % n) + 1 });
+        const where = cellName(n, i);
         const what = marks[i] ? t('number {n}', { n: marks[i] }) : t('empty');
         cell.setAttribute('aria-label', `${where}: ${what}, ${t(degree[i] === 1 ? '{n} line' : '{n} lines', { n: degree[i] })}`);
       });

@@ -1,22 +1,17 @@
+import { cellName, gridCells } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
-import { cyclePaint } from '../../core/pointer';
+import { EMPTY, MARKED, RULED_OUT, markRules, mountMarks, type MarkState } from '../../core/marks';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { block, DEFAULT_VARIANT, SIZES, VARIANTS, type MosaicPuzzle } from './logic';
 import './style.css';
 
-const EMPTY = 0;
-const SHADED = 1;
-const DOT = 2;
+const SHADED = MARKED;
+const DOT = RULED_OUT;
 const NAMES = ['empty', 'shaded', 'unshaded'];
 
-export interface MosaicState {
-  /** Per cell: EMPTY, SHADED or DOT (marked as unshaded). */
-  cells: number[];
-}
-
-export const mosaic: GameModule<MosaicPuzzle, MosaicState> = {
+export const mosaic: GameModule<MosaicPuzzle, MarkState> = {
   id: 'mosaic',
   title: 'Mosaic',
   blurb: 'Shade cells so each number counts the shaded cells around it.',
@@ -24,31 +19,15 @@ export const mosaic: GameModule<MosaicPuzzle, MosaicState> = {
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
   variantAxes: sizeAxes(SIZES),
-  newState: (p) => ({ cells: new Array(p.size * p.size).fill(EMPTY) }),
-  isSolved: (p, s) => s.cells.every((v, i) => (v === SHADED) === p.solution[i]),
-  mistakes: (p, s) =>
-    s.cells.flatMap((v, i) => ((v === SHADED && !p.solution[i]) || (v === DOT && p.solution[i]) ? [i] : [])),
-  hasProgress: (_, s) => s.cells.some((v) => v !== EMPTY),
-  isValidSave: (p, s) => Array.isArray(s?.cells) && s.cells.length === p.size * p.size,
+  ...markRules<MosaicPuzzle>(),
 
   mount(ctx) {
     const { board } = ctx;
     const { size: n, clues } = ctx.puzzle;
-    board.classList.add('grid-board');
-    board.style.setProperty('--n', String(n));
-    board.setAttribute('role', 'grid');
-    board.setAttribute('aria-label', t('Mosaic board'));
     const blocks = clues.map((_, i) => block(n, i));
-    const cells = clues.map((clue, i) => {
-      const cell = el('div', 'cell');
-      cell.dataset.i = String(i);
-      cell.setAttribute('role', 'gridcell');
-      if (clue >= 0) cell.append(el('span', 'num', String(clue)));
-      board.append(cell);
-      return cell;
-    });
+    const cells = gridCells(board, n, t('Mosaic board'));
+    cells.forEach((cell, i) => clues[i] >= 0 && cell.append(el('span', 'num', String(clues[i]))));
     ctx.fit(n, n);
-    ctx.toolbar.append(el('p', 'hint', t('Tap: shade → dot → clear. Drag to paint.')));
 
     const render = () => {
       const s = ctx.state.cells;
@@ -65,26 +44,10 @@ export const mosaic: GameModule<MosaicPuzzle, MosaicState> = {
           cell.classList.toggle('done', open === 0 && shaded === clues[i]);
         }
         const what = `${t(NAMES[v])}${clues[i] >= 0 ? `, ${t('number {n}', { n: clues[i] })}` : ''}`;
-        cell.setAttribute('aria-label', `${t('Row {r}, column {c}', { r: Math.floor(i / n) + 1, c: (i % n) + 1 })}: ${what}`);
+        cell.setAttribute('aria-label', `${cellName(n, i)}: ${what}`);
       });
     };
 
-    const stop = cyclePaint({
-      board,
-      canEdit: () => !ctx.finished,
-      locked: () => false,
-      get: (i) => ctx.state.cells[i],
-      set: (i, v) => (ctx.state.cells[i] = v),
-      next: (v) => (v + 1) % 3,
-      checkpoint: ctx.checkpoint,
-      changed: render,
-      commit: ctx.commit,
-    });
-
-    return {
-      render,
-      showMistakes: (wrong) => wrong.forEach((i) => cells[i].classList.add('wrong')),
-      destroy: stop,
-    };
+    return mountMarks(ctx, { cells, hint: t('Tap: shade → dot → clear. Drag to paint.'), render });
   },
 };

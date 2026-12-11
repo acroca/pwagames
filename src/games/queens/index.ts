@@ -1,3 +1,4 @@
+import { gridCells } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { trackStrokes } from '../../core/pointer';
 import { regionWalls } from '../../core/regions';
@@ -61,17 +62,8 @@ export const queens: GameModule<QueensPuzzle, QueensState> = {
     const { board } = ctx;
     const p = ctx.puzzle;
     const n = p.size;
-    board.classList.add('grid-board');
-    board.style.setProperty('--n', String(n));
-    board.setAttribute('role', 'grid');
-    board.setAttribute('aria-label', t('Queens board'));
-    const cells = p.regions.map((g, i) => {
-      const cell = el('div', `cell rg-${g}`);
-      cell.dataset.i = String(i);
-      cell.setAttribute('role', 'gridcell');
-      board.append(cell);
-      return cell;
-    });
+    const cells = gridCells(board, n, t('Queens board'));
+    cells.forEach((cell, i) => cell.classList.add(`rg-${p.regions[i]}`));
     board.append(regionWalls(n, p.regions));
     ctx.fit(n, n);
     ctx.toolbar.append(el('p', 'hint', t('Tap: ✕ → queen → empty. Drag to mark ✕.')));

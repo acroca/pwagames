@@ -1,20 +1,14 @@
+import { cellName, gridCells } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
-import { cyclePaint } from '../../core/pointer';
+import { EMPTY, MARKED, RULED_OUT, markRules, mountMarks, type MarkState } from '../../core/marks';
 import type { GameModule } from '../../core/types';
-import { el } from '../../core/util';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, type KuromasuPuzzle } from './logic';
 import './style.css';
 
-const EMPTY = 0;
-const SHADED = 1;
-const DOT = 2;
+const SHADED = MARKED;
+const DOT = RULED_OUT;
 const NAMES = ['empty', 'shaded', 'unshaded'];
-
-export interface KuromasuState {
-  /** Per cell: EMPTY, SHADED or DOT (marked as unshaded). Numbered cells stay EMPTY. */
-  cells: number[];
-}
 
 /** How many cells a number sees: `loose` counts unmarked cells as visible, otherwise only cells marked unshaded. */
 function reach(n: number, cells: number[], clues: number[], i: number, loose: boolean): number {
@@ -31,7 +25,7 @@ function reach(n: number, cells: number[], clues: number[], i: number, loose: bo
   return count;
 }
 
-export const kuromasu: GameModule<KuromasuPuzzle, KuromasuState> = {
+export const kuromasu: GameModule<KuromasuPuzzle, MarkState> = {
   id: 'kuromasu',
   title: 'Kuromasu',
   blurb: 'Shade cells so every number sees exactly that many cells.',
@@ -39,30 +33,18 @@ export const kuromasu: GameModule<KuromasuPuzzle, KuromasuState> = {
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
   variantAxes: sizeAxes(SIZES),
-  newState: (p) => ({ cells: new Array(p.size * p.size).fill(EMPTY) }),
-  isSolved: (p, s) => s.cells.every((v, i) => (v === SHADED) === p.solution[i]),
-  mistakes: (p, s) =>
-    s.cells.flatMap((v, i) => ((v === SHADED && !p.solution[i]) || (v === DOT && p.solution[i]) ? [i] : [])),
-  hasProgress: (_, s) => s.cells.some((v) => v !== EMPTY),
-  isValidSave: (p, s) => Array.isArray(s?.cells) && s.cells.length === p.size * p.size,
+  ...markRules<KuromasuPuzzle>(),
 
   mount(ctx) {
     const { board } = ctx;
     const { size: n, clues } = ctx.puzzle;
-    board.classList.add('grid-board');
-    board.style.setProperty('--n', String(n));
-    board.setAttribute('role', 'grid');
-    board.setAttribute('aria-label', t('Kuromasu board'));
-    const cells = clues.map((clue, i) => {
-      const cell = el('div', clue ? 'cell clue' : 'cell');
-      cell.dataset.i = String(i);
-      cell.setAttribute('role', 'gridcell');
-      if (clue) cell.textContent = String(clue);
-      board.append(cell);
-      return cell;
+    const cells = gridCells(board, n, t('Kuromasu board'));
+    cells.forEach((cell, i) => {
+      if (!clues[i]) return;
+      cell.classList.add('clue');
+      cell.textContent = String(clues[i]);
     });
     ctx.fit(n, n);
-    ctx.toolbar.append(el('p', 'hint', t('Tap: shade → dot → clear. Drag to paint.')));
 
     const render = () => {
       const s = ctx.state.cells;
@@ -82,26 +64,10 @@ export const kuromasu: GameModule<KuromasuPuzzle, KuromasuState> = {
           cell.classList.toggle('done', hi === clues[i] && lo === clues[i]);
         }
         const what = clues[i] ? t('number {n}', { n: clues[i] }) : t(NAMES[v]);
-        cell.setAttribute('aria-label', `${t('Row {r}, column {c}', { r: r + 1, c: c + 1 })}: ${what}`);
+        cell.setAttribute('aria-label', `${cellName(n, i)}: ${what}`);
       });
     };
 
-    const stop = cyclePaint({
-      board,
-      canEdit: () => !ctx.finished,
-      locked: (i) => clues[i] > 0,
-      get: (i) => ctx.state.cells[i],
-      set: (i, v) => (ctx.state.cells[i] = v),
-      next: (v) => (v + 1) % 3,
-      checkpoint: ctx.checkpoint,
-      changed: render,
-      commit: ctx.commit,
-    });
-
-    return {
-      render,
-      showMistakes: (wrong) => wrong.forEach((i) => cells[i].classList.add('wrong')),
-      destroy: stop,
-    };
+    return mountMarks(ctx, { cells, hint: t('Tap: shade → dot → clear. Drag to paint.'), render, locked: (i) => clues[i] > 0 });
   },
 };

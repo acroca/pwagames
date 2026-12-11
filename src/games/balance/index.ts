@@ -1,3 +1,5 @@
+import { cellName, gridCells } from '../../core/board';
+import { svgEl } from '../../core/svg';
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { cyclePaint } from '../../core/pointer';
@@ -14,7 +16,6 @@ export interface BalanceState {
 
 const NEXT: Record<number, number> = { [EMPTY]: 0, 0: 1, 1: EMPTY };
 const NAMES = ['circle', 'diamond'];
-const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export const balance: GameModule<BalancePuzzle, BalanceState> = {
   id: 'balance',
@@ -33,42 +34,22 @@ export const balance: GameModule<BalancePuzzle, BalanceState> = {
   mount(ctx) {
     const { board } = ctx;
     const { size: n, givens, signs } = ctx.puzzle;
-    board.classList.add('grid-board');
-    board.style.setProperty('--n', String(n));
-    board.setAttribute('role', 'grid');
-    board.setAttribute('aria-label', t('Balance board'));
-    const cells = givens.map((g, i) => {
-      const cell = el('div', g === EMPTY ? 'cell' : 'cell given');
-      cell.dataset.i = String(i);
-      cell.setAttribute('role', 'gridcell');
+    const cells = gridCells(board, n, t('Balance board'));
+    cells.forEach((cell, i) => {
+      cell.classList.toggle('given', givens[i] !== EMPTY);
       cell.append(el('span', 'shape'));
-      board.append(cell);
-      return cell;
     });
 
     // The signs sit on the lines between cells, in a drawing laid over the grid.
-    const svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('class', 'signs');
-    svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
-    svg.setAttribute('aria-hidden', 'true');
+    const svg = svgEl('svg', { class: 'signs', viewBox: `0 0 ${n} ${n}`, 'aria-hidden': 'true' });
     const signEls = signs.map((sign, e) => {
       if (sign === NONE) return null;
       const [a, b] = edgeCells(n, e);
       const x = ((a % n) + (b % n)) / 2 + 0.5;
       const y = (Math.floor(a / n) + Math.floor(b / n)) / 2 + 0.5;
-      const g = document.createElementNS(SVG_NS, 'g');
-      g.setAttribute('class', 'sign');
-      const disc = document.createElementNS(SVG_NS, 'circle');
-      disc.setAttribute('cx', String(x));
-      disc.setAttribute('cy', String(y));
-      disc.setAttribute('r', '0.15');
-      const text = document.createElementNS(SVG_NS, 'text');
-      text.setAttribute('x', String(x));
-      text.setAttribute('y', String(y));
-      text.setAttribute('dy', TEXT_DY);
-      text.textContent = sign === SAME ? '=' : '×';
-      g.append(disc, text);
-      svg.append(g);
+      const g = svgEl('g', { class: 'sign' }, svg);
+      svgEl('circle', { cx: x, cy: y, r: 0.15 }, g);
+      svgEl('text', { x, y, dy: TEXT_DY }, g, sign === SAME ? '=' : '×');
       return g;
     });
     board.append(svg);
@@ -108,7 +89,7 @@ export const balance: GameModule<BalancePuzzle, BalanceState> = {
         cell.classList.toggle('v0', v === 0);
         cell.classList.toggle('v1', v === 1);
         cell.classList.toggle('clash', clash[i] === 1);
-        const where = t('Row {r}, column {c}', { r: Math.floor(i / n) + 1, c: (i % n) + 1 });
+        const where = cellName(n, i);
         cell.setAttribute('aria-label', `${where}: ${v === EMPTY ? t('empty') : t(NAMES[v])}${givens[i] !== EMPTY ? t(', given') : ''}${signsAt[i]}`);
       });
       signEls.forEach((g, e) => {

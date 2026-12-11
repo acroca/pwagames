@@ -1,3 +1,4 @@
+import { cellName, gridCells } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { trackStrokes } from '../../core/pointer';
@@ -30,20 +31,11 @@ export const numberlink: GameModule<NumberlinkPuzzle, NumberlinkState> = {
   mount(ctx) {
     const { board } = ctx;
     const { size: n, ends, pairs } = ctx.puzzle;
-    board.classList.add('grid-board');
-    board.style.setProperty('--n', String(n));
-    board.setAttribute('role', 'grid');
-    board.setAttribute('aria-label', t('Numberlink board'));
-    const cells = ends.map((k, i) => {
-      const cell = el('div', 'cell');
-      cell.dataset.i = String(i);
-      cell.setAttribute('role', 'gridcell');
-      if (k) {
-        cell.classList.add('end');
-        cell.append(el('span', 'tag', String(k)));
-      }
-      board.append(cell);
-      return cell;
+    const cells = gridCells(board, n, t('Numberlink board'));
+    cells.forEach((cell, i) => {
+      if (!ends[i]) return;
+      cell.classList.add('end');
+      cell.append(el('span', 'tag', String(ends[i])));
     });
     ctx.fit(n, n);
     ctx.toolbar.append(el('p', 'hint', t('Drag from a number through the cells to draw its path. Tap a path cell to clear it.')));
@@ -66,7 +58,7 @@ export const numberlink: GameModule<NumberlinkPuzzle, NumberlinkState> = {
         cell.classList.toggle('painted', k > 0);
         cell.classList.toggle('linked', ends[i] > 0 && linked.has(k));
         cell.classList.remove('wrong');
-        cell.setAttribute('aria-label', `${t('Row {r}, column {c}', { r: Math.floor(i / n) + 1, c: (i % n) + 1 })}: ${k ? t('path {n}', { n: k }) : t('empty')}`);
+        cell.setAttribute('aria-label', `${cellName(n, i)}: ${k ? t('path {n}', { n: k }) : t('empty')}`);
       });
     };
 

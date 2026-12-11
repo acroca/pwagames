@@ -1,3 +1,4 @@
+import { svgEl, type SvgAttrs } from '../../core/svg';
 import { sizeAxes } from '../../core/difficulty';
 import type { GameModule } from '../../core/types';
 import { el, TEXT_DY } from '../../core/util';
@@ -14,7 +15,6 @@ const PAD = 0.5;
 const DOT_RADIUS = 0.32;
 /** Movement (in cells) that turns a tap into a drag. */
 const DRAG_START = 0.25;
-const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export interface SlitherlinkState {
   /** Per edge: EMPTY, LINE or CROSS. Horizontal edges first (`r * n + c`), then vertical (`h + r * (n + 1) + c`). */
@@ -89,17 +89,8 @@ export const slitherlink: GameModule<SlitherlinkPuzzle, SlitherlinkState> = {
     const span = n + 2 * PAD;
     const h = n * (n + 1);
     board.style.setProperty('--span', String(span));
-    const svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('viewBox', `${-PAD} ${-PAD} ${span} ${span}`);
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', t('Slitherlink board'));
-    board.append(svg);
-    const make = (tag: string, attrs: Record<string, string | number>, parent: Element = svg) => {
-      const node = document.createElementNS(SVG_NS, tag);
-      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-      parent.append(node);
-      return node;
-    };
+    const svg = svgEl('svg', { viewBox: `${-PAD} ${-PAD} ${span} ${span}`, role: 'img', 'aria-label': t('Slitherlink board') }, board);
+    const make = (tag: string, attrs: SvgAttrs, parent: Element = svg) => svgEl(tag, attrs, parent);
 
     const ends = (e: number): [number, number, number, number] => {
       if (e < h) {

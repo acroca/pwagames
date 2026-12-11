@@ -1,3 +1,4 @@
+import { svgEl, type SvgAttrs } from '../../core/svg';
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import type { GameModule } from '../../core/types';
@@ -12,7 +13,6 @@ const PAD = 0.5;
 /** A finger within this distance (in cells) of a cell centre counts as being on it while dragging. */
 const NODE_RADIUS = 0.34;
 const DRAG_START = 0.25;
-const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export interface MasyuState {
   /** Per edge (see logic.ts): EMPTY, LINE or CROSS. */
@@ -38,17 +38,8 @@ export const masyu: GameModule<MasyuPuzzle, MasyuState> = {
     const { size: n, pearls } = ctx.puzzle;
     const total = edgeCount(n);
     board.style.setProperty('--span', String(n));
-    const svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('viewBox', `${-PAD} ${-PAD} ${n} ${n}`);
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', t('Masyu board'));
-    board.append(svg);
-    const make = (tag: string, attrs: Record<string, string | number>, parent: Element = svg) => {
-      const node = document.createElementNS(SVG_NS, tag);
-      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-      parent.append(node);
-      return node;
-    };
+    const svg = svgEl('svg', { viewBox: `${-PAD} ${-PAD} ${n} ${n}`, role: 'img', 'aria-label': t('Masyu board') }, board);
+    const make = (tag: string, attrs: SvgAttrs, parent: Element = svg) => svgEl(tag, attrs, parent);
     const xy = (i: number): [number, number] => [i % n, Math.floor(i / n)];
     // Lattice of faint dots, then edges, then pearls on top.
     for (let i = 0; i < n * n; i++) make('circle', { cx: xy(i)[0], cy: xy(i)[1], r: 0.05, class: 'dot' });

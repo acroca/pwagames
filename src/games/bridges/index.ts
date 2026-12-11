@@ -1,3 +1,4 @@
+import { svgEl, type SvgAttrs } from '../../core/svg';
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import type { GameModule } from '../../core/types';
@@ -5,7 +6,6 @@ import { el, TEXT_DY } from '../../core/util';
 import { crosses, DEFAULT_VARIANT, SIZES, VARIANTS, type BridgesPuzzle } from './logic';
 import './style.css';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
 /** Island radius, in cells. */
 const RADIUS = 0.36;
 /** A finger within this distance of an island's centre is on that island. */
@@ -37,18 +37,9 @@ export const bridges: GameModule<BridgesPuzzle, BridgesState> = {
   mount(ctx) {
     const { board } = ctx;
     const { size: n, cells, numbers, edges } = ctx.puzzle;
-    const svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', t('Bridges board'));
     board.style.setProperty('--span', String(n));
-    board.append(svg);
-    const make = (tag: string, attrs: Record<string, string | number>, parent: Element = svg) => {
-      const node = document.createElementNS(SVG_NS, tag);
-      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-      parent.append(node);
-      return node;
-    };
+    const svg = svgEl('svg', { viewBox: `0 0 ${n} ${n}`, role: 'img', 'aria-label': t('Bridges board') }, board);
+    const make = (tag: string, attrs: SvgAttrs, parent: Element = svg) => svgEl(tag, attrs, parent);
     const pos = cells.map((c) => ({ x: (c % n) + 0.5, y: Math.floor(c / n) + 0.5 }));
 
     // Faint grid dots so the playing field reads as a grid.

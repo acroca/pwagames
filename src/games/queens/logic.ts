@@ -1,3 +1,4 @@
+import { popcount } from '../../core/csp';
 import { withDifficulties } from '../../core/difficulty';
 import { mulberry32, pick, randInt, shuffle, type Rng } from '../../core/rng';
 
@@ -41,11 +42,6 @@ export function ruledOut(size: number, regions: number[], cell: number): number[
   return out;
 }
 
-const popcount = (m: number): number => {
-  let count = 0;
-  for (; m; m &= m - 1) count++;
-  return count;
-};
 const lowestBit = (m: number): number => 31 - Math.clz32(m & -m);
 /** Column bits c-1, c, c+1 (clipped to the board). */
 const around = (n: number, c: number): number => ((7 << c) >> 1) & ((1 << n) - 1);

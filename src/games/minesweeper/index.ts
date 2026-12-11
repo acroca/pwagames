@@ -1,3 +1,4 @@
+import { cellName } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { cellAt } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
@@ -123,7 +124,7 @@ export const minesweeper: GameModule<MinesweeperPuzzle, MinesweeperState> = {
         }
         if (cell.className !== cls) cell.className = cls;
         if (cell.textContent !== text) cell.textContent = text;
-        cell.setAttribute('aria-label', `${tr('Row {r}, column {c}', { r: Math.floor(i / w) + 1, c: (i % w) + 1 })}: ${tr(label)}`);
+        cell.setAttribute('aria-label', `${cellName(w, i)}: ${tr(label)}`);
       });
       const flags = s.flags.filter(Boolean).length;
       info.textContent = started

@@ -1,3 +1,5 @@
+import { svgEl } from './svg';
+
 /** Soft tint hues for region colouring (degrees of hue). */
 export const REGION_HUES = [210, 30, 130, 320, 55, 270];
 
@@ -30,8 +32,7 @@ export function tintRegions(n: number, regions: number[]): number[] {
  * Overlay drawing the walls between the regions of a square grid as one stroked path, so corners and junctions
  * join cleanly (per-cell borders leave notches where a wall turns). Append it to a `.grid-board` after the cells.
  */
-export function regionWalls(n: number, regions: ArrayLike<number>): SVGSVGElement {
-  const NS = 'http://www.w3.org/2000/svg';
+export function regionWalls(n: number, regions: ArrayLike<number>): SVGElement {
   let d = '';
   for (let i = 0; i < n * n; i++) {
     const r = Math.floor(i / n);
@@ -39,13 +40,7 @@ export function regionWalls(n: number, regions: ArrayLike<number>): SVGSVGElemen
     if (c < n - 1 && regions[i + 1] !== regions[i]) d += `M${c + 1} ${r}v1`;
     if (r < n - 1 && regions[i + n] !== regions[i]) d += `M${c} ${r + 1}h1`;
   }
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('class', 'walls');
-  svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
-  svg.setAttribute('preserveAspectRatio', 'none');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(NS, 'path');
-  path.setAttribute('d', d);
-  svg.append(path);
+  const svg = svgEl('svg', { class: 'walls', viewBox: `0 0 ${n} ${n}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+  svgEl('path', { d }, svg);
   return svg;
 }

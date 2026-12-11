@@ -1,3 +1,4 @@
+import { gridCells } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { cyclePaint } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
@@ -30,17 +31,10 @@ export const binairo: GameModule<BinairoPuzzle, BinairoState> = {
   mount(ctx) {
     const { board } = ctx;
     const { size, givens } = ctx.puzzle;
-    board.classList.add('grid-board');
-    board.style.setProperty('--n', String(size));
-    board.setAttribute('role', 'grid');
-    board.setAttribute('aria-label', t('Binairo board'));
-    const cells = givens.map((g, i) => {
-      const cell = el('div', g === EMPTY ? 'cell' : 'cell given');
-      cell.dataset.i = String(i);
-      cell.setAttribute('role', 'gridcell');
+    const cells = gridCells(board, size, t('Binairo board'));
+    cells.forEach((cell, i) => {
+      cell.classList.toggle('given', givens[i] !== EMPTY);
       cell.append(el('span', 'bit'));
-      board.append(cell);
-      return cell;
     });
     ctx.fit(size, size);
 

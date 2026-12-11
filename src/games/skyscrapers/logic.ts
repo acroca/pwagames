@@ -5,7 +5,8 @@
  */
 import { allDifferent, bit, fixpoint, isSingle, search, type Doms, type Propagator } from '../../core/csp';
 import { splitVariant, withDifficulties, type Difficulty } from '../../core/difficulty';
-import { mulberry32, shuffle, type Rng } from '../../core/rng';
+import { latinSquare } from '../../core/latin';
+import { mulberry32, shuffle } from '../../core/rng';
 
 export interface SkyscrapersPuzzle {
   size: number;
@@ -184,31 +185,6 @@ export function solveLogic(p: Shape): { solved: boolean; grid: number[]; rounds:
 /** Counts solutions (up to `limit`) by propagation plus backtracking. */
 export function countSolutions(p: Shape, limit = 2): number {
   return search(startDoms(p), propagators(p), (v) => validate(p, v), limit);
-}
-
-/** Random Latin square (values 1..n). */
-function latinSquare(rng: Rng, n: number): number[] {
-  const grid = new Array<number>(n * n).fill(0);
-  const rowUsed = new Array<number>(n).fill(0);
-  const colUsed = new Array<number>(n).fill(0);
-  const fill = (i: number): boolean => {
-    if (i === n * n) return true;
-    const r = Math.floor(i / n);
-    const c = i % n;
-    for (const v of shuffle(rng, Array.from({ length: n }, (_, k) => k))) {
-      const b = 1 << v;
-      if ((rowUsed[r] | colUsed[c]) & b) continue;
-      rowUsed[r] |= b;
-      colUsed[c] |= b;
-      grid[i] = v + 1;
-      if (fill(i + 1)) return true;
-      rowUsed[r] &= ~b;
-      colUsed[c] &= ~b;
-    }
-    return false;
-  };
-  fill(0);
-  return grid;
 }
 
 interface Level {

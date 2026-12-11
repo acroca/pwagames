@@ -1,3 +1,4 @@
+import { cellName } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { mountPad, newPadState, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
@@ -35,7 +36,7 @@ export const jigsaw: GameModule<JigsawPuzzle, PadState> = {
       cell.dataset.i = String(i);
       cell.setAttribute('role', 'gridcell');
       cell.style.setProperty('--tint', `color-mix(in srgb, hsl(${REGION_HUES[tint[i]]} 75% 55%) 16%, var(--surface))`);
-      cell.setAttribute('aria-label', `${t('Row {r}, column {c}', { r: Math.floor(i / n) + 1, c: (i % n) + 1 })}, ${t('region {n}', { n: g + 1 })}`);
+      cell.setAttribute('aria-label', `${cellName(n, i)}, ${t('region {n}', { n: g + 1 })}`);
       board.append(cell);
       return cell;
     });

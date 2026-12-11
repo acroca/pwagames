@@ -1,21 +1,15 @@
+import { cellName } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { buildEdgeBoard } from '../../core/edgeboard';
 import { t } from '../../core/i18n';
-import { cyclePaint } from '../../core/pointer';
+import { MARKED, RULED_OUT, markRules, mountMarks, type MarkState } from '../../core/marks';
 import type { GameModule } from '../../core/types';
-import { el } from '../../core/util';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, type TentsPuzzle } from './logic';
 import './style.css';
 
-const EMPTY = 0;
-const TENT = 1;
-const GRASS = 2;
+const TENT = MARKED;
+const GRASS = RULED_OUT;
 const NAMES = ['empty', 'tent', 'grass'];
-
-export interface TentsState {
-  /** Per cell: EMPTY, TENT or GRASS (marked as no tent). Trees stay EMPTY. */
-  cells: number[];
-}
 
 const TREE_SVG = `<svg class="tree" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l6 8h-3l5 7H4l5-7H6z" fill="currentColor"/><rect x="10.5" y="17" width="3" height="5" fill="#92400e"/></svg>`;
 const TENT_SVG = `<svg class="tent" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2.5 20h19z" fill="currentColor"/><path d="M12 10l-3.2 10h6.4z" style="fill:var(--surface)"/></svg>`;
@@ -36,7 +30,7 @@ function touching(n: number, cells: number[]): Set<number> {
   return out;
 }
 
-export const tents: GameModule<TentsPuzzle, TentsState> = {
+export const tents: GameModule<TentsPuzzle, MarkState> = {
   id: 'tents',
   title: 'Tents',
   blurb: 'Pitch one tent beside every tree; tents never touch.',
@@ -44,12 +38,7 @@ export const tents: GameModule<TentsPuzzle, TentsState> = {
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
   variantAxes: sizeAxes(SIZES),
-  newState: (p) => ({ cells: new Array(p.size * p.size).fill(EMPTY) }),
-  isSolved: (p, s) => s.cells.every((v, i) => (v === TENT) === p.solution[i]),
-  mistakes: (p, s) =>
-    s.cells.flatMap((v, i) => ((v === TENT && !p.solution[i]) || (v === GRASS && p.solution[i]) ? [i] : [])),
-  hasProgress: (_, s) => s.cells.some((v) => v !== EMPTY),
-  isValidSave: (p, s) => Array.isArray(s?.cells) && s.cells.length === p.size * p.size,
+  ...markRules<TentsPuzzle>(),
 
   mount(ctx) {
     const { board } = ctx;
@@ -68,7 +57,6 @@ export const tents: GameModule<TentsPuzzle, TentsState> = {
     eb.top.forEach((c, k) => (c.textContent = String(colCounts[k])));
     eb.left.forEach((c, k) => (c.textContent = String(rowCounts[k])));
     ctx.fit(eb.cols, eb.rows);
-    ctx.toolbar.append(el('p', 'hint', t('Tap: tent → grass → clear. Drag to paint.')));
 
     const render = () => {
       const s = ctx.state.cells;
@@ -88,7 +76,7 @@ export const tents: GameModule<TentsPuzzle, TentsState> = {
         cell.classList.toggle('clash', clash.has(i));
         cell.classList.remove('wrong');
         const what = trees[i] ? t('tree') : t(NAMES[v]);
-        cell.setAttribute('aria-label', `${t('Row {r}, column {c}', { r: Math.floor(i / n) + 1, c: (i % n) + 1 })}: ${what}`);
+        cell.setAttribute('aria-label', `${cellName(n, i)}: ${what}`);
       });
       const mark = (clue: HTMLElement, have: number, want: number) => {
         clue.classList.toggle('done', have === want);
@@ -98,22 +86,6 @@ export const tents: GameModule<TentsPuzzle, TentsState> = {
       eb.left.forEach((c, k) => mark(c, rows[k], rowCounts[k]));
     };
 
-    const stop = cyclePaint({
-      board,
-      canEdit: () => !ctx.finished,
-      locked: (i) => trees[i],
-      get: (i) => ctx.state.cells[i],
-      set: (i, v) => (ctx.state.cells[i] = v),
-      next: (v) => (v + 1) % 3,
-      checkpoint: ctx.checkpoint,
-      changed: render,
-      commit: ctx.commit,
-    });
-
-    return {
-      render,
-      showMistakes: (wrong) => wrong.forEach((i) => eb.cells[i].classList.add('wrong')),
-      destroy: stop,
-    };
+    return mountMarks(ctx, { cells: eb.cells, hint: t('Tap: tent → grass → clear. Drag to paint.'), render, locked: (i) => trees[i] });
   },
 };

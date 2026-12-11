@@ -1,3 +1,4 @@
+import { isSingle, popcount } from '../../core/csp';
 import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, pick, randInt, shuffle, type Rng } from '../../core/rng';
 
@@ -65,14 +66,8 @@ const CONFIGS: Record<string, VariantConfig> = {
 /** Bit for digit `d` (1–9) in a candidate mask. */
 const bit = (d: number) => 1 << (d - 1);
 const ALL = 0x1ff;
-const isSingle = (m: number) => m !== 0 && (m & (m - 1)) === 0;
 /** Digit of a single-bit mask. */
 const digitOf = (b: number) => 32 - Math.clz32(b);
-const popcount = (m: number) => {
-  let n = 0;
-  for (; m; m &= m - 1) n++;
-  return n;
-};
 
 /** All ascending sets of distinct digits 1–9 with `length` members summing to `sum`. */
 export function combinations(sum: number, length: number): number[][] {
