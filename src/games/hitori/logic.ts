@@ -10,7 +10,8 @@
  * rules above (`spareShade`): what is left has one solution under those three rules alone.
  */
 import { splitVariant, withDifficulties } from '../../core/difficulty';
-import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
+import { latinSquare } from '../../core/latin';
+import { mulberry32, randInt, type Rng } from '../../core/rng';
 import { randomShading } from '../../core/shading';
 
 export interface HitoriPuzzle {
@@ -321,31 +322,6 @@ export function spareShade(puzzle: HitoriPuzzle, shaded: boolean[]): number {
   }
   return -1;
 }
-
-/** Random Latin square (values 1..n) by randomized backtracking with bitmasks. */
-const latinSquare = (rng: Rng, n: number): number[] => {
-  const grid = new Array<number>(n * n).fill(0);
-  const rowUsed = new Array<number>(n).fill(0);
-  const colUsed = new Array<number>(n).fill(0);
-  const fill = (i: number): boolean => {
-    if (i === n * n) return true;
-    const r = Math.floor(i / n);
-    const c = i % n;
-    for (const v of shuffle(rng, Array.from({ length: n }, (_, k) => k))) {
-      const bit = 1 << v;
-      if ((rowUsed[r] | colUsed[c]) & bit) continue;
-      rowUsed[r] |= bit;
-      colUsed[c] |= bit;
-      grid[i] = v + 1;
-      if (fill(i + 1)) return true;
-      rowUsed[r] &= ~bit;
-      colUsed[c] &= ~bit;
-    }
-    return false;
-  };
-  fill(0);
-  return grid;
-};
 
 /** How much of the grid is shaded: this much, plus up to `SHADE_SPAN` more. */
 const SHADE_MIN = 0.25;

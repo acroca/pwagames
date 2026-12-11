@@ -1,3 +1,5 @@
+import { cellName } from '../../core/board';
+import { svgEl, type SvgAttrs } from '../../core/svg';
 import { sizeAxes } from '../../core/difficulty';
 import { buildEdgeBoard } from '../../core/edgeboard';
 import { t } from '../../core/i18n';
@@ -12,7 +14,6 @@ const FILLED = 1;
 const MARKED = 2;
 const NAMES = ['empty', 'filled', 'marked empty'];
 
-const SVG = 'http://www.w3.org/2000/svg';
 /** Sizes in cell units: tube width, bulb radius and glass thickness. */
 const TUBE = 0.4;
 const BULB = 0.36;
@@ -46,17 +47,8 @@ export const thermometers: GameModule<ThermometersPuzzle, ThermometersState> = {
     const eb = buildEdgeBoard(board, n, n, { top: true, left: true });
     // One drawing over the whole field, in cell units: each thermometer is a glass tube with a bulb at its start,
     // holding one piece of mercury per cell.
-    const svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('class', 'thermo-art');
-    svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
-    svg.setAttribute('aria-hidden', 'true');
-    const draw = (parent: Element, tag: string, cls: string, attrs: Record<string, string | number>) => {
-      const node = document.createElementNS(SVG, tag);
-      node.setAttribute('class', cls);
-      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-      parent.append(node);
-      return node;
-    };
+    const svg = svgEl('svg', { class: 'thermo-art', viewBox: `0 0 ${n} ${n}`, 'aria-hidden': 'true' });
+    const draw = (parent: Element, tag: string, cls: string, attrs: SvgAttrs) => svgEl(tag, { class: cls, ...attrs }, parent);
     const at = (cell: number): [number, number] => [(cell % n) + 0.5, Math.floor(cell / n) + 0.5];
     const line = (pts: [number, number][]) => `M${pts.map((p) => p.join(' ')).join('L')}`;
     // The cell before each one on its thermometer (towards the bulb), or -1 for a bulb.
@@ -111,7 +103,7 @@ export const thermometers: GameModule<ThermometersPuzzle, ThermometersState> = {
         cell.classList.toggle('mark', v === MARKED);
         cell.classList.toggle('clash', v === FILLED && before[i] >= 0 && s[before[i]] === MARKED);
         cell.classList.remove('wrong');
-        cell.setAttribute('aria-label', `${t('Row {r}, column {c}', { r: Math.floor(i / n) + 1, c: (i % n) + 1 })}: ${t(NAMES[v])}${before[i] < 0 ? `, ${t('bulb')}` : ''}`);
+        cell.setAttribute('aria-label', `${cellName(n, i)}: ${t(NAMES[v])}${before[i] < 0 ? `, ${t('bulb')}` : ''}`);
       });
       const mark = (clue: HTMLElement, have: number, want: number) => {
         clue.classList.toggle('done', have === want);

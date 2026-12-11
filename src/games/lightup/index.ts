@@ -1,22 +1,16 @@
+import { cellName, gridCells } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
-import { cyclePaint } from '../../core/pointer';
+import { EMPTY, MARKED, RULED_OUT, markRules, mountMarks, type MarkState } from '../../core/marks';
 import type { GameModule } from '../../core/types';
-import { el } from '../../core/util';
 import { DEFAULT_VARIANT, sight, SIZES, VARIANTS, WHITE, type LightUpPuzzle } from './logic';
 import './style.css';
 
-const EMPTY = 0;
-const BULB = 1;
-const DOT = 2;
+const BULB = MARKED;
+const DOT = RULED_OUT;
 const NAMES = ['empty', 'bulb', 'no bulb'];
 
-export interface LightUpState {
-  /** Per cell: EMPTY, BULB or DOT (marked as no bulb). Walls stay EMPTY. */
-  cells: number[];
-}
-
-export const lightup: GameModule<LightUpPuzzle, LightUpState> = {
+export const lightup: GameModule<LightUpPuzzle, MarkState> = {
   id: 'lightup',
   title: 'Light Up',
   blurb: 'Place bulbs to light every cell; bulbs must not light each other.',
@@ -24,31 +18,18 @@ export const lightup: GameModule<LightUpPuzzle, LightUpState> = {
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
   variantAxes: sizeAxes(SIZES),
-  newState: (p) => ({ cells: new Array(p.size * p.size).fill(EMPTY) }),
-  isSolved: (p, s) => s.cells.every((v, i) => (v === BULB) === p.solution[i]),
-  mistakes: (p, s) =>
-    s.cells.flatMap((v, i) => ((v === BULB && !p.solution[i]) || (v === DOT && p.solution[i]) ? [i] : [])),
-  hasProgress: (_, s) => s.cells.some((v) => v !== EMPTY),
-  isValidSave: (p, s) => Array.isArray(s?.cells) && s.cells.length === p.size * p.size,
+  ...markRules<LightUpPuzzle>(),
 
   mount(ctx) {
     const { board } = ctx;
     const { size: n, clues } = ctx.puzzle;
-    board.classList.add('grid-board');
-    board.style.setProperty('--n', String(n));
-    board.setAttribute('role', 'grid');
-    board.setAttribute('aria-label', t('Light Up board'));
     const views = clues.map((c, i) => (c === WHITE ? sight(n, clues, i) : []));
-    const cells = clues.map((clue, i) => {
-      const cell = el('div', clue === WHITE ? 'cell' : 'cell wall');
-      cell.dataset.i = String(i);
-      cell.setAttribute('role', 'gridcell');
-      if (clue >= 0) cell.textContent = String(clue);
-      board.append(cell);
-      return cell;
+    const cells = gridCells(board, n, t('Light Up board'));
+    cells.forEach((cell, i) => {
+      if (clues[i] !== WHITE) cell.classList.add('wall');
+      if (clues[i] >= 0) cell.textContent = String(clues[i]);
     });
     ctx.fit(n, n);
-    ctx.toolbar.append(el('p', 'hint', t('Tap: bulb → dot → clear. Drag to paint.')));
 
     const render = () => {
       const s = ctx.state.cells;
@@ -66,33 +47,17 @@ export const lightup: GameModule<LightUpPuzzle, LightUpState> = {
           const want = clues[i];
           cell.classList.toggle('bad', want >= 0 && (bulbs > want || bulbs + open < want));
           cell.classList.toggle('done', want >= 0 && bulbs === want);
-          cell.setAttribute('aria-label', `${t('Row {r}, column {c}', { r: Math.floor(i / n) + 1, c: (i % n) + 1 })}: ${want >= 0 ? t('wall {n}', { n: want }) : t('wall')}`);
+          cell.setAttribute('aria-label', `${cellName(n, i)}: ${want >= 0 ? t('wall {n}', { n: want }) : t('wall')}`);
           return;
         }
         cell.classList.toggle('is-bulb', v === BULB);
         cell.classList.toggle('is-dot', v === DOT);
         cell.classList.toggle('lit', lit[i] > 0);
         cell.classList.toggle('clash', v === BULB && lit[i] > 1);
-        cell.setAttribute('aria-label', `${t('Row {r}, column {c}', { r: Math.floor(i / n) + 1, c: (i % n) + 1 })}: ${t(NAMES[v])}${lit[i] ? `, ${t('lit')}` : ''}`);
+        cell.setAttribute('aria-label', `${cellName(n, i)}: ${t(NAMES[v])}${lit[i] ? `, ${t('lit')}` : ''}`);
       });
     };
 
-    const stop = cyclePaint({
-      board,
-      canEdit: () => !ctx.finished,
-      locked: (i) => clues[i] !== WHITE,
-      get: (i) => ctx.state.cells[i],
-      set: (i, v) => (ctx.state.cells[i] = v),
-      next: (v) => (v + 1) % 3,
-      checkpoint: ctx.checkpoint,
-      changed: render,
-      commit: ctx.commit,
-    });
-
-    return {
-      render,
-      showMistakes: (wrong) => wrong.forEach((i) => cells[i].classList.add('wrong')),
-      destroy: stop,
-    };
+    return mountMarks(ctx, { cells, hint: t('Tap: bulb → dot → clear. Drag to paint.'), render, locked: (i) => clues[i] !== WHITE });
   },
 };

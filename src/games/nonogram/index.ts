@@ -1,4 +1,6 @@
+import { cellName } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
+import { trackStrokes } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { BLANK, CROSS, FILL, Stroke, isSolved, lineSatisfied, mistakes, type Mark, type Tool } from './game';
@@ -31,7 +33,7 @@ export const nonogram: GameModule<Puzzle, NonogramState> = {
     const { board, toolbar } = ctx;
     const { size, rows, cols } = ctx.puzzle;
     let tool: Tool = FILL;
-    let stroke: { stroke: Stroke; pointerId: number; changed: boolean } | null = null;
+    let stroke: { stroke: Stroke; changed: boolean } | null = null;
     const cellEls: HTMLDivElement[] = [];
     const rowClueEls: HTMLDivElement[] = [];
     const colClueEls: HTMLDivElement[] = [];
@@ -57,8 +59,7 @@ export const nonogram: GameModule<Puzzle, NonogramState> = {
       board.append(node);
       for (let c = 0; c < size; c++) {
         const cell = el('div', 'cell');
-        cell.dataset.row = String(r);
-        cell.dataset.col = String(c);
+        cell.dataset.i = String(r * size + c);
         cell.setAttribute('role', 'gridcell');
         if (r === 0) cell.classList.add('edge-top');
         if (c === 0) cell.classList.add('edge-left');
@@ -96,7 +97,7 @@ export const nonogram: GameModule<Puzzle, NonogramState> = {
       const mark = ctx.state.cells[i];
       node.classList.remove('filled', 'crossed', 'wrong');
       if (mark !== BLANK) node.classList.add(MARK_CLASS[mark]);
-      node.setAttribute('aria-label', `${tr('Row {r}, column {c}', { r: Math.floor(i / size) + 1, c: (i % size) + 1 })}: ${tr(MARK_LABEL[mark])}`);
+      node.setAttribute('aria-label', `${cellName(size, i)}: ${tr(MARK_LABEL[mark])}`);
     };
 
     const renderClues = () => {
@@ -110,12 +111,6 @@ export const nonogram: GameModule<Puzzle, NonogramState> = {
     const highlightLines = (r: number | null, c: number | null) => {
       rowClueEls.forEach((x, i) => x.classList.toggle('active', i === r));
       colClueEls.forEach((x, i) => x.classList.toggle('active', i === c));
-    };
-
-    const cellAt = (x: number, y: number): { row: number; col: number } | null => {
-      const node = document.elementFromPoint(x, y);
-      if (!(node instanceof HTMLElement) || !node.classList.contains('cell') || !board.contains(node)) return null;
-      return { row: Number(node.dataset.row), col: Number(node.dataset.col) };
     };
 
     const applyStroke = (r: number, c: number) => {
@@ -138,37 +133,26 @@ export const nonogram: GameModule<Puzzle, NonogramState> = {
 
     // Touch drawing: one finger paints; extra fingers are ignored. The finger
     // hides the cell, so the touched row/column clues are highlighted instead.
-    const down = (e: PointerEvent) => {
-      if (ctx.finished || stroke || !e.isPrimary || e.button !== 0) return;
-      const target = cellAt(e.clientX, e.clientY);
-      if (!target) return;
-      e.preventDefault();
-      stroke = {
-        stroke: new Stroke(size, target.row, target.col, ctx.state.cells, tool),
-        pointerId: e.pointerId,
-        changed: false,
-      };
-      highlightLines(target.row, target.col);
-      applyStroke(target.row, target.col);
+    const visit = (i: number) => {
+      const [r, c] = [Math.floor(i / size), i % size];
+      highlightLines(r, c);
+      applyStroke(r, c);
     };
-    const move = (e: PointerEvent) => {
-      if (!stroke || e.pointerId !== stroke.pointerId) return;
-      const target = cellAt(e.clientX, e.clientY);
-      if (!target) return;
-      highlightLines(target.row, target.col);
-      applyStroke(target.row, target.col);
-    };
-    const end = (e: PointerEvent) => {
-      if (!stroke || e.pointerId !== stroke.pointerId) return;
-      const { changed } = stroke;
-      stroke = null;
-      highlightLines(null, null);
-      if (changed) ctx.commit();
-    };
-    board.addEventListener('pointerdown', down);
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
+    const stop = trackStrokes(board, {
+      start(i) {
+        if (ctx.finished) return false;
+        stroke = { stroke: new Stroke(size, Math.floor(i / size), i % size, ctx.state.cells, tool), changed: false };
+        visit(i);
+        return true;
+      },
+      enter: visit,
+      end() {
+        const changed = stroke?.changed;
+        stroke = null;
+        highlightLines(null, null);
+        if (changed) ctx.commit();
+      },
+    });
 
     return {
       render() {
@@ -179,11 +163,7 @@ export const nonogram: GameModule<Puzzle, NonogramState> = {
       showMistakes(cells) {
         cells.forEach((i) => cellEls[i].classList.add('wrong'));
       },
-      destroy() {
-        window.removeEventListener('pointermove', move);
-        window.removeEventListener('pointerup', end);
-        window.removeEventListener('pointercancel', end);
-      },
+      destroy: stop,
     };
   },
 };

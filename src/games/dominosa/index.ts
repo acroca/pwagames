@@ -1,3 +1,4 @@
+import { cellName } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { trackStrokes } from '../../core/pointer';
@@ -84,7 +85,7 @@ export const dominosa: GameModule<DominosaPuzzle, DominosaState> = {
         } else {
           cell.classList.remove('clash');
         }
-        cell.setAttribute('aria-label', `${t('Row {r}, column {c}', { r: Math.floor(i / cols) + 1, c: (i % cols) + 1 })}: ${numbers[i]}`);
+        cell.setAttribute('aria-label', `${cellName(cols, i)}: ${numbers[i]}`);
       });
       for (const [key, tile] of tiles) {
         tile.classList.toggle('used', (used.get(key) ?? 0) > 0);

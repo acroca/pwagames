@@ -1,4 +1,6 @@
+import { isSingle, popcount } from '../../core/csp';
 import { splitVariant, withDifficulties, type Difficulty } from '../../core/difficulty';
+import { latinSquare } from '../../core/latin';
 import { mulberry32, shuffle, type Rng } from '../../core/rng';
 
 /** `value[a] < value[b]`; `a` and `b` are orthogonally adjacent row-major cell indices. */
@@ -29,12 +31,6 @@ export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '5';
 
 // Candidates are bitmasks: bit v-1 set = value v possible.
-const popcount = (m: number): number => {
-  let c = 0;
-  for (; m; m &= m - 1) c++;
-  return c;
-};
-const isSingle = (m: number): boolean => m !== 0 && (m & (m - 1)) === 0;
 const minVal = (m: number): number => 32 - Math.clz32(m & -m);
 const maxVal = (m: number): number => 32 - Math.clz32(m);
 /** Mask of the values strictly below `v`. */
@@ -272,27 +268,6 @@ export function validate(puzzle: FutoshikiClues, grid: number[]): boolean {
   return puzzle.ineqs.every(({ a, b }) => grid[a] < grid[b]);
 }
 
-/** Random Latin square by randomized backtracking (row-major fill). */
-const randomLatinSquare = (n: number, rng: Rng): number[] => {
-  const grid = new Array<number>(n * n).fill(0);
-  const fill = (i: number): boolean => {
-    if (i === n * n) return true;
-    const r = Math.floor(i / n);
-    const c = i % n;
-    for (const v of shuffle(rng, Array.from({ length: n }, (_, k) => k + 1))) {
-      let used = false;
-      for (let k = 0; k < n && !used; k++) used = grid[r * n + k] === v || grid[k * n + c] === v;
-      if (used) continue;
-      grid[i] = v;
-      if (fill(i + 1)) return true;
-    }
-    grid[i] = 0;
-    return false;
-  };
-  fill(0);
-  return grid;
-};
-
 interface Level {
   /** Whether the puzzle may need the advanced techniques (see `propagate`). */
   advanced: boolean;
@@ -330,7 +305,7 @@ const TRIES = 60;
 /** One generation attempt; `null` if the result misses the level's targets. */
 const tryGenerate = (n: number, rng: Rng, level: Level): (FutoshikiClues & { solution: number[] }) | null => {
   const { signs, givens } = level.sizes[n];
-  const solution = randomLatinSquare(n, rng);
+  const solution = latinSquare(rng, n);
   const ineqOf = (i: number, j: number): Ineq => (solution[i] < solution[j] ? { a: i, b: j } : { a: j, b: i });
   const allIneqs: Ineq[] = [];
   for (let r = 0; r < n; r++) {
