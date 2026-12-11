@@ -3,7 +3,6 @@ export const es: Record<string, string> = {
   'Queens': 'Reinas',
   'One queen in every row, column and colored region — and no two may touch.': 'Una reina en cada fila, columna y región de color, sin que dos se toquen.',
   'Auto-✕ cells ruled out by queens': 'Poner ✕ automático en casillas descartadas por reinas',
-  'Fade crossed-out cells so open ones stand out': 'Atenuar las casillas con ✕ para que destaquen las libres',
   'Region patterns (color-blind help)': 'Patrones de región (ayuda para daltonismo)',
   'Queens board': 'Tablero de reinas',
   'Tap: ✕ → queen → empty. Drag to mark ✕.': 'Toca: ✕ → reina → vacío. Arrastra para marcar ✕.',
