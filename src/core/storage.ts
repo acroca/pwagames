@@ -32,3 +32,23 @@ export function remove(key: string): void {
     // Ignore, see save().
   }
 }
+
+let asked = false;
+
+/**
+ * Asks the browser to keep this site's storage when it runs short of space, instead of treating it as a cache
+ * it may clear. Worth asking once there is something to lose (a best time); browsers that ask the player
+ * (Firefox) then do so at a moment when the question makes sense.
+ */
+export function keepStorage(): void {
+  if (asked) return;
+  asked = true;
+  try {
+    void navigator.storage
+      ?.persisted?.()
+      .then((kept) => kept || navigator.storage.persist?.())
+      .catch(() => {});
+  } catch {
+    // No storage manager: nothing to ask.
+  }
+}

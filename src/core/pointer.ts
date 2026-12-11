@@ -11,8 +11,12 @@ export interface StrokeHandlers {
   start(cell: number): boolean;
   /** The finger moved onto another cell (gaps from fast swipes are filled in). */
   enter?(cell: number): void;
-  /** Finger lifted. `moved` is false for a plain tap. */
-  end(moved: boolean): void;
+  /**
+   * Finger lifted. `moved` is false for a plain tap. `cancelled` means the system took the gesture away
+   * (pointercancel) instead: `moved` is then true, so nothing is taken for a tap, and a handler that acts on
+   * where a drag ends should let it go.
+   */
+  end(moved: boolean, cancelled: boolean): void;
 }
 
 /**
@@ -41,7 +45,8 @@ export function trackStrokes(board: HTMLElement, handlers: StrokeHandlers, hit =
   };
 
   const down = (e: PointerEvent) => {
-    if (active || !e.isPrimary) return;
+    // Only the main mouse button plays; touch and pen always report button 0.
+    if (active || !e.isPrimary || e.button !== 0) return;
     const cell = hit(board, e.clientX, e.clientY);
     if (cell === null) return;
     e.preventDefault();
@@ -54,8 +59,9 @@ export function trackStrokes(board: HTMLElement, handlers: StrokeHandlers, hit =
   const up = (e: PointerEvent) => {
     if (!active || e.pointerId !== active.pointerId) return;
     const { moved } = active;
+    const cancelled = e.type === 'pointercancel';
     active = null;
-    handlers.end(moved);
+    handlers.end(moved || cancelled, cancelled);
   };
 
   board.addEventListener('pointerdown', down);

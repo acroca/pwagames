@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countSolutions, DEFAULT_VARIANT, generate, type HitoriPuzzle, LOCAL, solveLogic, validate, VARIANTS } from './logic';
+import { countSolutions, DEFAULT_VARIANT, generate, type HitoriPuzzle, LOCAL, solveLogic, spareShade, validate, VARIANTS } from './logic';
 
 const puzzle = (size: number, numbers: number[], solution: boolean[] = []): HitoriPuzzle => ({
   size,
@@ -13,6 +13,30 @@ const shade = (size: number, cells: number[]): boolean[] => {
   const grid = new Array<boolean>(size * size).fill(false);
   for (const i of cells) grid[i] = true;
   return grid;
+};
+
+/** The three rules the player is told, and nothing else: no repeats left, no shaded cells touching, the rest in one piece. */
+const obeysStatedRules = ({ size: n, numbers }: HitoriPuzzle, grid: boolean[]): boolean => {
+  const beside = (i: number) => [i % n ? i - 1 : -1, i % n < n - 1 ? i + 1 : -1, i - n, i + n].filter((j) => j >= 0 && j < n * n);
+  for (let k = 0; k < n; k++) {
+    for (const line of [numbers.map((_, i) => i).filter((i) => Math.floor(i / n) === k), numbers.map((_, i) => i).filter((i) => i % n === k)]) {
+      const left = line.filter((i) => !grid[i]).map((i) => numbers[i]);
+      if (new Set(left).size !== left.length) return false;
+    }
+  }
+  if (grid.some((s, i) => s && beside(i).some((j) => grid[j]))) return false;
+  const start = grid.indexOf(false);
+  const seen = new Set([start]);
+  const stack = [start];
+  while (stack.length > 0) {
+    for (const j of beside(stack.pop()!)) {
+      if (!grid[j] && !seen.has(j)) {
+        seen.add(j);
+        stack.push(j);
+      }
+    }
+  }
+  return seen.size === grid.filter((s) => !s).length;
 };
 
 describe('generate', () => {
@@ -29,6 +53,14 @@ describe('generate', () => {
   it('offers every size at three difficulties', () => {
     expect(VARIANTS.map((v) => v.id)).toEqual(['6e', '6', '6h', '7e', '7', '7h', '8e', '8', '8h']);
     expect(generate('8h', 3).variant).toBe('8h');
+  });
+
+  it('shades the top-left corner about as often as the others', () => {
+    // The connectivity check used to start its flood at that corner even once it was shaded, and then let the
+    // unshaded cells be cut apart: those grids were thrown away later, so the corner was rarely shaded.
+    const puzzles = Array.from({ length: 60 }, (_, seed) => generate('6', seed + 1));
+    const corner = (i: number) => puzzles.filter((p) => p.solution[i]).length;
+    expect(corner(0)).toBeGreaterThanOrEqual(Math.min(corner(5), corner(30), corner(35)) / 2);
   });
 
   for (const { id } of VARIANTS) {
@@ -50,6 +82,12 @@ describe('generate', () => {
         if (id.endsWith('h')) {
           expect(rounds).toBeGreaterThanOrEqual(3);
           expect(open).toBeGreaterThanOrEqual((n * n) / 5);
+        }
+        // The solution is the only fill within the rules the player is told: no cell can be shaded on top of it.
+        expect(obeysStatedRules(p, p.solution)).toBe(true);
+        expect(spareShade(p, p.solution)).toBe(-1);
+        for (let i = 0; i < n * n; i++) {
+          if (!p.solution[i]) expect(obeysStatedRules(p, p.solution.map((s, j) => s || j === i)), `cell ${i}`).toBe(false);
         }
         const density = p.solution.filter(Boolean).length / (n * n);
         expect(density).toBeGreaterThan(0.15);

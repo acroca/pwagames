@@ -378,6 +378,8 @@ solver and an independent rule checker.
 - **Hitori**: a random connected, non-touching shading is laid over a random Latin square and
   each shaded cell copies a number from its row or column; layouts are re-rolled until a solver
   using sandwich/pair patterns, shade/unshade propagation and connectivity (cut cells) solves it.
+  A layout is also re-rolled if a number that appears once in its row and column could be shaded
+  on top of the solution without breaking a rule, which would be a second answer.
   Easy keeps re-rolling until the patterns and propagation solve it alone, with no connectivity.
   Medium takes the first layout that works. Hard re-rolls until connectivity is needed at least
   three separate times, with at least a fifth of the grid still undecided when the simple rules
@@ -541,6 +543,7 @@ src/core/                shell (app bar, timer, undo, check, autosave), worker, 
 src/games/registry.ts    games in menu order
 src/games/generators.ts  generator table used by the worker
 src/games/<game>/        logic.ts (generator + solvers), index.ts (UI), tests
+e2e/                     browser tests of the built app (Playwright)
 ```
 
 ## Development
@@ -550,6 +553,7 @@ npm install
 npm run dev      # local dev server
 npm test         # unit tests (Vitest)
 npm run build    # type-check + production build into dist/
+npm run e2e      # browser tests of the build in dist/ (Playwright; first `npx playwright install chromium`)
 npm run icons    # regenerate PWA icons in public/
 ```
 

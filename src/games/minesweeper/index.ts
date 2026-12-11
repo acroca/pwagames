@@ -183,6 +183,9 @@ export const minesweeper: GameModule<MinesweeperPuzzle, MinesweeperState> = {
       ctx.commit();
     };
 
+    /** What holding a cell does: the other tool on a hidden cell; on a number it chords like a tap. */
+    const other = (cell: number): Tool => (ctx.state.open[cell] || tool === 'flag' ? 'open' : 'flag');
+
     let press: { id: number; cell: number; x: number; y: number; timer: number; long: boolean } | null = null;
     const cancel = () => {
       if (press) clearTimeout(press.timer);
@@ -193,11 +196,15 @@ export const minesweeper: GameModule<MinesweeperPuzzle, MinesweeperState> = {
       const cell = cellAt(board, e.clientX, e.clientY);
       if (cell === null) return;
       e.preventDefault();
+      // The right mouse button does at once what holding does; the other extra buttons do nothing.
+      if (e.button !== 0) {
+        if (e.button === 2) act(cell, other(cell));
+        return;
+      }
       const timer = window.setTimeout(() => {
         if (!press) return;
         press.long = true;
-        // Hold on a hidden cell uses the other tool; on a number it chords like a tap.
-        act(press.cell, ctx.state.open[press.cell] || tool === 'flag' ? 'open' : 'flag');
+        act(press.cell, other(press.cell));
       }, LONG_PRESS);
       press = { id: e.pointerId, cell, x: e.clientX, y: e.clientY, timer, long: false };
     };

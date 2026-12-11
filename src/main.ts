@@ -13,7 +13,6 @@ import { blockEdgeSwipe } from './core/edgeswipe';
 import './style.css';
 
 identifyInstall();
-registerSW({ immediate: true });
 blockEdgeSwipe();
 
 const menuScreen = document.querySelector<HTMLElement>('#menu-screen')!;
@@ -149,6 +148,21 @@ const screen = new GameScreen(() => {
 
 let current: string | null = null;
 
+// A new version of the app has been downloaded and waits to take over, which reloads the page. That happens on
+// the menu only: in a game it would land in the middle of a move and drop the Undo history.
+let updateWaiting = false;
+const updateApp = registerSW({
+  immediate: true,
+  onNeedRefresh() {
+    updateWaiting = true;
+    applyUpdate();
+  },
+});
+
+function applyUpdate() {
+  if (updateWaiting && current === '' && !document.querySelector('dialog[open]')) void updateApp(true);
+}
+
 function route() {
   const id = location.hash.replace(/^#\/?/, '');
   const game = GAMES.find((g) => g.id === id);
@@ -163,6 +177,7 @@ function route() {
     document.title = t('Logic Puzzles');
     renderMenu();
     menuScreen.hidden = false;
+    applyUpdate();
   }
 }
 
@@ -193,6 +208,7 @@ for (const sheet of document.querySelectorAll<HTMLDialogElement>('dialog.sheet')
   sheet.addEventListener('click', (e) => {
     if (pressedOutside && e.target === sheet) sheet.close();
   });
+  sheet.addEventListener('close', applyUpdate);
 }
 
 onLangChange(() => {

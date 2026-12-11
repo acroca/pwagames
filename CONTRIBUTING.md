@@ -4,8 +4,8 @@ Bug reports, ideas and pull requests are welcome.
 
 - **Bugs**: open an issue with the game, the size/level and the puzzle code shown under the
   game title (e.g. `#CTFVNV`), which makes the exact puzzle reproducible.
-- **Changes**: fork, branch, and open a pull request against `main`. CI runs the tests and a
-  production build on every pull request.
+- **Changes**: fork, branch, and open a pull request against `main`. CI runs the unit tests, a
+  production build and the browser tests on every pull request.
 
 ## Before opening a pull request
 
@@ -13,6 +13,7 @@ Bug reports, ideas and pull requests are welcome.
 npm install
 npm test         # unit tests (Vitest)
 npm run build    # type-check + production build
+npm run e2e      # browser tests of that build (Playwright; first `npx playwright install chromium`)
 ```
 
 ## Guidelines

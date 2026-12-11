@@ -62,6 +62,19 @@ export function mountPad(opts: PadOptions): Pad {
   let selected: number | null = null;
   let notesMode = false;
 
+  // What a screen reader says for each cell: where it is (as the game put it, or its row and column), and then
+  // what it holds, which `render` keeps up to date.
+  const side = Math.round(Math.sqrt(cells.length));
+  const where = cells.map(
+    (cell, i) => cell?.getAttribute('aria-label') ?? t('Row {r}, column {c}', { r: Math.floor(i / side) + 1, c: (i % side) + 1 }),
+  );
+  const describe = (i: number): string => {
+    const { values, notes } = ctx.state;
+    const pencilled = Array.from({ length: max }, (_, k) => k + 1).filter((d) => (notes[i] >> d) & 1);
+    const holds = values[i] ? String(values[i]) : pencilled.length ? t('notes {list}', { list: pencilled.join(' ') }) : t('empty');
+    return `${where[i]}: ${holds}${opts.locked(i) ? `, ${t('given')}` : ''}`;
+  };
+
   const noteCols = max <= 4 ? 2 : 3;
   for (const cell of cells) {
     if (!cell) continue;
@@ -177,6 +190,7 @@ export function mountPad(opts: PadOptions): Pad {
       cell.classList.toggle('clash', clash);
       cell.classList.remove('wrong');
       cell.setAttribute('aria-selected', String(i === sel));
+      cell.setAttribute('aria-label', describe(i));
     });
     renderPad();
     opts.onChange?.(sel);
@@ -198,7 +212,6 @@ export function mountPad(opts: PadOptions): Pad {
   });
 
   // The cells form a square grid in row order; arrows skip cells that take no input.
-  const side = Math.round(Math.sqrt(cells.length));
   const ARROWS: Record<string, [number, number]> = {
     ArrowUp: [-1, 0],
     ArrowDown: [1, 0],
@@ -226,12 +239,18 @@ export function mountPad(opts: PadOptions): Pad {
   const onKey = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
     notesKey.hidden = false;
-    if (e.key === 'Backspace' || e.key === 'Delete') clear();
-    else if (/^[1-9]$/.test(e.key) && +e.key <= max) enter(+e.key);
-    else if (ARROWS[e.key]) move(ARROWS[e.key]);
-    else if (e.key.toLowerCase() === 'n') toggleNotes();
-    else return;
+    const arrow = ARROWS[e.key];
+    const erase = e.key === 'Backspace' || e.key === 'Delete';
+    const digit = /^[1-9]$/.test(e.key) && +e.key <= max ? +e.key : 0;
+    const notes = e.key.toLowerCase() === 'n';
+    if (!arrow && !erase && !digit && !notes) return;
     e.preventDefault();
+    if (arrow) move(arrow);
+    // A held key repeats: fine for moving around, but a digit or N would flip on and off.
+    else if (e.repeat) return;
+    else if (erase) clear();
+    else if (digit) enter(digit);
+    else toggleNotes();
   };
   document.addEventListener('keydown', onKey);
 

@@ -822,12 +822,12 @@ const RAW: Record<string, RawGuide> = {
     },
     controls: {
       en: [
-        'Pick Open or Flag at the bottom, then tap a square. A long-press uses the other tool, so you rarely need to switch.',
+        'Pick Open or Flag at the bottom, then tap a square. A long-press uses the other tool, and so does the right mouse button, so you rarely need to switch.',
         'Tap a number whose mines are all flagged to open the rest of its neighbours at once.',
         'The counter under the board shows how many mines are not flagged yet.',
       ],
       es: [
-        'Elige Abrir o Bandera abajo y toca una casilla. Una pulsación larga usa la otra herramienta, así que casi nunca hace falta cambiar.',
+        'Elige Abrir o Bandera abajo y toca una casilla. Una pulsación larga usa la otra herramienta, igual que el botón derecho del ratón, así que casi nunca hace falta cambiar.',
         'Toca un número cuyas minas ya están todas marcadas para abrir de golpe el resto de sus vecinas.',
         'El contador bajo el tablero muestra cuántas minas quedan por marcar.',
       ],

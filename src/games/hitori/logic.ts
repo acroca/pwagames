@@ -4,12 +4,14 @@
  * - shaded cells never touch orthogonally,
  * - all unshaded cells form one orthogonally connected area.
  *
- * Convention: a cell whose number is unique in both its row and its column is never shaded, so only repeated
- * numbers can be shaded. `validate`, `solveLogic` and `countSolutions` all enforce it, and solution uniqueness is
- * with respect to these rules.
+ * A cell whose number is unique in both its row and its column is never shaded, so only repeated numbers can be.
+ * `validate`, `solveLogic` and `countSolutions` all take that as a rule. The player is not told it, so `generate`
+ * also turns down any puzzle where such a cell could be shaded on top of the solution without breaking the three
+ * rules above (`spareShade`): what is left has one solution under those three rules alone.
  */
 import { splitVariant, withDifficulties } from '../../core/difficulty';
 import { mulberry32, randInt, shuffle, type Rng } from '../../core/rng';
+import { randomShading } from '../../core/shading';
 
 export interface HitoriPuzzle {
   size: number;
@@ -295,6 +297,31 @@ export function validate(puzzle: HitoriPuzzle, grid: boolean[]): boolean {
   return seen.size === grid.filter((s) => !s).length;
 }
 
+/**
+ * A cell that could be shaded on top of `shaded` without breaking a rule the player is told: one whose number
+ * is alone in its row and column, that touches no shaded cell and doesn't hold the unshaded cells together.
+ * -1 if there is none. Any second fill of a puzzle with one solution is that solution plus such cells, and
+ * each of them can then be added alone, so -1 means the solution is the only fill.
+ */
+export function spareShade(puzzle: HitoriPuzzle, shaded: boolean[]): number {
+  const { nbrs, twins } = makeCtx(puzzle.size, puzzle.numbers);
+  for (let i = 0; i < shaded.length; i++) {
+    if (shaded[i] || twins[i].length > 0 || nbrs[i].some((j) => shaded[j])) continue;
+    const start = shaded.findIndex((s, j) => !s && j !== i);
+    const seen = new Set([start]);
+    const stack = [start];
+    while (stack.length > 0) {
+      for (const j of nbrs[stack.pop()!]) {
+        if (j === i || shaded[j] || seen.has(j)) continue;
+        seen.add(j);
+        stack.push(j);
+      }
+    }
+    if (seen.size === shaded.filter((s) => !s).length - 1) return i;
+  }
+  return -1;
+}
+
 /** Random Latin square (values 1..n) by randomized backtracking with bitmasks. */
 const latinSquare = (rng: Rng, n: number): number[] => {
   const grid = new Array<number>(n * n).fill(0);
@@ -320,36 +347,9 @@ const latinSquare = (rng: Rng, n: number): number[] => {
   return grid;
 };
 
-/** Random non-adjacent shaded set (25–35% density) that keeps the unshaded cells connected. */
-const randomShading = (rng: Rng, n: number): boolean[] => {
-  const nbrs = neighboursFor(n);
-  const shaded = new Array<boolean>(n * n).fill(false);
-  const target = Math.round(n * n * (0.25 + 0.1 * rng()));
-  let count = 0;
-  const connectedWithout = (x: number): boolean => {
-    const start = x === 0 ? 1 : 0;
-    const seen = new Uint8Array(n * n);
-    seen[start] = 1;
-    const stack = [start];
-    let reached = 1;
-    while (stack.length > 0) {
-      for (const j of nbrs[stack.pop()!]) {
-        if (j === x || shaded[j] || seen[j]) continue;
-        seen[j] = 1;
-        reached++;
-        stack.push(j);
-      }
-    }
-    return reached === n * n - count - 1;
-  };
-  for (const i of shuffle(rng, Array.from({ length: n * n }, (_, k) => k))) {
-    if (count >= target) break;
-    if (nbrs[i].some((j) => shaded[j]) || !connectedWithout(i)) continue;
-    shaded[i] = true;
-    count++;
-  }
-  return shaded;
-};
+/** How much of the grid is shaded: this much, plus up to `SHADE_SPAN` more. */
+const SHADE_MIN = 0.25;
+const SHADE_SPAN = 0.1;
 
 /** Gives each shaded cell the number of a random unshaded cell in its row or column. */
 const disguise = (rng: Rng, n: number, latin: number[], shaded: boolean[]): number[] => {
@@ -375,7 +375,8 @@ const HARD_OPEN = 0.2;
 const MAX_TRIES = 4000;
 
 /**
- * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
+ * Generates a puzzle with a unique solution that `solveLogic` solves completely, and no other way to shade it
+ * within the three rules the player is told. Deterministic per (variant, seed).
  * Medium takes the first such puzzle; Easy wants one the local rules solve alone, and Hard one where they get stuck
  * `HARD_ROUNDS` times.
  */
@@ -393,12 +394,12 @@ export function generate(variant: string, seed: number): HitoriPuzzle {
   let bestMiss = Infinity;
   for (let tries = 0; ; ) {
     const latin = latinSquare(rng, size);
-    const shaded = randomShading(rng, size);
+    const shaded = randomShading(rng, size, SHADE_MIN, SHADE_SPAN);
     for (let attempt = 0; attempt < 8; attempt++, tries++) {
       const numbers = disguise(rng, size, latin, shaded);
       const puzzle: HitoriPuzzle = { size, numbers, solution: [], variant: sizeId + difficulty, seed };
       const result = solveLogic(puzzle);
-      if (!result.solved || countSolutions(puzzle) !== 1) continue;
+      if (!result.solved || countSolutions(puzzle) !== 1 || spareShade(puzzle, result.shaded) >= 0) continue;
       const m = miss(result.rounds, result.open);
       if (m < bestMiss) [best, bestMiss] = [{ ...puzzle, solution: result.shaded }, m];
       if (m === 0) return best!;

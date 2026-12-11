@@ -1,0 +1,145 @@
+import { readdirSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+
+const GAMES = readdirSync(new URL('../src/games', import.meta.url), { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .map((d) => d.name);
+
+/** Usage counting is somebody else's server: keep the tests off it. */
+test.beforeEach(async ({ page }) => {
+  await page.route(/umami/, (route) => route.abort());
+});
+
+/** Errors the page logs or throws, apart from the blocked usage script. */
+function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !/ERR_FAILED|umami/.test(m.text())) errors.push(m.text());
+  });
+  return errors;
+}
+
+const open = async (page: Page, game: string) => {
+  await page.goto(`./#/${game}`);
+  await expect(page.locator('#board-wrap .board')).toBeVisible({ timeout: 30_000 });
+};
+
+/** Makes every generation take at least this long, so a test can act while one is under way. */
+const slowGeneration = (page: Page, ms: number) =>
+  page.addInitScript((delay) => {
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+      setTimeout(() => (post as (...a: unknown[]) => void).apply(this, args), delay);
+    } as typeof post;
+  }, ms);
+
+for (const game of GAMES) {
+  test(`${game} opens with a board that fits the screen`, async ({ page }) => {
+    const errors = collectErrors(page);
+    await open(page, game);
+    await expect(page.locator('#loading')).toBeHidden();
+    const board = (await page.locator('#board-wrap .board').boundingBox())!;
+    const toolbar = (await page.locator('#toolbar').boundingBox())!;
+    const { width, height } = page.viewportSize()!;
+    expect(board.x).toBeGreaterThanOrEqual(0);
+    expect(board.x + board.width).toBeLessThanOrEqual(width);
+    expect(toolbar.y + toolbar.height).toBeLessThanOrEqual(height + 1);
+    // And it comes back as it was left.
+    const code = await page.locator('#game-meta').textContent();
+    await page.reload();
+    await expect(page.locator('#board-wrap .board')).toBeVisible();
+    expect(await page.locator('#game-meta').textContent()).toBe(code);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('every game is on the menu', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('#game-list [data-fav]')).toHaveCount(GAMES.length);
+});
+
+test('leaving a game while its puzzle is being created does not leave the next one covered', async ({ page }) => {
+  await open(page, 'sudoku');
+  await slowGeneration(page, 1500);
+  await page.reload();
+  await page.evaluate(() => (location.hash = '#/'));
+  await page.evaluate(() => (location.hash = '#/binairo'));
+  await expect(page.locator('#loading')).toBeVisible();
+  await page.evaluate(() => (location.hash = '#/sudoku'));
+  await expect(page.locator('.board-sudoku')).toBeVisible();
+  await expect(page.locator('#loading')).toBeHidden();
+  // The board takes taps, and nothing turns up late to cover it.
+  const cell = page.locator('.board-sudoku .cell:not(.given)').first();
+  await cell.click();
+  await expect(cell).toHaveClass(/sel/);
+  await page.waitForTimeout(2000);
+  await expect(page.locator('#loading')).toBeHidden();
+  await expect(page.locator('.board-sudoku')).toBeVisible();
+});
+
+test('a puzzle is still created after an abandoned one was cancelled', async ({ page }) => {
+  await slowGeneration(page, 1500);
+  await page.goto('./#/binairo');
+  await expect(page.locator('#loading')).toBeVisible();
+  await page.evaluate(() => (location.hash = '#/'));
+  await page.evaluate(() => (location.hash = '#/mosaic'));
+  await expect(page.locator('.board-mosaic')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('#loading')).toBeHidden();
+});
+
+test('undoing a restart gives the clock back with the board', async ({ page }) => {
+  page.on('dialog', (d) => d.accept());
+  await open(page, 'sudoku');
+  const cell = page.locator('.board-sudoku .cell:not(.given)').first();
+  await cell.click();
+  await page.keyboard.press('5');
+  await expect(cell.locator('.val')).toHaveText('5');
+  await expect(page.locator('#timer')).toHaveText('0:02', { timeout: 5000 });
+  await page.click('#more');
+  await page.getByRole('button', { name: 'Restart this puzzle' }).click();
+  await expect(cell.locator('.val')).toHaveText('');
+  await expect(page.locator('#timer')).toHaveText('0:00');
+  await page.click('#undo');
+  await expect(cell.locator('.val')).toHaveText('5');
+  // Read once, at once: a clock that was left at zero would get there too if given the time.
+  const [minutes, seconds] = (await page.locator('#timer').textContent())!.split(':').map(Number);
+  expect(minutes * 60 + seconds).toBeGreaterThanOrEqual(2);
+});
+
+test('a Sudoku can be solved with the keyboard, and the time is kept', async ({ page }) => {
+  await open(page, 'sudoku');
+  const { givens, solution } = await page.evaluate(() => JSON.parse(localStorage.getItem('pwagames:game:sudoku')!).puzzle as { givens: number[]; solution: number[] });
+  const cells = page.locator('.board-sudoku .cell');
+  // A held key repeats, and must not flip its digit on and off.
+  const first = givens.findIndex((g) => !g);
+  const wrong = String((solution[first] % 9) + 1);
+  await cells.nth(first).click();
+  await page.keyboard.down(wrong);
+  await page.keyboard.down(wrong);
+  await page.keyboard.up(wrong);
+  await expect(cells.nth(first).locator('.val')).toHaveText(wrong);
+  for (let i = 0; i < solution.length; i++) {
+    if (givens[i]) continue;
+    await cells.nth(i).click();
+    await page.keyboard.press(String(solution[i]));
+  }
+  await expect(page.locator('#status')).toContainText('Solved in');
+  await expect(page.locator('.board-sudoku')).toHaveClass(/solved/);
+  const best = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('pwagames:best')!)));
+  expect(best).toHaveLength(1);
+  expect(best[0]).toMatch(/^sudoku:/);
+  // Screen readers are told what each cell holds.
+  await expect(cells.first()).toHaveAttribute('aria-label', new RegExp(`^Row 1, column 1: ${solution[0]}`));
+});
+
+test('the right mouse button flags a Minesweeper cell instead of opening it', async ({ page }) => {
+  await open(page, 'minesweeper');
+  const cells = page.locator('.board-minesweeper .cell');
+  await cells.nth(40).click();
+  await expect(page.locator('.board-minesweeper .cell.open').first()).toBeVisible();
+  const hidden = page.locator('.board-minesweeper .cell:not(.open)').first();
+  await hidden.click({ button: 'right' });
+  await expect(hidden).toHaveClass(/flag/);
+  await expect(page.locator('.board-minesweeper')).not.toHaveClass(/lost/);
+});

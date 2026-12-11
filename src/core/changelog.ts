@@ -13,6 +13,11 @@ export interface Change {
  */
 export const CHANGES: Change[] = [
   {
+    date: '2026-12-11',
+    en: 'Minesweeper: with a mouse, the right button places a flag.',
+    es: 'Buscaminas: con ratón, el botón derecho pone una bandera.',
+  },
+  {
     date: '2026-12-10',
     en: 'Four new games: Shikaku, Suguru, Trail and Balance.',
     es: 'Cuatro juegos nuevos: Shikaku, Suguru, Sendero y Equilibrio.',
