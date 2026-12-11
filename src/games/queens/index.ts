@@ -46,6 +46,7 @@ export const queens: GameModule<QueensPuzzle, QueensState> = {
   variantAxes: sizeAxes(SIZES),
   settings: [
     { id: 'autoMark', label: 'Auto-✕ cells ruled out by queens', default: true },
+    { id: 'dimMarks', label: 'Fade crossed-out cells so open ones stand out', default: true },
     { id: 'patterns', label: 'Region patterns (color-blind help)', default: false },
   ],
   newState: (p) => ({ cells: new Array(p.size * p.size).fill(EMPTY) }),
@@ -82,6 +83,7 @@ export const queens: GameModule<QueensPuzzle, QueensState> = {
       const marks = shownMarks();
       const clash = clashes(p, ctx.state.cells);
       board.classList.toggle('patterns', ctx.setting('patterns'));
+      board.classList.toggle('dim', ctx.setting('dimMarks'));
       cells.forEach((cell, i) => {
         const v = ctx.state.cells[i];
         const shown = v === QUEEN ? 'queen' : marks.has(i) ? 'mark' : '';
