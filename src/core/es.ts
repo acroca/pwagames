@@ -152,6 +152,18 @@ const SHARED: Record<string, string> = {
   'yes': 'sí',
   'no': 'no',
   'circle': 'círculo',
+  'Daily challenge': 'Reto diario',
+  'Daily': 'Reto diario',
+  'Daily #{n}': 'Reto diario #{n}',
+  'Play': 'Jugar',
+  'Options': 'Opciones',
+  'no hints': 'sin pistas',
+  '{n} check': '{n} comprobación',
+  '{n} checks': '{n} comprobaciones',
+  'A new one tomorrow.': 'Mañana, uno nuevo.',
+  'More puzzles': 'Más puzzles',
+  'Share result': 'Compartir resultado',
+  'Copied!': '¡Copiado!',
 };
 
 /** Every Spanish translation, keyed by the English source string. */

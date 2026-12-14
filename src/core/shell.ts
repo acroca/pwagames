@@ -1,4 +1,5 @@
 import { trackPlay } from './analytics';
+import { DAILY, dailyNumber, dailySeed, shareText } from './daily';
 import { cancelGeneration, generatePuzzle, preparePuzzle, takePrepared } from './generate';
 import { openGuide } from './guide';
 import { t } from './i18n';
@@ -22,9 +23,15 @@ export interface Saved<P = BasePuzzle, S = unknown> {
   lost: boolean;
   /** When it was last played, as `Date.now()`. Saves from before this was kept have none. */
   at?: number;
+  /** A daily challenge's number (see `daily.ts`); other puzzles have none. */
+  day?: number;
+  /** How many times Check was used, for the daily challenge's result. */
+  checks?: number;
 }
 
 export const sessionKey = (id: string) => `game:${id}`;
+/** The daily challenge is saved apart, so that it doesn't replace the puzzle in progress. */
+export const dailyKey = (id: string) => `daily:${id}`;
 const settingsKey = (id: string) => `settings:${id}`;
 export const BEST_KEY = 'best';
 
@@ -32,8 +39,8 @@ export function bestTimes(): Record<string, number> {
   return load<Record<string, number>>(BEST_KEY) ?? {};
 }
 
-export function loadSession(game: GameModule): Saved | null {
-  const saved = load<Saved>(sessionKey(game.id));
+export function loadSession(game: GameModule, key = sessionKey(game.id)): Saved | null {
+  const saved = load<Saved>(key);
   if (!saved || saved.v !== 1 || !saved.puzzle || saved.state === undefined) return null;
   if (!game.variants.some((v) => v.id === saved.variant)) return null;
   try {
@@ -73,6 +80,8 @@ export class GameScreen {
   private fitSize: [number, number] = [1, 1];
   private statusTimer = 0;
   private spinner = 0;
+  /** Playing today's daily challenge rather than a puzzle of the player's choosing. */
+  private daily = false;
 
   constructor(private readonly onBack: () => void) {
     $('#back').addEventListener('click', () => this.onBack());
@@ -85,9 +94,14 @@ export class GameScreen {
     window.addEventListener('pagehide', () => this.persist());
   }
 
-  open(game: GameModule) {
+  open(game: GameModule, daily = false) {
     this.close();
     this.game = game;
+    this.daily = daily;
+    // The daily puzzle is fixed: the "New" button only opens the settings and the rules.
+    const more = $('#more');
+    more.dataset.i18n = daily ? 'Options' : 'New';
+    more.textContent = t(more.dataset.i18n);
     this.screen.hidden = false;
     this.titleEl.textContent = t(game.title);
     document.title = t(game.title);
@@ -95,9 +109,9 @@ export class GameScreen {
     this.checkBtn.hidden = !!game.noCheck;
     this.settings = Object.fromEntries((game.settings ?? []).map((s) => [s.id, s.default]));
     Object.assign(this.settings, load<Record<string, boolean>>(settingsKey(game.id)) ?? {});
-    const saved = loadSession(game);
-    if (saved) this.start(saved);
-    else void this.newPuzzle(game.defaultVariant);
+    const saved = loadSession(game, this.key(game));
+    if (saved && (!daily || saved.day === dailyNumber())) this.start(saved);
+    else void this.newPuzzle(daily ? DAILY.variant : game.defaultVariant);
   }
 
   close() {
@@ -115,6 +129,10 @@ export class GameScreen {
     this.syncTimer();
   }
 
+  private key(game: GameModule) {
+    return this.daily ? dailyKey(game.id) : sessionKey(game.id);
+  }
+
   private get finished() {
     return !!this.session && (this.session.solved || this.session.lost);
   }
@@ -125,7 +143,7 @@ export class GameScreen {
     this.setLoading(false);
     // A puzzle made ahead for this is used. Failing that, whatever is being generated is no longer wanted: free
     // the worker for this one.
-    const prepared = game.initialPuzzle ? null : takePrepared<BasePuzzle>(game.id, variant);
+    const prepared = game.initialPuzzle || this.daily ? null : takePrepared<BasePuzzle>(game.id, variant);
     if (!prepared) cancelGeneration();
     this.persist();
     this.view?.destroy?.();
@@ -136,7 +154,8 @@ export class GameScreen {
     this.toolbar.replaceChildren();
     this.setStatus('');
     this.updateChrome();
-    const seed = randomSeed();
+    const day = this.daily ? dailyNumber() : undefined;
+    const seed = day ? dailySeed(game.id, day) : randomSeed();
     let puzzle: BasePuzzle;
     if (game.initialPuzzle) {
       puzzle = game.initialPuzzle(variant, seed);
@@ -155,7 +174,7 @@ export class GameScreen {
       }
     }
     if (token !== this.loadToken) return;
-    this.start({ v: 1, variant, puzzle, state: game.newState(puzzle), elapsed: 0, solved: false, lost: false });
+    this.start({ v: 1, variant, puzzle, state: game.newState(puzzle), elapsed: 0, solved: false, lost: false, day, checks: 0 });
     this.persist();
     trackPlay(game.id);
   }
@@ -277,7 +296,7 @@ export class GameScreen {
    */
   private prepareNext() {
     const { game, session } = this;
-    if (!game || !session || game.initialPuzzle) return;
+    if (!game || !session || game.initialPuzzle || this.daily) return;
     if (this.finished || game.hasProgress(session.puzzle, session.state)) preparePuzzle(game.id, session.variant, randomSeed());
   }
 
@@ -285,7 +304,8 @@ export class GameScreen {
     const { game, session } = this;
     if (!game) return;
     const id = session ? `#${session.puzzle.seed.toString(36).toUpperCase()}` : '';
-    this.metaEl.textContent = [session && game.variants.length > 1 ? variantLabel(game, session.variant) : '', id].filter(Boolean).join(' · ');
+    if (this.daily) this.metaEl.textContent = session?.day ? t('Daily #{n}', { n: session.day }) : t('Daily');
+    else this.metaEl.textContent = [session && game.variants.length > 1 ? variantLabel(game, session.variant) : '', id].filter(Boolean).join(' · ');
     this.undoBtn.disabled = !session || this.finished || this.history.length === 0;
     this.checkBtn.disabled =
       !session || this.finished || !game.hasProgress(session.puzzle, session.state);
@@ -310,6 +330,10 @@ export class GameScreen {
     const { game, session, view } = this;
     if (!game || !session || !view || this.finished) return;
     const wrong = game.mistakes(session.puzzle, session.state);
+    if (this.daily) {
+      session.checks = (session.checks ?? 0) + 1;
+      this.persist();
+    }
     if (wrong.length) {
       view.showMistakes(wrong);
       this.setStatus(t(wrong.length === 1 ? '{n} mistake found' : '{n} mistakes found', { n: wrong.length }), 'bad', 3000);
@@ -337,8 +361,33 @@ export class GameScreen {
     const best = bestTimes()[`${game.id}:${session.variant}`];
     const suffix =
       best !== undefined && best >= session.elapsed ? t(' · New best!') : best ? t(' · Best {time}', { time: formatResult(best) }) : '';
+    if (session.day) return this.showDailyWin(game, session);
     this.setStatus(t('Solved in {time} 🎉', { time: formatResult(session.elapsed) }) + suffix, 'win');
     this.addStatusAction(t('Next puzzle'), () => void this.newPuzzle(session.variant), true);
+  }
+
+  /** The daily challenge's win: share the result, or carry on with puzzles of one's own choosing. */
+  private showDailyWin(game: GameModule, session: Saved) {
+    const text = shareText(game.title, session.day!, session.elapsed, session.checks ?? 0);
+    this.setStatus(text, 'win');
+    this.statusEl.append(el('span', 'status-note', t('A new one tomorrow.')));
+    this.addStatusAction(t('More puzzles'), () => location.replace(`#/${game.id}`));
+    this.addStatusAction(t('Share result'), () => void this.share(text), true);
+  }
+
+  private async share(text: string) {
+    const url = `${location.origin}${location.pathname}#/${this.game?.id}/daily`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ text: `${text}\n${url}` });
+      } else {
+        await navigator.clipboard.writeText(`${text}\n${url}`);
+        const btn = this.statusEl.querySelector('button.primary');
+        if (btn) btn.textContent = t('Copied!');
+      }
+    } catch {
+      // Share sheet dismissed or clipboard unavailable.
+    }
   }
 
   private showLoss() {
@@ -410,7 +459,7 @@ export class GameScreen {
   private persist() {
     const { game, session } = this;
     if (!game || !session) return;
-    save(sessionKey(game.id), { ...session, elapsed: this.elapsed(), at: Date.now() });
+    save(this.key(game), { ...session, elapsed: this.elapsed(), at: Date.now() });
   }
 
   private openSheet() {
@@ -425,7 +474,7 @@ export class GameScreen {
     // One row of chips per choice: the variants themselves, or each of the game's axes.
     const axes = game.variantAxes ?? [{ label: 'Puzzle type', options: game.variants }];
     const picks = axisPicks(axes, variant);
-    if (game.variants.length > 1) {
+    if (game.variants.length > 1 && !this.daily) {
       axes.forEach((axis, a) => {
         if (axis.options.length < 2) return;
         const chips = el('div', 'chips');
@@ -456,7 +505,7 @@ export class GameScreen {
       this.sheet.close();
       void this.newPuzzle(variant);
     });
-    body.append(newBtn);
+    if (!this.daily) body.append(newBtn);
 
     const restartBtn = el('button', 'wide', t('Restart this puzzle'));
     restartBtn.type = 'button';
@@ -475,7 +524,8 @@ export class GameScreen {
       this.setClock(0);
       this.commit();
     });
-    body.append(restartBtn);
+    // The daily challenge is played once, on one clock: a restart would make its time meaningless.
+    if (!this.daily) body.append(restartBtn);
 
     if (game.settings?.length) {
       const box = el('fieldset', 'settings');

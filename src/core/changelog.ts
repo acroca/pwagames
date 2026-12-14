@@ -13,6 +13,11 @@ export interface Change {
  */
 export const CHANGES: Change[] = [
   {
+    date: '2026-12-14',
+    en: 'Daily challenge: the same Queens puzzle for everyone each day, with a result to share with friends.',
+    es: 'Reto diario: el mismo Queens para todo el mundo cada día, con un resultado para compartir con tus amigos.',
+  },
+  {
     date: '2026-12-11',
     en: 'Medium and Hard are told apart properly in 14 games: Medium always needs one idea more than Easy, and Hard is always hard.',
     es: 'Medio y Difícil se distinguen de verdad en 14 juegos: Medio siempre pide una idea más que Fácil, y Difícil siempre es difícil.',

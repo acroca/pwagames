@@ -245,6 +245,65 @@ button.primary {
   color: var(--muted);
 }
 
+/* Today's daily challenge, above everything else on the menu. */
+.daily {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.1rem;
+  padding: 0.7rem 0.9rem;
+  text-align: left;
+  border-radius: 0.85rem;
+  border: none;
+  color: var(--accent-fg);
+  background: var(--accent);
+}
+
+.daily.done {
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+}
+
+.daily-icon {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  color: #fbbf24;
+}
+
+.daily-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.daily-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.daily-title {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.daily-meta {
+  font-size: 0.8rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.daily-state {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .resume-list + .menu-heading {
   margin-top: 1.1rem;
 }
@@ -716,6 +775,13 @@ button.primary {
 
 .status button {
   font-size: 1rem;
+}
+
+.status-note {
+  flex-basis: 100%;
+  margin-top: -0.4rem;
+  font-size: 0.85rem;
+  color: var(--muted);
 }
 
 .toolbar {

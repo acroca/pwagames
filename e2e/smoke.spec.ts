@@ -182,3 +182,36 @@ test('on a short screen the notes button stands beside the pad, leaving the boar
   expect(notes.x + notes.width).toBeLessThanOrEqual(one.x);
   await expect(page.getByRole('button', { name: 'Notes' })).toBeVisible();
 });
+
+test('the daily challenge can be solved and its result shared', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined }));
+  await page.goto('./');
+  await page.locator('.daily').click();
+  await expect(page.locator('.board-queens')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#game-meta')).toHaveText(/^Daily #\d+$/);
+  // One queen short of the solution, with its cell marked: one more tap places it. Edited from the menu, since
+  // leaving the game saves it.
+  await page.locator('#back').click();
+  const seed = await page.evaluate(() => {
+    const key = 'pwagames:daily:queens';
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    const { size, solution } = saved.puzzle;
+    const cells = new Array(size * size).fill(0);
+    solution.forEach((c: number, r: number) => (cells[r * size + c] = r === 0 ? 1 : 2));
+    localStorage.setItem(key, JSON.stringify({ ...saved, state: { cells } }));
+    return saved.puzzle.seed;
+  });
+  await page.locator('.daily').click();
+  const last = await page.evaluate(() => JSON.parse(localStorage.getItem('pwagames:daily:queens')!).puzzle.solution[0]);
+  await page.locator('.board-queens .cell').nth(last).click();
+  await expect(page.locator('#status')).toContainText(/Queens #\d+ · .* · no hints 👑/);
+  await page.getByRole('button', { name: 'Share result' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Queens #\d+ .*\n.*#\/queens\/daily$/);
+  // Back on the menu it shows as done, and the regular Queens game is untouched.
+  await page.goto('./');
+  await expect(page.locator('.daily.done')).toBeVisible();
+  await page.goto('./#/queens');
+  await expect(page.locator('.board-queens')).toBeVisible({ timeout: 30_000 });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pwagames:game:queens')!).puzzle.seed)).not.toBe(seed);
+});

@@ -25,6 +25,12 @@ as too easy. The difficulty follows what the solver needed: Easy stops at region
 Medium needs more, and Hard has no regions under three cells and is reshaped further until the solver gets
 stuck many times.
 
+## Daily challenge
+
+Queens is the game of the daily challenge (`src/core/daily.ts`): every day, an 8×8 Medium made from a seed
+derived from the day's number, so every player gets the same one. Keep the generator deterministic for a
+given variant and seed (no `Math.random`, no clock): a change to it changes the daily puzzles too.
+
 ## Files
 
 - `logic.ts`: generator and solvers (no DOM: it runs in the worker)
