@@ -29,7 +29,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "icons": "node scripts/generate-icons.mjs",
-    "og": "node scripts/generate-og.mjs"
+    "og": "node scripts/generate-og.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

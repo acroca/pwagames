@@ -9,9 +9,9 @@
 
 <p align="center">
   <img src="docs/menu.png" width="200" alt="Game menu" />
-  <img src="docs/queens.png" width="200" alt="Queens" />
-  <img src="docs/nonogram.png" width="200" alt="Nonogram" />
-  <img src="docs/alibi.png" width="200" alt="Alibi" />
+  <img src="src/games/queens/screenshot.png" width="200" alt="Queens" />
+  <img src="src/games/nonogram/screenshot.png" width="200" alt="Nonogram" />
+  <img src="src/games/alibi/screenshot.png" width="200" alt="Alibi" />
 </p>
 
 - **Endless puzzles**: every one is made on the spot, in Easy, Medium and Hard.

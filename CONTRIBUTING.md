@@ -17,6 +17,7 @@ npm test         # unit tests (Vitest)
 npm run build    # type-check + production build into dist/
 npm run e2e      # browser tests of the build in dist/ (Playwright; first `npx playwright install chromium`)
 npm run icons    # regenerate PWA icons in public/
+npm run screenshots  # retake the READMEs' screenshots (or `npm run screenshots -- queens` for one game)
 ```
 
 Run `npm test`, `npm run build` and `npm run e2e` before opening a pull request.
@@ -38,7 +39,8 @@ src/games/<game>/        everything of one game:
                            guide.ts   its rules sheet, in English and Spanish
                            es.ts      Spanish for its other text
                            *.test.ts  tests
-docs/                    screenshots
+                           screenshot.png  shown in the READMEs (made by `npm run screenshots`)
+docs/menu.png            the menu, shown in the main README (made by `npm run screenshots`)
 e2e/                     browser tests of the built app (Playwright)
 ```
 
@@ -87,8 +89,15 @@ often; each game's `README.md` says how.
 
 A new game is a folder, `src/games/<game>/`, named after the game's id, with the files listed
 above. The generator, the rules and the Spanish text are found by the folder; the only other code
-to touch is one line in `src/games/registry.ts`, which puts the game on the menu. Also add a
-screenshot to `docs/<game>.png`, and the game to the list in the main `README.md`.
+to touch is one line in `src/games/registry.ts`, which puts the game on the menu. Also add the
+game to the list in the main `README.md`; its screenshot is taken for you.
+
+## Screenshots
+
+The screenshots in the READMEs are taken by `scripts/screenshots.mjs`, always of the same puzzle
+with the clock stopped, so a picture only changes when the game looks different. On every pull
+request that touches the app, the `Screenshots` workflow retakes them and, if any changed, commits
+them to the pull request's branch. There's no need to update them by hand.
 
 ## Deployment
 

@@ -19,8 +19,11 @@ describe('the games', () => {
     for (const id of folders) expect(typeof GENERATORS[id], id).toBe('function');
   });
 
-  it('each have a README.md', () => {
-    for (const id of folders) expect(existsSync(new URL(`./${id}/README.md`, import.meta.url)), id).toBe(true);
+  it('each have a README.md and a screenshot', () => {
+    for (const id of folders) {
+      expect(existsSync(new URL(`./${id}/README.md`, import.meta.url)), id).toBe(true);
+      expect(existsSync(new URL(`./${id}/screenshot.png`, import.meta.url)), id).toBe(true);
+    }
   });
 
   it.each(GAMES.map((g) => [g.id, g] as const))('%s offers distinct variants and starts on one of them', (_, game) => {

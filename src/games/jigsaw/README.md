@@ -4,7 +4,7 @@ Notes for anyone working on this game, people and agents alike. Shared code and 
 [CONTRIBUTING.md](../../../CONTRIBUTING.md). Keep this file in step with the code: when the rules, the sizes or
 the generator change, update it in the same pull request.
 
-<img src="../../../docs/jigsaw.png" width="240" alt="Jigsaw Sudoku" />
+<img src="screenshot.png" width="240" alt="Jigsaw Sudoku" />
 
 ## Rules
 

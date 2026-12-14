@@ -4,7 +4,7 @@ Notes for anyone working on this game, people and agents alike. Shared code and 
 [CONTRIBUTING.md](../../../CONTRIBUTING.md). Keep this file in step with the code: when the rules, the sizes or
 the generator change, update it in the same pull request.
 
-<img src="../../../docs/mosaic.png" width="240" alt="Mosaic (Fill-a-Pix)" />
+<img src="screenshot.png" width="240" alt="Mosaic (Fill-a-Pix)" />
 
 ## Rules
 
