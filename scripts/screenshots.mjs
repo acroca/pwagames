@@ -1,10 +1,11 @@
-// Takes the screenshots shown in the READMEs: docs/menu.png and src/games/<game>/screenshot.png.
+// Takes the screenshots shown in the READMEs: docs/menu.png and src/games/<game>/screenshot.png, and from each
+// game's the picture its web page shows in link previews, public/og/<game>.png.
 // Run it after changing how a game or the menu looks. Each game gets the same puzzle every time
 // (Math.random is seeded per game) and the clock is frozen, so a picture only changes when the
 // game's look does.
 //
 // Usage: npm run screenshots [-- <game> ...]   (no games: the menu and every game)
-import { mkdirSync, readdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
@@ -64,7 +65,71 @@ async function shoot(name, hashRoute, ready, out) {
   }
 }
 
+/** The 1200×630 link preview of a game's web page: its icon, name and pitch beside its screenshot. */
+async function preview(game, screenshot, out) {
+  const context = await browser.newContext({ viewport: { width: 1200, height: 630 }, colorScheme: 'light', locale: 'en-US', serviceWorkers: 'block' });
+  try {
+    await context.route(/umami/, (route) => route.abort());
+    const page = await context.newPage();
+    await page.goto(url);
+    await page.waitForSelector('.card-icon svg');
+    const shot = `data:image/png;base64,${readFileSync(screenshot).toString('base64')}`;
+    await page.evaluate(
+      async ({ id, shot }) => {
+        const { GAMES } = await import(new URL('src/games/registry.ts', location.href).href);
+        const game = GAMES.find((g) => g.id === id);
+        const style = document.createElement('style');
+        style.textContent = `
+          body > * { display: none !important; }
+          body > .og {
+            display: flex !important; align-items: center; gap: 64px;
+            position: fixed; inset: 0; box-sizing: border-box; padding: 0 64px 0 72px;
+            background: var(--bar); color: var(--bar-fg); font-family: Inter, system-ui, sans-serif;
+          }
+          .og .text { flex: 1; display: flex; flex-direction: column; gap: 22px; }
+          .og .tile { width: 128px; height: 128px; display: grid; place-items: center; background: var(--surface); border-radius: 30px; }
+          .og .tile svg { width: 64%; height: 64%; }
+          .og h1 { margin: 6px 0 0; font-size: 80px; line-height: 1; font-weight: 800; letter-spacing: -0.02em; }
+          .og .aka { margin: -8px 0 0; font-size: 34px; color: #94a3b8; }
+          .og .blurb { margin: 0; font-size: 34px; line-height: 1.3; }
+          .og .site { margin: 8px 0 0; font-size: 26px; color: #94a3b8; }
+          .og .site b { color: var(--bar-fg); }
+          .og img { width: 336px; border-radius: 28px; box-shadow: 0 18px 50px rgb(0 0 0 / 0.5); }
+        `;
+        document.head.append(style);
+        const og = document.createElement('div');
+        og.className = 'og';
+        const text = document.createElement('div');
+        text.className = 'text';
+        const add = (tag, cls, content) => {
+          const node = document.createElement(tag);
+          node.className = cls;
+          node.innerHTML = content;
+          text.append(node);
+        };
+        add('div', 'tile', game.icon);
+        add('h1', '', game.title);
+        if (game.aka) add('p', 'aka', game.aka.join(' · '));
+        add('p', 'blurb', game.blurb);
+        add('p', 'site', '<b>Logic Puzzles</b> · free, no ads, no guessing');
+        const img = document.createElement('img');
+        img.src = shot;
+        og.append(text, img);
+        document.body.append(og);
+        await img.decode();
+      },
+      { id: game, shot },
+    );
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: out, animations: 'disabled' });
+    console.log(out.replace(path('.'), ''));
+  } finally {
+    await context.close();
+  }
+}
+
 try {
+  mkdirSync(path('public/og'), { recursive: true });
   if (!asked.length) {
     mkdirSync(path('docs'), { recursive: true });
     await shoot('menu', '', (page) => page.waitForSelector('.card-icon svg'), path('docs/menu.png'));
@@ -79,6 +144,7 @@ try {
       },
       path(`src/games/${game}/screenshot.png`),
     );
+    await preview(game, path(`src/games/${game}/screenshot.png`), path(`public/og/${game}.png`));
   }
 } finally {
   await browser.close();

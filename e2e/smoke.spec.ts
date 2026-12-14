@@ -182,3 +182,17 @@ test('on a short screen the notes button stands beside the pad, leaving the boar
   expect(notes.x + notes.width).toBeLessThanOrEqual(one.x);
   await expect(page.getByRole('button', { name: 'Notes' })).toBeVisible();
 });
+
+test('a game’s web page shows its rules and opens the game', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('./');
+  await page.locator('#pages-link').click();
+  await expect(page).toHaveURL(/\/games\/$/);
+  await page.getByRole('link', { name: /^Queens/ }).click();
+  await expect(page.locator('h1')).toHaveText('Queens');
+  await expect(page.locator('.example svg').first()).toBeVisible();
+  await page.locator('.page-play').first().click();
+  await expect(page.locator('#board-wrap .board')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#game-title')).toHaveText('Queens');
+  expect(errors).toEqual([]);
+});

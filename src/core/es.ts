@@ -16,6 +16,7 @@ const SHARED: Record<string, string> = {
   'Free and open source.': 'Gratis y de código abierto.',
   'View the code on GitHub': 'Ver el código en GitHub',
   'Contributions, bug reports and ideas are welcome.': 'Se agradecen contribuciones, reportes de errores e ideas.',
+  'Every game and its rules, on the web': 'Todos los juegos y sus reglas, en la web',
   'Install Logic Puzzles': 'Instalar Puzzles de lógica',
   'Link copied!': '¡Enlace copiado!',
   'Play free logic puzzles with me!': '¡Juega conmigo a puzzles de lógica gratis!',
