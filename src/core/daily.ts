@@ -51,8 +51,19 @@ export function dailySeed(game: string, number: number): number {
   return h >>> 0;
 }
 
-/** The text a player shares once they have solved it: no spoilers, just the number, the time and the hints. */
-export function shareText(title: string, number: number, elapsed: number, checks: number): string {
-  const hints = checks === 0 ? t('no hints') : t(checks === 1 ? '{n} check' : '{n} checks', { n: checks });
-  return `${t(title)} #${number} · ${formatResult(elapsed)} · ${hints} 🧩`;
+/** How much help the player had: none, or how many times they used Check. */
+export function hintsText(checks: number): string {
+  return checks === 0 ? t('no hints') : t(checks === 1 ? '{n} check' : '{n} checks', { n: checks });
+}
+
+/**
+ * The text a player shares once they have solved it: no spoilers, just what it was, the time and the hints, and a
+ * challenge to the friend who reads it, with the link.
+ */
+export function shareText(title: string, number: number, elapsed: number, checks: number, url: string): string {
+  return [
+    `🧩 ${t('Daily challenge #{n} · {game}', { n: number, game: t(title) })}`,
+    `⏱️ ${formatResult(elapsed)} · ${hintsText(checks)}`,
+    `${t('Can you beat me?')} ${url}`,
+  ].join('\n');
 }

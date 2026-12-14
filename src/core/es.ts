@@ -156,6 +156,8 @@ const SHARED: Record<string, string> = {
   'Daily challenge': 'Reto diario',
   'Daily': 'Reto diario',
   'Daily #{n}': 'Reto diario #{n}',
+  'Daily challenge #{n} · {game}': 'Reto diario #{n} · {game}',
+  'Can you beat me?': '¿Me ganas?',
   'Play': 'Jugar',
   'Options': 'Opciones',
   'no hints': 'sin pistas',

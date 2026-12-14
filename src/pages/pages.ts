@@ -11,7 +11,7 @@ import { guideFor, type Example } from '../core/guides';
 import type { Lang } from '../core/i18n';
 import type { GameModule } from '../core/types';
 import { GAMES } from '../games/registry';
-import { PAGES_DIR } from './dirs';
+import { DAILY_DIR, PAGES_DIR } from './dirs';
 
 /** Where the live site is: canonical addresses, the sitemap and link previews always point there. */
 export const SITE = 'https://acroca.com/pwagames/';
@@ -57,6 +57,7 @@ const TEXT = {
     es: 'Cada día un juego distinto, y el mismo puzzle para todo el mundo. Resuélvelo, comparte tu tiempo y compáralo con el de tus amigos.',
   },
   dailyPlay: { en: 'Play today’s challenge', es: 'Jugar el reto de hoy' },
+  dailyLinkTitle: { en: 'Can you beat me at today’s puzzle?', es: '¿Me ganas en el puzzle de hoy?' },
   footer: {
     en: 'Free, no ads and no account. Install it on your phone and it works offline.',
     es: 'Gratis, sin anuncios y sin cuenta. Instálala en el móvil y funciona sin conexión.',
@@ -153,7 +154,9 @@ interface Shell {
   image: string;
   imageAlt: string;
   /** Structured data for search engines. */
-  data: object;
+  data?: object;
+  /** Where the page sends the visitor straight away: link previews still see it, search engines leave it out. */
+  redirect?: string;
   body: string;
 }
 
@@ -192,7 +195,8 @@ function html(s: Shell, assets: Assets): string {
     <link rel="apple-touch-icon" href="${root}apple-touch-icon.png" />
     <link rel="stylesheet" href="${assets.css}" />
     <style>${PAGE_CSS.trim()}</style>
-    <script type="application/ld+json">${JSON.stringify(s.data).replace(/</g, '\\u003c')}</script>
+    ${s.data ? `<script type="application/ld+json">${JSON.stringify(s.data).replace(/</g, '\\u003c')}</script>` : ''}
+    ${s.redirect ? `<meta name="robots" content="noindex" />\n    <script>location.replace(${JSON.stringify(s.redirect)})</script>` : ''}
   </head>
   <body>
     <header class="page-bar">
@@ -332,6 +336,33 @@ function sitemap(paths: string[]): Page {
   };
 }
 
+/**
+ * The link of a shared daily result: its preview names the challenge and dares the friend, and the page itself
+ * goes straight on to today's puzzle, whichever game it is. Without scripts it shows a button to it.
+ */
+function dailyPage(lang: Lang, assets: Assets): Page {
+  const path = DAILY_DIR[lang];
+  const href = `${toRoot(path)}${lang === 'es' ? '?lang=es' : ''}#/daily`;
+  return {
+    file: `${path}index.html`,
+    content: html(
+      {
+        lang,
+        path,
+        otherPath: DAILY_DIR[OTHER[lang]],
+        title: `🧩 ${TEXT.dailyLinkTitle[lang]}`,
+        description: TEXT.dailyText[lang],
+        // Made by `npm run og`.
+        image: `${SITE}og/daily-${lang}.png`,
+        imageAlt: TEXT.dailyTitle[lang],
+        redirect: href,
+        body: `<h1>${esc(TEXT.dailyLinkTitle[lang])}</h1>\n${dailyBox(lang, path)}`,
+      },
+      assets,
+    ),
+  };
+}
+
 /** Every page, and the sitemap that lists them. */
 export function buildPages(assets: Assets): Page[] {
   const pages: Page[] = [];
@@ -340,5 +371,7 @@ export function buildPages(assets: Assets): Page[] {
     for (const game of GAMES) pages.push(gamePage(game, lang, assets));
   }
   pages.push(sitemap(pages.map((p) => p.file.replace(/index\.html$/, ''))));
+  // Not in the sitemap: they only send visitors on.
+  for (const lang of ['en', 'es'] as const) pages.push(dailyPage(lang, assets));
   return pages;
 }

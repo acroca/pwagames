@@ -45,6 +45,7 @@ src/games/<game>/        everything of one game:
 docs/menu.png            the menu, shown in the main README (made by `npm run screenshots`)
 docs/demo.gif            a Queens puzzle being solved, at the top of the main README (made by `npm run demo`)
 public/og/<game>.png     the link preview of each game's web page (made by `npm run screenshots`)
+public/og/daily-<lang>.png  the link preview of a shared daily challenge result (made by `npm run og`)
 e2e/                     browser tests of the built app (Playwright)
 ```
 
@@ -66,7 +67,9 @@ the same puzzle: keep them free of `Math.random` and the clock, and know that ch
 default variant, changes its daily puzzles too. Change the turns only by adding a schedule from a day still to
 come (see `SCHEDULES`). The challenge is saved apart from the game's own puzzle, can't be restarted or swapped,
 counts the times Check was used, and once solved offers a spoiler-free result to share, such as
-`Queens #42 · 1:37 · no hints 🧩`, with a link to the game's web page, which has a button to today's puzzle.
+`🧩 Daily challenge #42 · Queens`, `⏱️ 1:37 · no hints` and `Can you beat me?` with a link to `daily/` (`es/reto-diario/`):
+a page made by `scripts/pages.mjs` that gives the link its preview and sends whoever opens it straight on to
+today's puzzle.
 
 The language follows the phone's by default, can be switched with the EN / ES selector on the
 menu, and `?lang=es` (or `?lang=en`) in a link opens the app in that language.

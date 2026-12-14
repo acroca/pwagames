@@ -33,9 +33,20 @@ describe('web pages', () => {
     for (const game of GAMES) expect(existsSync(`public/og/${game.id}.png`), `public/og/${game.id}.png: run npm run screenshots -- ${game.id}`).toBe(true);
   });
 
+  it('has a link for shared daily results, which goes straight to today’s challenge', () => {
+    const daily = page('es/reto-diario/index.html');
+    expect(daily).toContain('<meta property="og:title" content="🧩 ¿Me ganas en el puzzle de hoy?" />');
+    expect(daily).toContain('location.replace("../../?lang=es#/daily")');
+    expect(daily).toContain('noindex');
+    expect(daily).toContain('content="https://acroca.com/pwagames/og/daily-es.png"');
+    for (const lang of ['en', 'es']) expect(existsSync(`public/og/daily-${lang}.png`), `public/og/daily-${lang}.png: run npm run og`).toBe(true);
+    expect(page('daily/index.html')).toContain('location.replace("../#/daily")');
+    expect(page('sitemap.xml')).not.toContain('daily/');
+  });
+
   it('lists every page in the sitemap', () => {
     const sitemap = page('sitemap.xml');
-    for (const p of pages.filter((p) => p.file.endsWith('.html'))) {
+    for (const p of pages.filter((p) => p.file.endsWith('.html') && !p.content.includes('noindex'))) {
       expect(sitemap).toContain(`<loc>${SITE}${p.file.replace(/index\.html$/, '')}</loc>`);
     }
   });

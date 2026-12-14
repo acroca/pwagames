@@ -108,8 +108,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
         // Only link previews, install prompts and stores fetch these pictures; the app never shows them.
         globIgnores: ['og.png', 'og/**', 'screenshots/**'],
-        // The games' web pages (scripts/pages.mjs) are pages of their own, not routes of the app.
-        navigateFallbackDenylist: [/\/(games|es\/juegos)\//],
+        // The games' web pages and the daily challenge's link (scripts/pages.mjs) are pages of their own, not routes of the app.
+        navigateFallbackDenylist: [/\/(games|es\/juegos|daily|es\/reto-diario)\//],
         // Serve the versioned pictures from the precache, which stores them without `?v=`.
         ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
       },
