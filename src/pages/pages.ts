@@ -4,6 +4,7 @@
 //
 // It runs in Node with a stand-in DOM, so that the rules' example drawings are drawn by the app's own code.
 
+import { DAILY_GAMES } from '../core/daily';
 import { renderExample } from '../core/example';
 import { ES } from '../core/es';
 import { guideFor, type Example } from '../core/guides';
@@ -50,6 +51,12 @@ const TEXT = {
     es: '{n} puzzles de lógica en una app gratuita para el móvil o el ordenador. Sin anuncios ni cuentas, y funciona sin conexión. Elige un juego para ver sus reglas.',
   },
   openApp: { en: 'Open the app', es: 'Abrir la app' },
+  dailyTitle: { en: 'Daily challenge', es: 'Reto diario' },
+  dailyText: {
+    en: 'Every day a different game, and the same puzzle for everyone. Solve it, share your time and compare it with your friends.',
+    es: 'Cada día un juego distinto, y el mismo puzzle para todo el mundo. Resuélvelo, comparte tu tiempo y compáralo con el de tus amigos.',
+  },
+  dailyPlay: { en: 'Play today’s challenge', es: 'Jugar el reto de hoy' },
   footer: {
     en: 'Free, no ads and no account. Install it on your phone and it works offline.',
     es: 'Gratis, sin anuncios y sin cuenta. Instálala en el móvil y funciona sin conexión.',
@@ -119,6 +126,9 @@ body { position: static; user-select: text; -webkit-user-select: text; -webkit-t
 .page-icon { display: inline-grid; place-items: center; flex: none; width: 4rem; height: 4rem; border-radius: 1rem; background: var(--surface); border: 1px solid var(--line); }
 .page-icon svg { width: 70%; height: 70%; }
 .page-lead { font-size: 1.15rem; margin: 1.2rem 0; }
+.page-daily { margin: 1.2rem 0; padding: 1rem 1.1rem; border-radius: 0.85rem; background: var(--surface); border: 1px solid var(--accent); }
+.page-daily h2 { margin: 0 0 0.3rem; font-size: 1.15rem; }
+.page-daily p { margin: 0 0 0.8rem; }
 .page-play { display: inline-block; padding: 0.8rem 1.4rem; border-radius: 0.75rem; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; font-size: 1.1rem; }
 .page .guide-section { margin-top: 2rem; }
 .page .guide-section h2 { margin: 0 0 0.5rem; font-size: 0.85rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
@@ -203,6 +213,12 @@ ${s.body}
 `;
 }
 
+/** The daily challenge, with a button to today's puzzle, whichever game it is. */
+function dailyBox(lang: Lang, from: string): string {
+  const href = `${toRoot(from)}${lang === 'es' ? '?lang=es' : ''}#/daily`;
+  return `<section id="daily" class="page-daily"><h2>🧩 ${esc(TEXT.dailyTitle[lang])}</h2><p>${esc(TEXT.dailyText[lang])}</p><a class="page-play" href="${href}">▶ ${esc(TEXT.dailyPlay[lang])}</a></section>`;
+}
+
 function gamePage(game: GameModule, lang: Lang, assets: Assets): Page {
   const guide = guideFor(game.id, lang);
   if (!guide) throw new Error(`${game.id} has no guide.ts`);
@@ -219,6 +235,8 @@ function gamePage(game: GameModule, lang: Lang, assets: Assets): Page {
     `<div class="page-head">${icon(game)}<div><h1>${esc(name)}</h1>${others.length ? `<p class="page-aka">${TEXT.aka[lang]} ${esc(others.join(', '))}</p>` : ''}</div></div>`,
     `<p class="page-lead">${esc(blurb)}</p>`,
     `<a class="page-play" href="${play}">▶ ${esc(fill(TEXT.play[lang], { game: name }))}</a>`,
+    // The daily challenge's shared results link here: a friend who doesn't know the game finds its rules, and today's puzzle.
+    DAILY_GAMES.has(game.id) ? dailyBox(lang, path) : '',
     section(t('Goal'), `<p>${esc(guide.goal)}</p>`),
     section(t('Rules of the game'), list(guide.rules)),
     section(t(guide.examples.length > 1 ? 'Examples' : 'Example'), guide.examples.map(exampleHtml).join('')),
@@ -273,6 +291,7 @@ function indexPage(lang: Lang, assets: Assets): Page {
     `<h1>${esc(fill(TEXT.indexTitle[lang], { n }))}</h1>`,
     `<p class="page-lead">${esc(lead)}</p>`,
     `<a class="page-play" href="${toRoot(path)}${lang === 'es' ? '?lang=es' : ''}">▶ ${esc(TEXT.openApp[lang])}</a>`,
+    dailyBox(lang, path),
     section(fill(TEXT.all[lang], { n }), gameLinks(lang, path)),
   ].join('\n');
   return {

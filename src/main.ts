@@ -1,7 +1,8 @@
 import { registerSW } from 'virtual:pwa-register';
 // The shared styles come first: each game's own stylesheet, loaded with the game, builds on them.
 import './style.css';
-import { BEST_KEY, GameScreen, bestTimes, loadSession, sessionKey, type Saved } from './core/shell';
+import { BEST_KEY, GameScreen, bestTimes, dailyKey, loadSession, sessionKey, type Saved } from './core/shell';
+import { dailyGame, dailyNumber } from './core/daily';
 import { openGuide } from './core/guide';
 import { LANGS, applyStatic, lang, onLangChange, setLang, t } from './core/i18n';
 import { load, loadRaw, save } from './core/storage';
@@ -76,6 +77,30 @@ function openGame(id: string) {
   route();
 }
 
+/** Today's daily challenge, at the top of the menu: how far the player got, or an invitation to play. */
+function dailyCard(): HTMLElement {
+  const day = dailyNumber();
+  const game = GAMES.find((g) => g.id === dailyGame(day))!;
+  const saved = loadSession(game, dailyKey(game.id));
+  const today = saved?.day === day ? saved : null;
+  const btn = el('button', `daily${today?.solved ? ' done' : ''}`);
+  btn.type = 'button';
+  const icon = el('span', 'daily-icon');
+  icon.innerHTML = game.icon;
+  icon.setAttribute('aria-hidden', 'true');
+  const text = el('span', 'daily-text');
+  text.append(el('span', 'daily-title', t('Daily challenge')), el('span', 'daily-meta', [`${t(game.title)} #${day}`, variantLabel(game, game.defaultVariant)].filter(Boolean).join(' · ')));
+  const state = today?.solved
+    ? `✓ ${formatTime(today.elapsed)}`
+    : today && game.hasProgress(today.puzzle, today.state)
+      ? formatTime(today.elapsed)
+      : t('Play');
+  btn.append(icon, text, el('span', 'daily-state', state));
+  btn.addEventListener('click', () => openGame(`${game.id}/daily`));
+  return btn;
+  route();
+}
+
 function gameIcon(game: GameModule, className: string) {
   const icon = el('span', className);
   icon.innerHTML = game.icon;
@@ -90,7 +115,7 @@ function renderMenu() {
     const session = loadSession(game);
     if (session && !session.solved && !session.lost && game.hasProgress(session.puzzle, session.state)) ongoing.set(game.id, session);
   }
-  list.replaceChildren();
+  list.replaceChildren(dailyCard());
 
   // Most recently played first; saves from before `at` existed go last.
   const recent = GAMES.filter((g) => ongoing.has(g.id))
@@ -166,13 +191,21 @@ function applyUpdate() {
 }
 
 function route() {
-  const id = location.hash.replace(/^#\/?/, '');
+  const [id, mode] = location.hash.replace(/^#\/?/, '').split('/');
+  // `#/daily` (where the web pages send players) is today's challenge, whichever game it is; so is the challenge
+  // of another game, a day old say.
+  if (id === 'daily' || (mode === 'daily' && id !== dailyGame())) {
+    history.replaceState(history.state, '', `#/${dailyGame()}/daily`);
+    return route();
+  }
   const game = GAMES.find((g) => g.id === id);
-  if ((game?.id ?? '') === current) return;
-  current = game?.id ?? '';
+  const daily = mode === 'daily';
+  const page = game ? `${game.id}${daily ? '/daily' : ''}` : '';
+  if (page === current) return;
+  current = page;
   if (game) {
     menuScreen.hidden = true;
-    screen.open(game);
+    screen.open(game, daily);
     trackGame(game.id);
   } else {
     screen.close();

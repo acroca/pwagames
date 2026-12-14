@@ -22,6 +22,10 @@ describe('web pages', () => {
     expect(queens).toContain('href="../../#/queens"');
     expect(queens).toContain('class="ex-svg');
     expect(page('es/juegos/queens/index.html')).toContain('href="../../../?lang=es#/queens"');
+    // The daily challenge's results link to its game's page, which leads to today's puzzle.
+    expect(queens).toContain('href="../../#/daily"');
+    expect(page('es/juegos/sudoku/index.html')).toContain('href="../../../?lang=es#/daily"');
+    expect(page('games/minesweeper/index.html')).not.toContain('#/daily"');
     expect(page('es/juegos/queens/index.html')).toContain('hreflang="en" href="https://acroca.com/pwagames/games/queens/"');
   });
 

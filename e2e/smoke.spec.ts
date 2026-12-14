@@ -183,6 +183,41 @@ test('on a short screen the notes button stands beside the pad, leaving the boar
   await expect(page.getByRole('button', { name: 'Notes' })).toBeVisible();
 });
 
+test('the daily challenge can be solved and its result shared', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined }));
+  // Day #1, when the challenge is Queens.
+  await page.clock.install({ time: new Date(2026, 11, 14, 12) });
+  await page.goto('./');
+  await page.locator('.daily').click();
+  await expect(page.locator('.board-queens')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#game-meta')).toHaveText(/^Daily #\d+$/);
+  // One queen short of the solution, with its cell marked: one more tap places it. Edited from the menu, since
+  // leaving the game saves it.
+  await page.locator('#back').click();
+  const seed = await page.evaluate(() => {
+    const key = 'pwagames:daily:queens';
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    const { size, solution } = saved.puzzle;
+    const cells = new Array(size * size).fill(0);
+    solution.forEach((c: number, r: number) => (cells[r * size + c] = r === 0 ? 1 : 2));
+    localStorage.setItem(key, JSON.stringify({ ...saved, state: { cells } }));
+    return saved.puzzle.seed;
+  });
+  await page.locator('.daily').click();
+  const last = await page.evaluate(() => JSON.parse(localStorage.getItem('pwagames:daily:queens')!).puzzle.solution[0]);
+  await page.locator('.board-queens .cell').nth(last).click();
+  await expect(page.locator('#status')).toContainText(/Queens #\d+ · .* · no hints 🧩/);
+  await page.getByRole('button', { name: 'Share result' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Queens #\d+ .*\n.*\/games\/queens\/$/);
+  // Back on the menu it shows as done, and the regular Queens game is untouched.
+  await page.goto('./');
+  await expect(page.locator('.daily.done')).toBeVisible();
+  await page.goto('./#/queens');
+  await expect(page.locator('.board-queens')).toBeVisible({ timeout: 30_000 });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pwagames:game:queens')!).puzzle.seed)).not.toBe(seed);
+});
+
 test('a game’s web page shows its rules and opens the game', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('./');
@@ -195,4 +230,13 @@ test('a game’s web page shows its rules and opens the game', async ({ page }) 
   await expect(page.locator('#board-wrap .board')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#game-title')).toHaveText('Queens');
   expect(errors).toEqual([]);
+});
+
+test('the games’ web pages lead to today’s challenge, whichever game it is', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 15, 12) });
+  await page.goto('./games/queens/');
+  await page.locator('#daily .page-play').click();
+  await expect(page).toHaveURL(/#\/sudoku\/daily$/);
+  await expect(page.locator('.board-sudoku')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#game-meta')).toHaveText(/^Daily #\d+$/);
 });

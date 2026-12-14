@@ -14,6 +14,11 @@ export interface Change {
 export const CHANGES: Change[] = [
   {
     date: '2026-12-14',
+    en: 'Daily challenge: every day a different game, the same puzzle for everyone, and a result to share with friends.',
+    es: 'Reto diario: cada día un juego distinto, el mismo puzzle para todo el mundo y un resultado para compartir con tus amigos.',
+  },
+  {
+    date: '2026-12-14',
     en: 'Every game has its own web page with its rules, good for sharing: find them all at the bottom of the menu.',
     es: 'Cada juego tiene su propia página web con sus reglas, ideal para compartir: están todas al final del menú.',
   },
