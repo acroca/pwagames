@@ -268,9 +268,16 @@ button.primary {
 
 .daily-icon {
   flex: none;
-  width: 2rem;
-  height: 2rem;
-  color: #fbbf24;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0.3rem;
+  border-radius: 0.6rem;
+  color: var(--accent);
+  background: var(--surface);
+}
+
+.daily.done .daily-icon {
+  background: var(--bg);
 }
 
 .daily-icon svg {

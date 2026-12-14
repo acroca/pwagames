@@ -1,5 +1,5 @@
 import { trackPlay } from './analytics';
-import { DAILY, dailyNumber, dailySeed, shareText } from './daily';
+import { dailyNumber, dailySeed, shareText } from './daily';
 import { PAGES_DIR } from '../pages/dirs';
 import { cancelGeneration, generatePuzzle, preparePuzzle, takePrepared } from './generate';
 import { openGuide } from './guide';
@@ -112,7 +112,7 @@ export class GameScreen {
     Object.assign(this.settings, load<Record<string, boolean>>(settingsKey(game.id)) ?? {});
     const saved = loadSession(game, this.key(game));
     if (saved && (!daily || saved.day === dailyNumber())) this.start(saved);
-    else void this.newPuzzle(daily ? DAILY.variant : game.defaultVariant);
+    else void this.newPuzzle(game.defaultVariant);
   }
 
   close() {

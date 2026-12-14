@@ -58,12 +58,15 @@ per game, and best times per game, size and difficulty. Menu cards show the puzz
 the best time, and a heart marks a favourite, listed first. Minesweeper has no Undo or Check:
 opening a mine ends the game, with an option to retry the same board.
 
-The menu opens with a **daily challenge** (`src/core/daily.ts`, at `#/queens/daily`): one Queens puzzle
-a day, the same for everyone, with no server. Its seed comes from the day's number in the player's own
-calendar, and generators are pure functions of a variant and a seed, so every device makes the same
-puzzle. It is saved apart from the game's own puzzle, can't be restarted or swapped, counts the times
-Check was used, and once solved offers a spoiler-free result to share, such as `Queens #42 · 1:37 · no hints 👑`,
-with a link to the game's web page, which has a button to today's puzzle.
+The menu opens with a **daily challenge** (`src/core/daily.ts`, at `#/daily`): one puzzle a day, the same
+for everyone, with no server. The games take turns, one a day, each at its default size and difficulty
+(Minesweeper sits out: its mines are laid after the first tap). The puzzle's seed comes from the day's number
+in the player's own calendar, and generators are pure functions of a variant and a seed, so every device makes
+the same puzzle: keep them free of `Math.random` and the clock, and know that changing a generator, or a game's
+default variant, changes its daily puzzles too. Change the turns only by adding a schedule from a day still to
+come (see `SCHEDULES`). The challenge is saved apart from the game's own puzzle, can't be restarted or swapped,
+counts the times Check was used, and once solved offers a spoiler-free result to share, such as
+`Queens #42 · 1:37 · no hints 🧩`, with a link to the game's web page, which has a button to today's puzzle.
 
 The language follows the phone's by default, can be switched with the EN / ES selector on the
 menu, and `?lang=es` (or `?lang=en`) in a link opens the app in that language.

@@ -4,7 +4,7 @@
 //
 // It runs in Node with a stand-in DOM, so that the rules' example drawings are drawn by the app's own code.
 
-import { DAILY } from '../core/daily';
+import { DAILY_GAMES } from '../core/daily';
 import { renderExample } from '../core/example';
 import { ES } from '../core/es';
 import { guideFor, type Example } from '../core/guides';
@@ -53,8 +53,8 @@ const TEXT = {
   openApp: { en: 'Open the app', es: 'Abrir la app' },
   dailyTitle: { en: 'Daily challenge', es: 'Reto diario' },
   dailyText: {
-    en: 'One puzzle a day, the same for everyone. Solve it, share your time and compare it with your friends.',
-    es: 'Un puzzle al día, el mismo para todo el mundo. Resuélvelo, comparte tu tiempo y compáralo con el de tus amigos.',
+    en: 'Every day a different game, and the same puzzle for everyone. Solve it, share your time and compare it with your friends.',
+    es: 'Cada día un juego distinto, y el mismo puzzle para todo el mundo. Resuélvelo, comparte tu tiempo y compáralo con el de tus amigos.',
   },
   dailyPlay: { en: 'Play today’s challenge', es: 'Jugar el reto de hoy' },
   footer: {
@@ -213,6 +213,12 @@ ${s.body}
 `;
 }
 
+/** The daily challenge, with a button to today's puzzle, whichever game it is. */
+function dailyBox(lang: Lang, from: string): string {
+  const href = `${toRoot(from)}${lang === 'es' ? '?lang=es' : ''}#/daily`;
+  return `<section id="daily" class="page-daily"><h2>🧩 ${esc(TEXT.dailyTitle[lang])}</h2><p>${esc(TEXT.dailyText[lang])}</p><a class="page-play" href="${href}">▶ ${esc(TEXT.dailyPlay[lang])}</a></section>`;
+}
+
 function gamePage(game: GameModule, lang: Lang, assets: Assets): Page {
   const guide = guideFor(game.id, lang);
   if (!guide) throw new Error(`${game.id} has no guide.ts`);
@@ -230,9 +236,7 @@ function gamePage(game: GameModule, lang: Lang, assets: Assets): Page {
     `<p class="page-lead">${esc(blurb)}</p>`,
     `<a class="page-play" href="${play}">▶ ${esc(fill(TEXT.play[lang], { game: name }))}</a>`,
     // The daily challenge's shared results link here: a friend who doesn't know the game finds its rules, and today's puzzle.
-    game.id === DAILY.game
-      ? `<section id="daily" class="page-daily"><h2>👑 ${esc(TEXT.dailyTitle[lang])}</h2><p>${esc(TEXT.dailyText[lang])}</p><a class="page-play" href="${play}/daily">▶ ${esc(TEXT.dailyPlay[lang])}</a></section>`
-      : '',
+    DAILY_GAMES.has(game.id) ? dailyBox(lang, path) : '',
     section(t('Goal'), `<p>${esc(guide.goal)}</p>`),
     section(t('Rules of the game'), list(guide.rules)),
     section(t(guide.examples.length > 1 ? 'Examples' : 'Example'), guide.examples.map(exampleHtml).join('')),
@@ -287,6 +291,7 @@ function indexPage(lang: Lang, assets: Assets): Page {
     `<h1>${esc(fill(TEXT.indexTitle[lang], { n }))}</h1>`,
     `<p class="page-lead">${esc(lead)}</p>`,
     `<a class="page-play" href="${toRoot(path)}${lang === 'es' ? '?lang=es' : ''}">▶ ${esc(TEXT.openApp[lang])}</a>`,
+    dailyBox(lang, path),
     section(fill(TEXT.all[lang], { n }), gameLinks(lang, path)),
   ].join('\n');
   return {

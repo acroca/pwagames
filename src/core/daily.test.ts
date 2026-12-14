@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { generate } from '../games/queens/logic';
-import { DAILY, dailyNumber, dailySeed, shareText } from './daily';
+import { GENERATORS } from '../games/generators';
+import { GAMES } from '../games/registry';
+import { DAILY_GAMES, dailyGame, dailyNumber, dailySeed, shareText } from './daily';
 
 describe('daily challenge', () => {
   it('numbers the days from the first one, by the local calendar', () => {
@@ -16,13 +17,26 @@ describe('daily challenge', () => {
     expect(dailySeed('queens', 1)).not.toBe(dailySeed('sudoku', 1));
   });
 
-  it('makes the same puzzle from the same day', () => {
-    const seed = dailySeed(DAILY.game, 1);
-    expect(generate(DAILY.variant, seed)).toEqual(generate(DAILY.variant, seed));
+  it('takes every game in turn, but Minesweeper', () => {
+    expect(dailyGame(1)).toBe('queens');
+    expect(dailyGame(2)).not.toBe('queens');
+    const ids = GAMES.filter((g) => !g.initialPuzzle).map((g) => g.id);
+    expect([...DAILY_GAMES].sort()).toEqual(ids.sort());
+    const turn = new Set(Array.from({ length: DAILY_GAMES.size }, (_, i) => dailyGame(i + 1)));
+    expect(turn.size).toBe(DAILY_GAMES.size);
+    expect(dailyGame(DAILY_GAMES.size + 1)).toBe('queens');
   });
 
+  it('makes the same puzzle from the same day, in every game', () => {
+    for (const game of GAMES.filter((g) => DAILY_GAMES.has(g.id))) {
+      const seed = dailySeed(game.id, 1);
+      const generate = GENERATORS[game.id];
+      expect(generate(game.defaultVariant, seed), game.id).toEqual(generate(game.defaultVariant, seed));
+    }
+  }, 60_000);
+
   it('shares the number, the time and the hints, without the solution', () => {
-    expect(shareText('Queens', 42, 97_400, 0)).toBe('Queens #42 · 1:37 · no hints 👑');
-    expect(shareText('Queens', 42, 45_000, 2)).toBe('Queens #42 · 45.0s · 2 checks 👑');
+    expect(shareText('Queens', 42, 97_400, 0)).toBe('Queens #42 · 1:37 · no hints 🧩');
+    expect(shareText('Queens', 42, 45_000, 2)).toBe('Queens #42 · 45.0s · 2 checks 🧩');
   });
 });

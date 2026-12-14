@@ -186,6 +186,8 @@ test('on a short screen the notes button stands beside the pad, leaving the boar
 test('the daily challenge can be solved and its result shared', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined }));
+  // Day #1, when the challenge is Queens.
+  await page.clock.install({ time: new Date(2026, 11, 14, 12) });
   await page.goto('./');
   await page.locator('.daily').click();
   await expect(page.locator('.board-queens')).toBeVisible({ timeout: 30_000 });
@@ -205,7 +207,7 @@ test('the daily challenge can be solved and its result shared', async ({ page, c
   await page.locator('.daily').click();
   const last = await page.evaluate(() => JSON.parse(localStorage.getItem('pwagames:daily:queens')!).puzzle.solution[0]);
   await page.locator('.board-queens .cell').nth(last).click();
-  await expect(page.locator('#status')).toContainText(/Queens #\d+ · .* · no hints 👑/);
+  await expect(page.locator('#status')).toContainText(/Queens #\d+ · .* · no hints 🧩/);
   await page.getByRole('button', { name: 'Share result' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Queens #\d+ .*\n.*\/games\/queens\/$/);
   // Back on the menu it shows as done, and the regular Queens game is untouched.
@@ -230,9 +232,11 @@ test('a game’s web page shows its rules and opens the game', async ({ page }) 
   expect(errors).toEqual([]);
 });
 
-test('the daily challenge’s game page leads to today’s puzzle', async ({ page }) => {
+test('the games’ web pages lead to today’s challenge, whichever game it is', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 15, 12) });
   await page.goto('./games/queens/');
   await page.locator('#daily .page-play').click();
-  await expect(page.locator('.board-queens')).toBeVisible({ timeout: 30_000 });
+  await expect(page).toHaveURL(/#\/sudoku\/daily$/);
+  await expect(page.locator('.board-sudoku')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#game-meta')).toHaveText(/^Daily #\d+$/);
 });
