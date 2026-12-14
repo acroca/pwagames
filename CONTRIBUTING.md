@@ -117,6 +117,8 @@ request changes how a game looks, or adds one, retake its screenshot with
 `npm run screenshots -- <game>` and commit it; a change to the shared look or the menu retakes
 them all with `npm run screenshots`. The same run remakes each game's link preview in `public/og/`.
 A change to how Queens looks also calls for a new `docs/demo.gif` (`npm run demo`).
+The menu's and a few games' screenshots are also the app's own, which install prompts and app stores show:
+the build copies them from where they are (`SCREENSHOTS` in `vite.config.ts`).
 
 ## Deployment
 
