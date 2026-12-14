@@ -36,7 +36,8 @@ describe('daily challenge', () => {
   }, 60_000);
 
   it('shares the number, the time and the hints, without the solution', () => {
-    expect(shareText('Queens', 42, 97_400, 0)).toBe('Queens #42 · 1:37 · no hints 🧩');
-    expect(shareText('Queens', 42, 45_000, 2)).toBe('Queens #42 · 45.0s · 2 checks 🧩');
+    const url = 'https://example.com/games/queens/';
+    expect(shareText('Queens', 42, 97_400, 0, url)).toBe(`🧩 Daily challenge #42 · Queens\n⏱️ 1:37 · no hints\nCan you beat me? ${url}`);
+    expect(shareText('Queens', 42, 45_000, 2, url)).toContain('⏱️ 45.0s · 2 checks');
   });
 });

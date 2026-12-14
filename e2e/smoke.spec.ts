@@ -207,9 +207,9 @@ test('the daily challenge can be solved and its result shared', async ({ page, c
   await page.locator('.daily').click();
   const last = await page.evaluate(() => JSON.parse(localStorage.getItem('pwagames:daily:queens')!).puzzle.solution[0]);
   await page.locator('.board-queens .cell').nth(last).click();
-  await expect(page.locator('#status')).toContainText(/Queens #\d+ · .* · no hints 🧩/);
+  await expect(page.locator('#status')).toContainText(/Solved in .*no hints/);
   await page.getByRole('button', { name: 'Share result' }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Queens #\d+ .*\n.*\/games\/queens\/$/);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^🧩 Daily challenge #1 · Queens\n⏱️ .* · no hints\nCan you beat me\? .*\/games\/queens\/$/);
   // Back on the menu it shows as done, and the regular Queens game is untouched.
   await page.goto('./');
   await expect(page.locator('.daily.done')).toBeVisible();

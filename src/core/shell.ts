@@ -1,5 +1,5 @@
 import { trackPlay } from './analytics';
-import { dailyNumber, dailySeed, shareText } from './daily';
+import { dailyNumber, dailySeed, hintsText, shareText } from './daily';
 import { PAGES_DIR } from '../pages/dirs';
 import { cancelGeneration, generatePuzzle, preparePuzzle, takePrepared } from './generate';
 import { openGuide } from './guide';
@@ -369,22 +369,24 @@ export class GameScreen {
 
   /** The daily challenge's win: share the result, or carry on with puzzles of one's own choosing. */
   private showDailyWin(game: GameModule, session: Saved) {
-    const text = shareText(game.title, session.day!, session.elapsed, session.checks ?? 0);
-    this.setStatus(text, 'win');
-    this.statusEl.append(el('span', 'status-note', t('A new one tomorrow.')));
+    const checks = session.checks ?? 0;
+    this.setStatus(t('Solved in {time} 🎉', { time: formatResult(session.elapsed) }), 'win');
+    const hints = hintsText(checks);
+    this.statusEl.append(el('span', 'status-note', `${hints[0].toUpperCase()}${hints.slice(1)} · ${t('A new one tomorrow.')}`));
     this.addStatusAction(t('More puzzles'), () => location.replace(`#/${game.id}`));
+    // The game's web page, not the app: its link preview shows the game, and a friend who doesn't know it finds
+    // the rules there along with a button to today's puzzle.
+    const url = `${location.origin}${location.pathname}${PAGES_DIR[lang()]}${game.id}/`;
+    const text = shareText(game.title, session.day!, session.elapsed, checks, url);
     this.addStatusAction(t('Share result'), () => void this.share(text), true);
   }
 
   private async share(text: string) {
-    // The game's web page, not the app: its link preview shows the game, and a friend who doesn't know it finds
-    // the rules there along with a button to today's puzzle.
-    const url = `${location.origin}${location.pathname}${PAGES_DIR[lang()]}${this.game?.id}/`;
     try {
       if (navigator.share) {
-        await navigator.share({ text: `${text}\n${url}` });
+        await navigator.share({ text });
       } else {
-        await navigator.clipboard.writeText(`${text}\n${url}`);
+        await navigator.clipboard.writeText(text);
         const btn = this.statusEl.querySelector('button.primary');
         if (btn) btn.textContent = t('Copied!');
       }
