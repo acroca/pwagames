@@ -1,6 +1,6 @@
 import { trackPlay } from './analytics';
 import { dailyNumber, dailySeed, hintsText, shareText } from './daily';
-import { PAGES_DIR } from '../pages/dirs';
+import { DAILY_DIR } from '../pages/dirs';
 import { cancelGeneration, generatePuzzle, preparePuzzle, takePrepared } from './generate';
 import { openGuide } from './guide';
 import { lang, t } from './i18n';
@@ -374,9 +374,8 @@ export class GameScreen {
     const hints = hintsText(checks);
     this.statusEl.append(el('span', 'status-note', `${hints[0].toUpperCase()}${hints.slice(1)} · ${t('A new one tomorrow.')}`));
     this.addStatusAction(t('More puzzles'), () => location.replace(`#/${game.id}`));
-    // The game's web page, not the app: its link preview shows the game, and a friend who doesn't know it finds
-    // the rules there along with a button to today's puzzle.
-    const url = `${location.origin}${location.pathname}${PAGES_DIR[lang()]}${game.id}/`;
+    // A page of its own rather than the app: it has a link preview, and goes straight on to today's puzzle.
+    const url = `${location.origin}${location.pathname}${DAILY_DIR[lang()]}`;
     const text = shareText(game.title, session.day!, session.elapsed, checks, url);
     this.addStatusAction(t('Share result'), () => void this.share(text), true);
   }
