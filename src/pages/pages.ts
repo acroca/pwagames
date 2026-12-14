@@ -352,8 +352,9 @@ function dailyPage(lang: Lang, assets: Assets): Page {
         otherPath: DAILY_DIR[OTHER[lang]],
         title: `🧩 ${TEXT.dailyLinkTitle[lang]}`,
         description: TEXT.dailyText[lang],
-        image: `${SITE}og.png`,
-        imageAlt: TEXT.appName[lang],
+        // Made by `npm run og`.
+        image: `${SITE}og/daily-${lang}.png`,
+        imageAlt: TEXT.dailyTitle[lang],
         redirect: href,
         body: `<h1>${esc(TEXT.dailyLinkTitle[lang])}</h1>\n${dailyBox(lang, path)}`,
       },

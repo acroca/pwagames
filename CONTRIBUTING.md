@@ -45,6 +45,7 @@ src/games/<game>/        everything of one game:
 docs/menu.png            the menu, shown in the main README (made by `npm run screenshots`)
 docs/demo.gif            a Queens puzzle being solved, at the top of the main README (made by `npm run demo`)
 public/og/<game>.png     the link preview of each game's web page (made by `npm run screenshots`)
+public/og/daily-<lang>.png  the link preview of a shared daily challenge result (made by `npm run og`)
 e2e/                     browser tests of the built app (Playwright)
 ```
 

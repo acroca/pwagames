@@ -38,6 +38,8 @@ describe('web pages', () => {
     expect(daily).toContain('<meta property="og:title" content="🧩 ¿Me ganas en el puzzle de hoy?" />');
     expect(daily).toContain('location.replace("../../?lang=es#/daily")');
     expect(daily).toContain('noindex');
+    expect(daily).toContain('content="https://acroca.com/pwagames/og/daily-es.png"');
+    for (const lang of ['en', 'es']) expect(existsSync(`public/og/daily-${lang}.png`), `public/og/daily-${lang}.png: run npm run og`).toBe(true);
     expect(page('daily/index.html')).toContain('location.replace("../#/daily")');
     expect(page('sitemap.xml')).not.toContain('daily/');
   });
