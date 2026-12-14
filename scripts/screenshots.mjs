@@ -1,7 +1,7 @@
 // Takes the screenshots shown in the READMEs: docs/menu.png and src/games/<game>/screenshot.png.
-// Run with `npm run screenshots`; CI runs it on every pull request that touches the app and commits
-// whatever changed. Each game gets the same puzzle every time (Math.random is seeded per game), and
-// the clock is frozen, so a picture only changes when the game's look does.
+// Run it after changing how a game or the menu looks. Each game gets the same puzzle every time
+// (Math.random is seeded per game) and the clock is frozen, so a picture only changes when the
+// game's look does.
 //
 // Usage: npm run screenshots [-- <game> ...]   (no games: the menu and every game)
 import { mkdirSync, readdirSync } from 'node:fs';

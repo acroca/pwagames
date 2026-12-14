@@ -90,14 +90,15 @@ often; each game's `README.md` says how.
 A new game is a folder, `src/games/<game>/`, named after the game's id, with the files listed
 above. The generator, the rules and the Spanish text are found by the folder; the only other code
 to touch is one line in `src/games/registry.ts`, which puts the game on the menu. Also add the
-game to the list in the main `README.md`; its screenshot is taken for you.
+game to the list in the main `README.md`, and take its screenshot with `npm run screenshots -- <game>`.
 
 ## Screenshots
 
 The screenshots in the READMEs are taken by `scripts/screenshots.mjs`, always of the same puzzle
-with the clock stopped, so a picture only changes when the game looks different. On every pull
-request that touches the app, the `Screenshots` workflow retakes them and, if any changed, commits
-them to the pull request's branch. There's no need to update them by hand.
+with the clock stopped, so a picture only changes when the game looks different. When a pull
+request changes how a game looks, or adds one, retake its screenshot with
+`npm run screenshots -- <game>` and commit it; a change to the shared look or the menu retakes
+them all with `npm run screenshots`.
 
 ## Deployment
 

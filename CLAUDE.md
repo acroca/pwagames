@@ -8,9 +8,11 @@
   generated and graded. Read it before working on that game, and update it in the same pull
   request when the rules, the sizes or the generator change. A new game gets one too.
 - The main `README.md` is for players and visitors: keep it short, and only add a game to its list.
-- Screenshots (`docs/menu.png`, `src/games/<game>/screenshot.png`) are retaken by CI on every pull
-  request and committed to its branch, so pull before pushing more work. For a new game, run
-  `npm run screenshots -- <game>` once so the test that checks every game has one passes.
+- Screenshots (`docs/menu.png`, `src/games/<game>/screenshot.png`) are taken by
+  `npm run screenshots`. In a pull request that changes how a game looks, or adds one, retake
+  that game's with `npm run screenshots -- <game>` and commit it; a change to the shared look or
+  to the menu retakes them all (`npm run screenshots`). Each one only changes when the game looks
+  different, so commit whatever the script changed.
 
 ## Git workflow
 
