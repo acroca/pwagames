@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GENERATORS } from './generators';
 import { GAMES } from './registry';
@@ -17,6 +17,10 @@ describe('the games', () => {
   it('each have a generator', () => {
     expect(Object.keys(GENERATORS).sort()).toEqual(folders);
     for (const id of folders) expect(typeof GENERATORS[id], id).toBe('function');
+  });
+
+  it('each have a README.md', () => {
+    for (const id of folders) expect(existsSync(new URL(`./${id}/README.md`, import.meta.url)), id).toBe(true);
   });
 
   it.each(GAMES.map((g) => [g.id, g] as const))('%s offers distinct variants and starts on one of them', (_, game) => {

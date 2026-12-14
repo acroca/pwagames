@@ -1,5 +1,14 @@
 # Working in this repo
 
+## Where things are
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) has the commands, the project layout, how puzzle generation
+  works and the rules every change follows. Read it first.
+- Each game has its own `src/games/<game>/README.md`: rules, sizes and how its puzzles are
+  generated and graded. Read it before working on that game, and update it in the same pull
+  request when the rules, the sizes or the generator change. A new game gets one too.
+- The main `README.md` is for players and visitors: keep it short, and only add a game to its list.
+
 ## Git workflow
 
 - Commit work on the session's feature branch, push it, and open a pull request against `main`
