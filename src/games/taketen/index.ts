@@ -37,6 +37,7 @@ export const taketen: GameModule<TakeTenPuzzle, TakeTenState> = {
   id: 'taketen',
   title: 'Take Ten',
   blurb: 'Cross out pairs of numbers that are equal or add up to 10 until none are left.',
+  aka: ['Numberama'],
   icon: `<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="10" height="10" rx="2.500"/><rect x="18" y="16" width="10" height="10" rx="2.500"/><path d="M12 14l6 2" stroke-dasharray="1.500 2.500" stroke-linecap="round"/><g fill="currentColor" stroke="none" font-family="system-ui, sans-serif" font-size="8" font-weight="700" text-anchor="middle"><text x="7" y="12">3</text><text x="23" y="24">7</text></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,

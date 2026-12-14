@@ -8,8 +8,8 @@
 **[▶ Play at acroca.com/pwagames](https://acroca.com/pwagames/)**
 
 <p align="center">
+  <img src="docs/demo.gif" width="200" alt="Solving a Queens puzzle" />
   <img src="docs/menu.png" width="200" alt="Game menu" />
-  <img src="src/games/queens/screenshot.png" width="200" alt="Queens" />
   <img src="src/games/nonogram/screenshot.png" width="200" alt="Nonogram" />
   <img src="src/games/alibi/screenshot.png" width="200" alt="Alibi" />
 </p>
@@ -22,6 +22,8 @@
 - **English and Spanish**, with the rules of every game explained with examples.
 
 ## The games
+
+How to play each one, in English and Spanish: [acroca.com/pwagames/games](https://acroca.com/pwagames/games/).
 
 | | | |
 |---|---|---|

@@ -14,6 +14,7 @@ export const lightup: GameModule<LightUpPuzzle, MarkState> = {
   id: 'lightup',
   title: 'Light Up',
   blurb: 'Place bulbs to light every cell; bulbs must not light each other.',
+  aka: ['Akari'],
   icon: `<svg viewBox="0 0 30 30"><rect x="2" y="2" width="26" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2" y="2" width="9" height="9" fill="currentColor"/><rect x="19" y="19" width="9" height="9" fill="currentColor"/><path d="M15 6v18M6 15h18" stroke="currentColor" stroke-width="5" opacity=".28"/><circle cx="15" cy="15" r="5" fill="currentColor"/></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,

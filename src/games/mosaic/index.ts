@@ -15,6 +15,7 @@ export const mosaic: GameModule<MosaicPuzzle, MarkState> = {
   id: 'mosaic',
   title: 'Mosaic',
   blurb: 'Shade cells so each number counts the shaded cells around it.',
+  aka: ['Fill-a-Pix'],
   icon: `<svg viewBox="0 0 30 30"><rect x="2" y="2" width="26" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><rect x="2" y="2" width="9" height="9"/><rect x="20" y="2" width="8" height="9"/><rect x="11" y="11" width="9" height="9"/><rect x="2" y="20" width="9" height="8"/><rect x="20" y="20" width="8" height="8"/></g><g style="fill:var(--surface)" font-family="system-ui,sans-serif" font-weight="700" font-size="8" text-anchor="middle"><text x="15.500" y="18">5</text></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,

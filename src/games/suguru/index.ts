@@ -12,6 +12,7 @@ export const suguru: GameModule<SuguruPuzzle, PadState> = {
   id: 'suguru',
   title: 'Suguru',
   blurb: 'Number each region from 1 up; equal numbers never touch.',
+  aka: ['Tectonic'],
   icon: `<svg viewBox="0 0 30 30"><rect x="2" y="2" width="26" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.700 2v8.700h8.700v8.700h8.600M2 19.400h8.700v8.600M10.700 10.700v8.700" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><g fill="currentColor" font-family="system-ui,sans-serif" font-weight="700" font-size="7.500" text-anchor="middle"><text x="6.300" y="9">1</text><text x="15" y="17.700">3</text><text x="23.700" y="9">2</text><text x="6.300" y="26.400">2</text><text x="23.700" y="26.400">1</text></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,

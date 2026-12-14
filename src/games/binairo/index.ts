@@ -18,6 +18,7 @@ export const binairo: GameModule<BinairoPuzzle, BinairoState> = {
   id: 'binairo',
   title: 'Binairo',
   blurb: 'Fill the grid with 0s and 1s, balanced and never three in a row.',
+  aka: ['Takuzu'],
   icon: `<svg viewBox="0 0 30 30"><g font-family="system-ui,sans-serif" font-weight="700" font-size="11" text-anchor="middle"><circle cx="8" cy="8" r="6.5" fill="#f59e0b"/><circle cx="22" cy="8" r="6.5" fill="currentColor"/><circle cx="8" cy="22" r="6.5" fill="currentColor"/><circle cx="22" cy="22" r="6.5" fill="#f59e0b"/><text x="8" y="12" fill="#fff">0</text><text x="22" y="12" fill="#fff">1</text><text x="8" y="26" fill="#fff">1</text><text x="22" y="26" fill="#fff">0</text></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,

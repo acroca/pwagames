@@ -1,8 +1,9 @@
 import { trackPlay } from './analytics';
 import { DAILY, dailyNumber, dailySeed, shareText } from './daily';
+import { PAGES_DIR } from '../pages/dirs';
 import { cancelGeneration, generatePuzzle, preparePuzzle, takePrepared } from './generate';
 import { openGuide } from './guide';
-import { t } from './i18n';
+import { lang, t } from './i18n';
 import { randomSeed } from './rng';
 import { keepStorage, load, save } from './storage';
 import type { BasePuzzle, GameContext, GameModule, GameView } from './types';
@@ -376,7 +377,9 @@ export class GameScreen {
   }
 
   private async share(text: string) {
-    const url = `${location.origin}${location.pathname}#/${this.game?.id}/daily`;
+    // The game's web page, not the app: its link preview shows the game, and a friend who doesn't know it finds
+    // the rules there along with a button to today's puzzle.
+    const url = `${location.origin}${location.pathname}${PAGES_DIR[lang()]}${this.game?.id}/`;
     try {
       if (navigator.share) {
         await navigator.share({ text: `${text}\n${url}` });

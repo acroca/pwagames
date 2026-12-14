@@ -207,11 +207,32 @@ test('the daily challenge can be solved and its result shared', async ({ page, c
   await page.locator('.board-queens .cell').nth(last).click();
   await expect(page.locator('#status')).toContainText(/Queens #\d+ · .* · no hints 👑/);
   await page.getByRole('button', { name: 'Share result' }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Queens #\d+ .*\n.*#\/queens\/daily$/);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Queens #\d+ .*\n.*\/games\/queens\/$/);
   // Back on the menu it shows as done, and the regular Queens game is untouched.
   await page.goto('./');
   await expect(page.locator('.daily.done')).toBeVisible();
   await page.goto('./#/queens');
   await expect(page.locator('.board-queens')).toBeVisible({ timeout: 30_000 });
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pwagames:game:queens')!).puzzle.seed)).not.toBe(seed);
+});
+
+test('a game’s web page shows its rules and opens the game', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('./');
+  await page.locator('#pages-link').click();
+  await expect(page).toHaveURL(/\/games\/$/);
+  await page.getByRole('link', { name: /^Queens/ }).click();
+  await expect(page.locator('h1')).toHaveText('Queens');
+  await expect(page.locator('.example svg').first()).toBeVisible();
+  await page.locator('.page-play').first().click();
+  await expect(page.locator('#board-wrap .board')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#game-title')).toHaveText('Queens');
+  expect(errors).toEqual([]);
+});
+
+test('the daily challenge’s game page leads to today’s puzzle', async ({ page }) => {
+  await page.goto('./games/queens/');
+  await page.locator('#daily .page-play').click();
+  await expect(page.locator('.board-queens')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#game-meta')).toHaveText(/^Daily #\d+$/);
 });

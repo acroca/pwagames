@@ -65,8 +65,10 @@ export default defineConfig({
         // A first visit is served from the cache straight away, as it was when updates applied themselves.
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
-        // Only link previews fetch the share picture; the app never shows it.
-        globIgnores: ['og.png'],
+        // Only link previews fetch the share pictures; the app never shows them.
+        globIgnores: ['og.png', 'og/**'],
+        // The games' web pages (scripts/pages.mjs) are pages of their own, not routes of the app.
+        navigateFallbackDenylist: [/\/(games|es\/juegos)\//],
         // Serve the versioned pictures from the precache, which stores them without `?v=`.
         ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
       },

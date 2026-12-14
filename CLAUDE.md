@@ -12,7 +12,10 @@
   `npm run screenshots`. In a pull request that changes how a game looks, or adds one, retake
   that game's with `npm run screenshots -- <game>` and commit it; a change to the shared look or
   to the menu retakes them all (`npm run screenshots`). Each one only changes when the game looks
-  different, so commit whatever the script changed.
+  different, so commit whatever the script changed, including the link previews in `public/og/`.
+  When Queens looks different, also re-record `docs/demo.gif` with `npm run demo`.
+- Each game also gets a web page with its rules, made at build time from its `guide.ts` (see
+  "Web pages" in CONTRIBUTING.md); it needs nothing by hand.
 
 ## Git workflow
 

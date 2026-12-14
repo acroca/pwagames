@@ -13,6 +13,7 @@ import { initInstall, initShare } from './core/install';
 import { initNews } from './core/news';
 import { identifyInstall, trackGame } from './core/analytics';
 import { blockEdgeSwipe } from './core/edgeswipe';
+import { PAGES_DIR } from './pages/dirs';
 
 identifyInstall();
 blockEdgeSwipe();
@@ -241,8 +242,14 @@ for (const sheet of document.querySelectorAll<HTMLDialogElement>('dialog.sheet')
   sheet.addEventListener('close', applyUpdate);
 }
 
+/** The menu's link to the games' web pages, in the language of the app. */
+function updatePagesLink() {
+  document.querySelector<HTMLAnchorElement>('#pages-link')!.href = PAGES_DIR[lang()];
+}
+
 onLangChange(() => {
   renderLangSelect();
+  updatePagesLink();
   if (!menuScreen.hidden) {
     document.title = t('Logic Puzzles');
     renderMenu();
@@ -288,6 +295,7 @@ initShare();
 initNews();
 applyStatic();
 renderLangSelect();
+updatePagesLink();
 migrateLegacyNonogram();
 migrateSudokuVariants();
 route();
