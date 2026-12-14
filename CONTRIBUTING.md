@@ -14,10 +14,11 @@ Bug reports, ideas and pull requests are welcome.
 npm install
 npm run dev      # local dev server
 npm test         # unit tests (Vitest)
-npm run build    # type-check + production build into dist/
+npm run build    # type-check + production build into dist/, with the games' web pages
 npm run e2e      # browser tests of the build in dist/ (Playwright; first `npx playwright install chromium`)
 npm run icons    # regenerate PWA icons in public/
-npm run screenshots  # retake the READMEs' screenshots (or `npm run screenshots -- queens` for one game)
+npm run screenshots  # retake the READMEs' screenshots and the games' link previews (or `-- queens` for one game)
+npm run demo     # re-record docs/demo.gif, the Queens clip at the top of the README (needs ffmpeg)
 ```
 
 Run `npm test`, `npm run build` and `npm run e2e` before opening a pull request.
@@ -30,6 +31,7 @@ src/style.css            styles of the app and of what several games share
 src/core/                shell (app bar, timer, undo, check, autosave), worker, input helpers,
                          number pad shared by the number games
 src/core/changelog.ts    the menu's "What's new" list
+src/pages/               the games' web pages (written into dist/ by scripts/pages.mjs)
 src/games/registry.ts    games in menu order
 src/games/<game>/        everything of one game:
                            README.md  its rules, sizes and how its puzzles are generated
@@ -41,6 +43,8 @@ src/games/<game>/        everything of one game:
                            *.test.ts  tests
                            screenshot.png  shown in the READMEs (made by `npm run screenshots`)
 docs/menu.png            the menu, shown in the main README (made by `npm run screenshots`)
+docs/demo.gif            a Queens puzzle being solved, at the top of the main README (made by `npm run demo`)
+public/og/<game>.png     the link preview of each game's web page (made by `npm run screenshots`)
 e2e/                     browser tests of the built app (Playwright)
 ```
 
@@ -56,6 +60,18 @@ opening a mine ends the game, with an option to retry the same board.
 
 The language follows the phone's by default, can be switched with the EN / ES selector on the
 menu, and `?lang=es` (or `?lang=en`) in a link opens the app in that language.
+
+## Web pages
+
+The app has one address, and the games open behind `#/<game>`, which search engines don't see as
+pages of their own. So the build also writes a plain web page per game and language, with its
+rules and example drawings from `guide.ts`, its other names (`aka` in its `index.ts`) and a
+**Play** button into the app: `games/<game>/` in English, `es/juegos/<game>/` in Spanish, an
+index of all the games in each, and `sitemap.xml`. `src/pages/pages.ts` makes them and
+`scripts/pages.mjs` writes them into `dist/` after `vite build`, drawing the examples with the app's
+own code on a stand-in DOM ([happy-dom](https://github.com/capricorn86/happy-dom)) and borrowing its
+stylesheet. The service worker leaves them alone. Each page's link preview is
+`public/og/<game>.png`, made by `npm run screenshots` from the game's screenshot.
 
 ## Puzzle generation
 
@@ -90,7 +106,8 @@ often; each game's `README.md` says how.
 A new game is a folder, `src/games/<game>/`, named after the game's id, with the files listed
 above. The generator, the rules and the Spanish text are found by the folder; the only other code
 to touch is one line in `src/games/registry.ts`, which puts the game on the menu. Also add the
-game to the list in the main `README.md`, and take its screenshot with `npm run screenshots -- <game>`.
+game to the list in the main `README.md`, and take its screenshot with `npm run screenshots -- <game>`,
+which also makes its link preview. Its web page comes with the build.
 
 ## Screenshots
 
@@ -98,7 +115,8 @@ The screenshots in the READMEs are taken by `scripts/screenshots.mjs`, always of
 with the clock stopped, so a picture only changes when the game looks different. When a pull
 request changes how a game looks, or adds one, retake its screenshot with
 `npm run screenshots -- <game>` and commit it; a change to the shared look or the menu retakes
-them all with `npm run screenshots`.
+them all with `npm run screenshots`. The same run remakes each game's link preview in `public/og/`.
+A change to how Queens looks also calls for a new `docs/demo.gif` (`npm run demo`).
 
 ## Deployment
 

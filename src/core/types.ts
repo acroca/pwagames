@@ -30,6 +30,8 @@ export interface GameModule<P extends BasePuzzle = any, S = any> {
   title: string;
   /** One-line pitch on the menu card. */
   blurb: string;
+  /** Other names the game goes by, shown on its web page so that searches for them find it. */
+  aka?: string[];
   /** Inline SVG for the menu card. */
   icon: string;
   variants: Variant[];

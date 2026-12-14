@@ -13,6 +13,11 @@ export interface Change {
  */
 export const CHANGES: Change[] = [
   {
+    date: '2026-12-14',
+    en: 'Every game has its own web page with its rules, good for sharing: find them all at the bottom of the menu.',
+    es: 'Cada juego tiene su propia página web con sus reglas, ideal para compartir: están todas al final del menú.',
+  },
+  {
     date: '2026-12-11',
     en: 'Medium and Hard are told apart properly in 14 games: Medium always needs one idea more than Easy, and Hard is always hard.',
     es: 'Medio y Difícil se distinguen de verdad en 14 juegos: Medio siempre pide una idea más que Fácil, y Difícil siempre es difícil.',
