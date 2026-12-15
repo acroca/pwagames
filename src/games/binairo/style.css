@@ -37,6 +37,11 @@
   background: var(--one);
 }
 
+.board-binairo .cell.clash .bit {
+  outline: 3px dashed var(--bad);
+  outline-offset: 1px;
+}
+
 .board-binairo .cell.wrong .bit {
   outline: 3px solid var(--bad);
   outline-offset: 1px;

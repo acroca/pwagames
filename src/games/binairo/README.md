@@ -11,6 +11,9 @@ the generator change, update it in the same pull request.
 Fill the grid with 0s and 1s. Every row and column holds as many 0s as 1s, never three of the same digit in a
 row, and no two rows or two columns are identical.
 
+While playing, cells that break a rule get a dashed red outline: three of a digit in a row, more than half
+of a line holding one digit, and a complete row or column that copies another one (both lines are marked).
+
 The full rules shown to players, with examples, are in `guide.ts` (English and Spanish).
 
 ## Sizes
