@@ -268,6 +268,44 @@ export function validate(puzzle: Pick<BinairoPuzzle, 'size' | 'givens'>, grid: n
   return new Set(rows).size === n && new Set(cols).size === n;
 }
 
+/**
+ * Cells that visibly break a rule while playing: three of a digit in a row, more than half of a line
+ * holding one digit, and complete lines that copy another complete line in the same direction.
+ */
+export function clashes(n: number, cells: number[]): Set<number> {
+  const bad = new Set<number>();
+  const lines: number[][] = [];
+  for (let a = 0; a < n; a++) {
+    lines.push(Array.from({ length: n }, (_, b) => a * n + b));
+  }
+  for (let a = 0; a < n; a++) {
+    lines.push(Array.from({ length: n }, (_, b) => b * n + a));
+  }
+  for (const line of lines) {
+    for (let b = 0; b + 2 < n; b++) {
+      const v = cells[line[b]];
+      if (v !== EMPTY && cells[line[b + 1]] === v && cells[line[b + 2]] === v) {
+        for (let k = b; k < b + 3; k++) bad.add(line[k]);
+      }
+    }
+    for (const d of [0, 1]) {
+      const own = line.filter((i) => cells[i] === d);
+      if (own.length * 2 > n) for (const i of own) bad.add(i);
+    }
+  }
+  for (const group of [lines.slice(0, n), lines.slice(n)]) {
+    const seen = new Map<string, number[]>();
+    for (const line of group) {
+      if (line.some((i) => cells[i] === EMPTY)) continue;
+      const key = line.map((i) => cells[i]).join('');
+      const twin = seen.get(key);
+      if (twin) for (const i of [...twin, ...line]) bad.add(i);
+      else seen.set(key, line);
+    }
+  }
+  return bad;
+}
+
 /** A random complete grid, built row by row from valid line patterns. */
 function randomSolution(n: number, rng: () => number): number[] {
   const patterns = linePatterns(n);

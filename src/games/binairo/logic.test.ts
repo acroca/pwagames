@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BALANCE,
+  clashes,
   COMBINED,
   DEFAULT_VARIANT,
   EMPTY,
@@ -160,4 +161,31 @@ describe('generate', () => {
       }
     }, 60_000);
   }
+});
+
+describe('clashes', () => {
+  it('flags triples, overfull lines and identical complete lines', () => {
+    expect([...clashes(4, [
+      0, 0, 0, _,
+      _, _, _, _,
+      _, _, _, _,
+      _, _, _, _,
+    ])].sort()).toEqual([0, 1, 2]);
+    expect([...clashes(4, [
+      0, 1, 1, 0,
+      0, 1, 1, 0,
+      _, _, _, _,
+      _, _, _, _,
+    ])].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it('leaves valid and unfinished lines alone', () => {
+    expect(clashes(4, GRID4).size).toBe(0);
+    expect(clashes(4, [
+      0, 1, 1, 0,
+      0, 1, 1, _,
+      _, _, _, _,
+      _, _, _, _,
+    ]).size).toBe(0);
+  });
 });

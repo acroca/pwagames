@@ -3,7 +3,7 @@ import { sizeAxes } from '../../core/difficulty';
 import { cyclePaint } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, EMPTY, SIZES, VARIANTS, type BinairoPuzzle } from './logic';
+import { clashes, DEFAULT_VARIANT, EMPTY, SIZES, VARIANTS, type BinairoPuzzle } from './logic';
 import { t } from '../../core/i18n';
 import './style.css';
 
@@ -42,16 +42,22 @@ export const binairo: GameModule<BinairoPuzzle, BinairoState> = {
     const hint = el('p', 'hint', t('Tap: empty → 0 → 1. Drag to paint.'));
     ctx.toolbar.append(hint);
 
-    const renderCell = (i: number) => {
+    const renderCell = (i: number, clash: Set<number>) => {
       const v = ctx.state.cells[i];
       const cell = cells[i];
       cell.classList.remove('wrong');
+      cell.classList.toggle('clash', clash.has(i));
       cell.classList.toggle('v0', v === 0);
       cell.classList.toggle('v1', v === 1);
       cell.firstElementChild!.textContent = v === EMPTY ? '' : String(v);
       const r = Math.floor(i / size) + 1;
       const c = (i % size) + 1;
       cell.setAttribute('aria-label', `${t('Row {r}, column {c}', { r, c })}: ${v === EMPTY ? t('empty') : v}${givens[i] !== EMPTY ? t(', given') : ''}`);
+    };
+    // A change can make or end a clash anywhere in its row and column, so every cell is redrawn.
+    const render = () => {
+      const clash = clashes(size, ctx.state.cells);
+      cells.forEach((_, i) => renderCell(i, clash));
     };
 
     const stop = cyclePaint({
@@ -62,12 +68,12 @@ export const binairo: GameModule<BinairoPuzzle, BinairoState> = {
       set: (i, v) => (ctx.state.cells[i] = v),
       next: (v) => NEXT[v],
       checkpoint: ctx.checkpoint,
-      changed: renderCell,
+      changed: render,
       commit: ctx.commit,
     });
 
     return {
-      render: () => cells.forEach((_, i) => renderCell(i)),
+      render,
       showMistakes: (wrong) => wrong.forEach((i) => cells[i].classList.add('wrong')),
       destroy: stop,
     };
