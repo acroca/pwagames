@@ -105,9 +105,12 @@ export default defineConfig({
       workbox: {
         // A first visit is served from the cache straight away, as it was when updates applied themselves.
         clientsClaim: true,
+        // Lets the app's pages from before updates waited for the menu take the new version (see the file).
+        importScripts: ['sw-legacy.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
-        // Only link previews, install prompts and stores fetch these pictures; the app never shows them.
-        globIgnores: ['og.png', 'og/**', 'screenshots/**'],
+        // Only link previews, install prompts and stores fetch these pictures; the app never shows them. The service
+        // worker keeps the script it imports itself.
+        globIgnores: ['og.png', 'og/**', 'screenshots/**', 'sw-legacy.js'],
         // The games' web pages and the daily challenge's link (scripts/pages.mjs) are pages of their own, not routes of the app.
         navigateFallbackDenylist: [/\/(games|es\/juegos|daily|es\/reto-diario)\//],
         // Serve the versioned pictures from the precache, which stores them without `?v=`.
