@@ -178,16 +178,61 @@ let current: string | null = null;
 // A new version of the app has been downloaded and waits to take over, which reloads the page. That happens on
 // the menu only: in a game it would land in the middle of a move and drop the Undo history.
 let updateWaiting = false;
+// A new version has taken over: this page asked for it, or another page of the app was from before updates waited
+// for the menu and the service worker moved on for its sake (see public/sw-legacy.js). This page reloads on the menu.
+let updateTookOver = false;
 const updateApp = registerSW({
   immediate: true,
   onNeedRefresh() {
     updateWaiting = true;
     applyUpdate();
   },
+  onRegisteredSW(_url, registration) {
+    if (registration) keepCheckingForUpdates(registration);
+  },
 });
 
 function applyUpdate() {
-  if (updateWaiting && current === '' && !document.querySelector('dialog[open]')) void updateApp(true);
+  if (current !== '' || document.querySelector('dialog[open]')) return;
+  if (updateTookOver) location.reload();
+  else if (updateWaiting) void updateApp(true);
+}
+
+if ('serviceWorker' in navigator) {
+  // On a first visit the service worker takes control of the page as soon as it is ready, which changes nothing on
+  // it; any change after that is a new version.
+  let controlled = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!controlled) {
+      controlled = true;
+      return;
+    }
+    updateTookOver = true;
+    applyUpdate();
+  });
+  // Tell a new service worker that this page will ask for the update itself (see public/sw-legacy.js).
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data?.type === 'pwagames:ping') (e.source as ServiceWorker | null)?.postMessage({ type: 'pwagames:pong' });
+  });
+  navigator.serviceWorker.startMessages();
+}
+
+/** Least time between two looks for a new version. */
+const UPDATE_CHECK_EVERY = 30 * 60_000;
+
+/**
+ * The browser looks for a new version only when the app is opened afresh. A phone keeps it open in the background
+ * for days, so it also looks each time the app comes back to the screen, and every so often while it is on it.
+ */
+function keepCheckingForUpdates(registration: ServiceWorkerRegistration) {
+  let lastCheck = Date.now();
+  const check = () => {
+    if (document.hidden || !navigator.onLine || Date.now() - lastCheck < UPDATE_CHECK_EVERY) return;
+    lastCheck = Date.now();
+    registration.update().catch(() => {});
+  };
+  document.addEventListener('visibilitychange', check);
+  setInterval(check, UPDATE_CHECK_EVERY);
 }
 
 function route() {
