@@ -1025,10 +1025,13 @@ button.primary {
 /* Cage clues in the corner of a cell (Killer Sudoku, Calcudoku) */
 .cage-sum {
   position: absolute;
-  top: 1px;
+  top: 2px;
   left: 2px;
   z-index: 2;
-  padding: 0 1px;
+  /* Opaque, with room round the digits, so the cage's dashed line stops short of them.
+     It starts 2px in, clear of the selected cell's ring. */
+  padding: 0 3px 1px 0;
+  border-bottom-right-radius: 3px;
   background: inherit;
   font-size: calc(var(--cell) * 0.24);
   font-weight: 700;
@@ -1036,7 +1039,7 @@ button.primary {
   pointer-events: none;
 }
 .num-board .has-sum .notes {
-  top: 24%;
+  top: 30%;
   left: 12%;
 }
 
