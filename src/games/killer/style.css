@@ -17,3 +17,11 @@
   stroke-width: 0.03;
   stroke-dasharray: 0.1 0.07;
 }
+/* Notes stay inside the dashed cage lines, which are inset 9% from each side. */
+.board-killer .notes {
+  inset: 13%;
+  font-size: calc(var(--cell) * 0.21);
+}
+.board-killer .has-sum .notes {
+  top: 31%;
+}
