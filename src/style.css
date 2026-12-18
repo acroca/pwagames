@@ -11,6 +11,7 @@
   --accent: #2563eb;
   --accent-fg: #ffffff;
   --highlight: #dbeafe;
+  --sel-mix: 38%;
   --done: #94a3b8;
   --bad: #dc2626;
   --good: #16a34a;
@@ -45,6 +46,7 @@
     --cross: #f87171;
     --accent: #3b82f6;
     --highlight: #1e3a8a;
+    --sel-mix: 62%;
     --done: #475569;
     --bar: #020617;
     --bar-btn: #1e293b;
@@ -693,7 +695,8 @@ button.primary {
   background: color-mix(in srgb, var(--accent) 22%, var(--surface));
 }
 .num-board .cell.sel {
-  background: color-mix(in srgb, var(--accent) 38%, var(--surface));
+  background: color-mix(in srgb, var(--accent) var(--sel-mix), var(--surface));
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .num-board .cell.clash .val {
   color: var(--bad);
