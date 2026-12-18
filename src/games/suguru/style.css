@@ -9,7 +9,7 @@
   background: color-mix(in srgb, var(--accent) 24%, var(--tint));
 }
 .board-suguru .cell.sel {
-  background: color-mix(in srgb, var(--accent) 40%, var(--tint));
+  background: color-mix(in srgb, var(--accent) calc(var(--sel-mix) + 2%), var(--tint));
 }
 .board-suguru .cell.wrong {
   background: color-mix(in srgb, var(--bad) 30%, var(--surface));
