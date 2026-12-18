@@ -10,3 +10,9 @@
   /* Half a pixel up and left keeps the odd-width stroke on whole pixels, over the thin grid line. */
   transform: translate(-0.5px, -0.5px);
 }
+
+/* Every cell's notes go below where a cage clue sits, so they line up across the board. */
+.board-calcudoku .notes {
+  top: 30%;
+  left: 12%;
+}

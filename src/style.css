@@ -1038,10 +1038,6 @@ button.primary {
   line-height: 1;
   pointer-events: none;
 }
-.num-board .has-sum .notes {
-  top: 30%;
-  left: 12%;
-}
 
 /* Language selector */
 .lang-select {
