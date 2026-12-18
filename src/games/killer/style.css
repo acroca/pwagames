@@ -17,3 +17,12 @@
   stroke-width: 0.03;
   stroke-dasharray: 0.1 0.07;
 }
+/* Notes stay inside the dashed cage lines, which are inset 9% from each side. */
+.board-killer .notes,
+.board-killer .has-sum .notes {
+  /* The same box in every cell, below where a cage sum goes, so notes line up across the board. */
+  inset: 31% 15% 12%;
+  /* Above the cage sum, whose opaque background would clip the top row. */
+  z-index: 3;
+  font-size: calc(var(--cell) * 0.19);
+}
