@@ -20,8 +20,10 @@
 /* Notes stay inside the dashed cage lines, which are inset 9% from each side. */
 .board-killer .notes {
   inset: 13%;
+  /* Above the cage sum, whose opaque background would clip the top row. */
+  z-index: 3;
   font-size: calc(var(--cell) * 0.21);
 }
 .board-killer .has-sum .notes {
-  top: 31%;
+  top: 33%;
 }
