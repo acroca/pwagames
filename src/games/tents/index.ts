@@ -2,7 +2,7 @@ import { cellName } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { buildEdgeBoard } from '../../core/edgeboard';
 import { t } from '../../core/i18n';
-import { MARKED, RULED_OUT, markRules, mountMarks, type MarkState } from '../../core/marks';
+import { EMPTY, MARKED, RULED_OUT, markRules, mountMarks, type MarkState } from '../../core/marks';
 import type { GameModule } from '../../core/types';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, type TentsPuzzle } from './logic';
 import './style.css';
@@ -38,6 +38,7 @@ export const tents: GameModule<TentsPuzzle, MarkState> = {
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
   variantAxes: sizeAxes(SIZES),
+  settings: [{ id: 'autoGrass', label: 'Auto-grass the squares around a tent', default: true }],
   ...markRules<TentsPuzzle>(),
 
   mount(ctx) {
@@ -61,6 +62,21 @@ export const tents: GameModule<TentsPuzzle, MarkState> = {
     const render = () => {
       const s = ctx.state.cells;
       const clash = touching(n, s);
+      // Squares around a tent can't hold one: shown as fainter grass, derived and never saved. A tap still pitches a tent.
+      const auto = new Set<number>();
+      if (ctx.setting('autoGrass')) {
+        s.forEach((v, i) => {
+          if (v !== TENT) return;
+          const r = Math.floor(i / n);
+          const c = i % n;
+          for (let rr = Math.max(0, r - 1); rr <= Math.min(n - 1, r + 1); rr++) {
+            for (let cc = Math.max(0, c - 1); cc <= Math.min(n - 1, c + 1); cc++) {
+              const j = rr * n + cc;
+              if (!trees[j] && s[j] === EMPTY) auto.add(j);
+            }
+          }
+        });
+      }
       const rows = new Array(n).fill(0);
       const cols = new Array(n).fill(0);
       s.forEach((v, i) => {
@@ -72,10 +88,11 @@ export const tents: GameModule<TentsPuzzle, MarkState> = {
       eb.cells.forEach((cell, i) => {
         const v = s[i];
         cell.classList.toggle('is-tent', v === TENT);
-        cell.classList.toggle('is-grass', v === GRASS);
+        cell.classList.toggle('is-grass', v === GRASS || auto.has(i));
+        cell.classList.toggle('auto', auto.has(i));
         cell.classList.toggle('clash', clash.has(i));
         cell.classList.remove('wrong');
-        const what = trees[i] ? t('tree') : t(NAMES[v]);
+        const what = trees[i] ? t('tree') : t(auto.has(i) ? 'grass' : NAMES[v]);
         cell.setAttribute('aria-label', `${cellName(n, i)}: ${what}`);
       });
       const mark = (clue: HTMLElement, have: number, want: number) => {

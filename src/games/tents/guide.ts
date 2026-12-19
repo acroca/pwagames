@@ -24,11 +24,13 @@ export const guide: RawGuide = {
     en: [
       'Tap a square to cycle: tent → grass → empty. Grass (a dot) is your own mark for a square you know has no tent.',
       'Drag to apply the same mark to several squares.',
+      'When you pitch a tent, the app adds fainter grass on every empty square around it, diagonals included. Tapping one of those pitches a tent straight away. Settings can switch this off (“Auto-grass the squares around a tent”).',
       'Numbers turn grey when satisfied and red when exceeded. Tents that touch are tinted red.',
     ],
     es: [
       'Toca una casilla para alternar: tienda → hierba → vacía. La hierba (un punto) es tu propia marca para una casilla que sabes que no tiene tienda.',
       'Arrastra para aplicar la misma marca a varias casillas.',
+      'Al plantar una tienda, la app pone hierba más tenue en cada casilla vacía que la rodea, diagonales incluidas. Si tocas una de esas, planta una tienda directamente. Puedes desactivarlo en Ajustes («Poner hierba automática alrededor de las tiendas»).',
       'Los números se ponen grises al cumplirse y rojos si se superan. Las tiendas que se tocan se tiñen de rojo.',
     ],
   },

@@ -29,6 +29,9 @@
 .board-tents .is-grass .grass-dot {
   display: block;
 }
+.board-tents .auto .grass-dot {
+  opacity: 0.4;
+}
 .board-tents .cell.is-tent.clash {
   background: color-mix(in srgb, var(--bad) 35%, var(--surface));
 }
