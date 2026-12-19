@@ -7,4 +7,5 @@ export const es: Record<string, string> = {
   'tree': 'árbol',
   'tent': 'tienda',
   'grass': 'hierba',
+  'Auto-grass the squares around a tent': 'Poner hierba automática alrededor de las tiendas',
 };

@@ -13,6 +13,11 @@ export interface Change {
  */
 export const CHANGES: Change[] = [
   {
+    date: '2026-12-19',
+    en: 'Tents puts grass around every tent you pitch, like the ✕s in Queens. Settings can switch it off.',
+    es: 'Tiendas pone hierba alrededor de cada tienda que plantas, como las ✕ de Reinas. Puedes desactivarlo en Ajustes.',
+  },
+  {
     date: '2026-12-15',
     en: 'Binairo marks broken rules as you play, including two identical rows or columns.',
     es: 'Binairo marca las reglas incumplidas mientras juegas, también dos filas o columnas iguales.',
