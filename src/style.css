@@ -82,14 +82,18 @@ body {
 /*
  * Installed on an iPhone, the page can be laid out shorter than the screen by the height of the status bar, which
  * leaves an empty strip under the toolbar. An installed app has no browser bars, so 100vh is the whole screen.
+ * Only iOS gets this (-webkit-touch-callout is Safari's alone): installed on Android, 100vh can be taller than the
+ * window until a reload, and the bottom row of buttons ends up behind the navigation bar.
  */
-@media (display-mode: standalone) {
-  html,
-  body {
-    height: 100vh;
-  }
-  body {
-    bottom: auto;
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    html,
+    body {
+      height: 100vh;
+    }
+    body {
+      bottom: auto;
+    }
   }
 }
 
