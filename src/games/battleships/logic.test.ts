@@ -15,6 +15,11 @@ import {
   VARIANTS,
   WATER,
   type BattleshipsPuzzle,
+  isEnd,
+  LEFT,
+  openSides,
+  pieceAt,
+  TOP,
 } from './logic';
 
 /** Builds a puzzle from rows of `#` (ship) and `.`; `givens` maps cell index → revealed piece. */
@@ -157,5 +162,19 @@ describe('solveLogic and countSolutions', () => {
 
   it('reports 0 for an impossible puzzle', () => {
     expect(countSolutions({ ...FIXTURE, colCounts: [3, 1, 1, 1, 2, 3] })).toBe(0);
+  });
+});
+
+describe('revealed pieces', () => {
+  it('say where their ship can go on', () => {
+    expect(openSides(SINGLE)).toEqual([false, false, false, false]);
+    expect(openSides(TOP)).toEqual([false, true, false, false]);
+    expect(openSides(MIDDLE)).toEqual([true, true, true, true]);
+    expect(openSides(UNKNOWN)).toEqual([true, true, true, true]);
+    expect([SINGLE, TOP, RIGHT, MIDDLE, UNKNOWN].map(isEnd)).toEqual([false, true, true, false, false]);
+  });
+  it('agree with the ships they are read from', () => {
+    const ships = [true, true, true, false, false, false, true, false, false];
+    expect([0, 1, 2, 6].map((i) => pieceAt(3, ships, i))).toEqual([LEFT, MIDDLE, RIGHT, SINGLE]);
   });
 });

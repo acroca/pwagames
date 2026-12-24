@@ -4,8 +4,8 @@ import { ex, type RawGuide } from '../../core/guideKit';
 export const guide: RawGuide = {
   aim: { en: 'Each number counts the shaded squares around it and its own.', es: 'Cada número cuenta las sombreadas a su alrededor y la suya.' },
   goal: {
-    en: 'Shade squares so that every number matches the shaded squares around it, revealing a picture.',
-    es: 'Sombrea casillas para que cada número coincida con las casillas sombreadas a su alrededor, descubriendo una imagen.',
+    en: 'Shade squares so that every number matches the shaded squares around it.',
+    es: 'Sombrea casillas para que cada número coincida con las casillas sombreadas a su alrededor.',
   },
   rules: {
     en: [

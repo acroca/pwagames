@@ -3,7 +3,7 @@ import { gridPeers, mountPad, newPadState, padFull, padMistakes, padProgress, pa
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { sudokuCells } from '../sudoku';
-import { DEFAULT_VARIANT, VARIANTS, cageOf, type KillerPuzzle } from './logic';
+import { DEFAULT_VARIANT, VARIANTS, cageOf, sumBroken, type KillerPuzzle } from './logic';
 import { t } from '../../core/i18n';
 import './style.css';
 
@@ -93,6 +93,10 @@ export const killer: GameModule<KillerPuzzle, PadState> = {
       peers,
       related: housePeers,
       digitTotal: 9,
+      onChange: () => {
+        const { values } = ctx.state;
+        for (const k of p.cages) cells[k.cells[0]].classList.toggle('bad-sum', sumBroken(k, values));
+      },
     });
   },
 };

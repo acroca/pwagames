@@ -8,6 +8,11 @@
   background: color-mix(in srgb, hsl(var(--h) 80% 55%) 28%, var(--surface));
   border-color: color-mix(in srgb, hsl(var(--h) 80% 45%) 55%, var(--surface));
 }
+/* A pair used twice: a thick red outline as well as the colour. */
+.board-dominosa .cell.clash {
+  border: 3px solid var(--bad);
+  background: color-mix(in srgb, var(--bad) 35%, var(--surface));
+}
 .board-dominosa .cell.jr {
   border-right-color: transparent;
 }
@@ -19,9 +24,6 @@
 }
 .board-dominosa .cell.jt {
   border-top-color: transparent;
-}
-.board-dominosa .cell.placed.clash {
-  background: color-mix(in srgb, var(--bad) 35%, var(--surface));
 }
 .domino-chart {
   display: flex;
@@ -47,5 +49,7 @@
 .domino-chart .tile.dup {
   opacity: 1;
   background: color-mix(in srgb, var(--bad) 35%, var(--surface));
+  border-color: var(--bad);
+  box-shadow: 0 0 0 1px var(--bad);
   text-decoration: none;
 }

@@ -23,12 +23,12 @@ export const guide: RawGuide = {
     en: [
       'Drag from a square onto a neighbouring one to place a domino. A domino that was in the way is removed.',
       'Tap a domino to remove it.',
-      'Dominoes are colored by their number pair. A pair used twice turns red, and used pairs fade in the list.',
+      'Dominoes are colored by their number pair. A pair used twice gets a red outline, and used pairs fade in the list.',
     ],
     es: [
       'Arrastra de una casilla a una vecina para colocar un dominó. Si había un dominó en medio, se quita.',
       'Toca un dominó para quitarlo.',
-      'Los dominós se colorean según su pareja de números. Una pareja usada dos veces se pone roja, y las usadas se atenúan en la lista.',
+      'Los dominós se colorean según su pareja de números. Una pareja usada dos veces se rodea de rojo, y las usadas se atenúan en la lista.',
     ],
   },
   examples: [

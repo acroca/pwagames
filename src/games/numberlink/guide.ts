@@ -23,12 +23,12 @@ export const guide: RawGuide = {
     en: [
       'Drag from a number, or from any square of its path, through other squares to paint them in its color.',
       'Dragging over another path replaces it. A drag that starts on an empty square erases, and a tap on a path square clears it.',
-      'A number gets a glow ring once its pair is connected.',
+      'A number gets a glow ring once its color makes a single path between the two, with no branches or loose squares.',
     ],
     es: [
       'Arrastra desde un número, o desde cualquier casilla de su camino, por otras casillas para pintarlas de su color.',
       'Arrastrar sobre otro camino lo sustituye. Si empiezas en una casilla vacía, borra; y un toque en una casilla de un camino la limpia.',
-      'Un número se rodea de un halo cuando su pareja está conectada.',
+      'Un número se rodea de un halo cuando su color forma un solo camino entre los dos, sin ramas ni casillas sueltas.',
     ],
   },
   examples: [
@@ -42,12 +42,14 @@ export const guide: RawGuide = {
     en: [
       'An empty square with only two open neighbours is a corridor: the path enters through one and leaves through the other. Empty corners of the grid are always like that.',
       'A number with a single open neighbour starts its path there.',
+      'Two equal numbers side by side don’t always join directly: sometimes their path goes the long way round to fill squares.',
       'Don’t wall off an area with no numbers in it: no path could fill it.',
       'Easy puzzles have more pairs, so shorter paths, and the tips above are enough. Medium ones have fewer pairs, and Hard ones fewer still, with long winding paths: when you get stuck, try a step and take it back if it leaves a square that no path can reach.',
     ],
     es: [
       'Una casilla vacía con solo dos vecinas abiertas es un pasillo: el camino entra por una y sale por la otra. Las esquinas vacías de la cuadrícula siempre son así.',
       'Un número con una sola vecina abierta empieza su camino por ella.',
+      'Que dos números iguales estén pegados no significa que se unan directamente: a veces su camino da un rodeo para llenar casillas.',
       'No dejes encerrada una zona sin números: ningún camino podría llenarla.',
       'Los fáciles tienen más parejas y por tanto caminos más cortos, y bastan los consejos anteriores. Los medios tienen menos parejas y los difíciles aún menos, con caminos largos y sinuosos: cuando te atasques, prueba un paso y deshazlo si deja alguna casilla a la que ningún camino puede llegar.',
     ],

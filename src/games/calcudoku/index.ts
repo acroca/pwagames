@@ -3,7 +3,7 @@ import { gridPeers, mountPad, newPadState, padFull, padMistakes, padProgress, pa
 import { regionWalls } from '../../core/regions';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, SIZES, VARIANTS, cageOf, opSymbol, type CalcudokuPuzzle } from './logic';
+import { DEFAULT_VARIANT, SIZES, VARIANTS, cageBroken, cageOf, opSymbol, type CalcudokuPuzzle } from './logic';
 import { t } from '../../core/i18n';
 import './style.css';
 
@@ -67,6 +67,10 @@ export const calcudoku: GameModule<CalcudokuPuzzle, PadState> = {
       locked: (i) => givens[i] !== 0,
       peers: gridPeers(n),
       digitTotal: n,
+      onChange: () => {
+        const { values } = ctx.state;
+        for (const k of p.cages) cells[k.cells[0]].classList.toggle('bad-sum', cageBroken(k, values));
+      },
     });
   },
 };

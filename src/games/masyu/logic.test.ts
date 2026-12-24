@@ -16,6 +16,8 @@ import {
   vEdge,
   VARIANTS,
   WHITE,
+  edgeCells,
+  pearlBroken,
 } from './logic';
 
 const edges = (n: number, on: number[]): boolean[] => {
@@ -169,5 +171,40 @@ describe('solveLogic and countSolutions', () => {
 
   it('reports 0 for an impossible puzzle', () => {
     expect(countSolutions(puzzle(3, { 4: BLACK }))).toBe(0);
+  });
+});
+
+describe('pearlBroken', () => {
+  const n = 6;
+  /** Lines through the given cells, in order. */
+  const draw = (...cells: number[]) => {
+    const line = new Array<boolean>(edgeCount(n)).fill(false);
+    for (let k = 1; k < cells.length; k++) {
+      const pair = [cells[k - 1], cells[k]].sort((a, b) => a - b).join();
+      line[line.findIndex((_, e) => edgeCells(n, e).join() === pair)] = true;
+    }
+    return line;
+  };
+  const pearlAt = (i: number, kind: number) => ({ size: n, pearls: Array.from({ length: n * n }, (_, j) => (j === i ? kind : NONE)) });
+
+  it('marks a black pearl that is passed straight or turns again right next to it', () => {
+    const p = pearlAt(0, BLACK);
+    expect(pearlBroken(p, draw(2, 1, 0, 6, 12), 0)).toBe(false);
+    expect(pearlBroken(p, draw(1, 0, 6), 0)).toBe(false);
+    expect(pearlBroken(p, draw(7, 1, 0), 0)).toBe(true);
+    expect(pearlBroken(pearlAt(1, BLACK), draw(0, 1, 2), 1)).toBe(true);
+  });
+  it('marks a white pearl that is turned on or has straight lines on both sides', () => {
+    const p = pearlAt(2, WHITE);
+    expect(pearlBroken(p, draw(1, 2, 3), 2)).toBe(false);
+    expect(pearlBroken(p, draw(0, 1, 2, 3, 9), 2)).toBe(false);
+    expect(pearlBroken(p, draw(0, 1, 2, 3, 4), 2)).toBe(true);
+    expect(pearlBroken(p, draw(1, 2, 8), 2)).toBe(true);
+  });
+  it('never marks a pearl on the solution', () => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const p = generate('6e', seed);
+      p.pearls.forEach((kind, i) => kind !== NONE && expect(pearlBroken(p, p.solution, i)).toBe(false));
+    }
   });
 });

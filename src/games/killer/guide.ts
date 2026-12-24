@@ -23,10 +23,12 @@ export const guide: RawGuide = {
     en: [
       'Tap a square, then a number on the pad. Tap the same number again (or ⌫) to clear it.',
       'Turn on Notes to pencil in candidates. Entering a digit removes it from the notes in its row, column, box and cage.',
+      'A digit that repeats in its row, column, box or cage turns red. A cage’s sum turns red when its digits go over it, or when the cage is full and doesn’t add up.',
     ],
     es: [
       'Toca una casilla y luego un número del teclado. Toca el mismo número otra vez (o ⌫) para borrarlo.',
       'Activa Notas para anotar candidatos. Al poner un dígito se quita de las notas de su fila, columna, caja y jaula.',
+      'Un dígito que se repite en su fila, columna, caja o jaula se pone rojo. La suma de una jaula se pone roja si sus dígitos se pasan, o si está llena y no cuadra.',
     ],
   },
   examples: [

@@ -11,4 +11,5 @@ export const es: Record<string, string> = {
   'crossed out': 'tachada',
   '{n} numbers left': 'Quedan {n} números',
   'No pairs left. Add the remaining numbers again, or undo.': 'No quedan parejas. Vuelve a añadir los números que quedan, o deshaz.',
+  'This pair can go, but no way to clear the whole sheet was found from here. You can undo some moves.': 'Esta pareja se puede tachar, pero desde aquí no se ha encontrado cómo vaciar la hoja. Puedes deshacer jugadas.',
 };

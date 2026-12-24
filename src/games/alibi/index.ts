@@ -63,7 +63,7 @@ function phrase(p: AlibiPuzzle, clue: Clue): (string | HTMLElement)[] {
     case 'col':
       return [t('was in the same column as {object}', { object: object() })];
     case 'clear':
-      return [t('had no object next to them')];
+      return [t('had no object next to them in the room')];
     case 'outer':
       return [t('was touching an outside wall')];
     case 'alone':

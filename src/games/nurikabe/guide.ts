@@ -30,8 +30,8 @@ export const guide: RawGuide = {
   examples: [
     ex(
       { grid: ['2 :dot #', '# # #', '1 # 1'], mark: 'ok' },
-      'A solved 3×3. The 2 and the dotted square next to it make an island of two; each 1 is an island on its own. The dark sea is in one piece and has no 2×2 block.',
-      'Un 3×3 resuelto. El 2 y la casilla con punto de al lado forman una isla de dos; cada 1 es una isla por sí solo. El mar oscuro está en una sola pieza y no tiene ningún bloque de 2×2.',
+      'A solved 3×3. The 2 and the dotted square next to it make an island of two; each 1 is an island on its own. The sea (the filled squares) is in one piece and has no 2×2 block.',
+      'Un 3×3 resuelto. El 2 y la casilla con punto de al lado forman una isla de dos; cada 1 es una isla por sí solo. El mar (las casillas rellenas) está en una sola pieza y no tiene ningún bloque de 2×2.',
     ),
     ex(
       { grid: ['2 :dot #! #!', '# # #! #!'], mark: 'bad' },

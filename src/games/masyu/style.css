@@ -43,10 +43,10 @@
   stroke-width: 0.06;
 }
 .board-masyu .pearl.black {
-  fill: var(--fg);
+  fill: var(--pearl-black);
 }
 .board-masyu .pearl.white {
-  fill: var(--surface);
+  fill: var(--pearl-white);
 }
 .board-masyu .pearl.bad {
   stroke: var(--bad);

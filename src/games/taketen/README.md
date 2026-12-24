@@ -31,6 +31,11 @@ ready-made pairs. For those two, six sheets are built and a few careless games (
 played on each: Easy keeps the sheet where they strand the fewest numbers, Hard the one where they strand the
 most.
 
+## Hint
+
+While the sheet is one the stored moves pass through, Hint gives their next pair. Otherwise `clearingMoves` looks for
+another way to clear it, for a second or so; if it finds none, Hint shows any open pair and says so.
+
 ## Files
 
 - `logic.ts`: generator and solvers (no DOM: it runs in the worker)

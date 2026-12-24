@@ -9,6 +9,7 @@ import {
   validate,
   VARIANTS,
   type KillerPuzzle,
+  sumBroken,
 } from './logic';
 
 const GRID = '534678912672195348198342567859761423426853791713924856961537284287419635345286179'
@@ -244,4 +245,15 @@ describe('solveLogic techniques', () => {
     broken.cages[0].sum = 2;
     expect(solveLogic(broken).solved).toBe(false);
   });
+});
+
+describe('sumBroken', () => {
+  const cage = { cells: [0, 1], sum: 10 };
+  it.each([
+    [[1, 3], true],
+    [[4, 6], false],
+    [[1, 0], false],
+    [[0, 0], false],
+  ])('%j: %s', (values, broken) => expect(sumBroken(cage, values)).toBe(broken));
+  it('speaks up as soon as the digits go over', () => expect(sumBroken({ cells: [0, 1, 2], sum: 10 }, [9, 5, 0])).toBe(true));
 });

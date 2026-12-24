@@ -10,14 +10,14 @@ export const guide: RawGuide = {
   rules: {
     en: [
       'The loop moves horizontally or vertically from the centre of a square to the centre of the next, never crossing itself or branching.',
-      'Black (filled) pearl: the loop turns on the pearl, and then goes straight through the next square on both sides.',
-      'White (hollow) pearl: the loop goes straight through the pearl, and turns in the square just before it, just after it, or both.',
+      'Black pearl: the loop turns on the pearl, and then goes straight through the next square on both sides.',
+      'White pearl: the loop goes straight through the pearl, and turns in the square just before it, just after it, or both.',
       'The loop doesn’t have to visit the squares without a pearl.',
     ],
     es: [
       'El bucle se mueve en horizontal o vertical del centro de una casilla al centro de la siguiente, sin cruzarse ni ramificarse.',
-      'Perla negra (rellena): el bucle gira en la perla, y después sigue recto por la casilla siguiente en ambos lados.',
-      'Perla blanca (hueca): el bucle pasa recto por la perla, y gira en la casilla justo anterior, en la justo posterior o en ambas.',
+      'Perla negra: el bucle gira en la perla, y después sigue recto por la casilla siguiente en ambos lados.',
+      'Perla blanca: el bucle pasa recto por la perla, y gira en la casilla justo anterior, en la justo posterior o en ambas.',
       'El bucle no tiene que pasar por las casillas sin perla.',
     ],
   },

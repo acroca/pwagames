@@ -4,7 +4,7 @@ import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { BLACK, cellEdges, DEFAULT_VARIANT, edgeCells, edgeCount, NONE, SIZES, VARIANTS, type MasyuPuzzle } from './logic';
+import { BLACK, cellEdges, DEFAULT_VARIANT, edgeCells, edgeCount, NONE, pearlBroken, SIZES, VARIANTS, type MasyuPuzzle } from './logic';
 import './style.css';
 
 const EMPTY = 0;
@@ -70,11 +70,7 @@ export const masyu: GameModule<MasyuPuzzle, MasyuState> = {
       edgeEls.forEach((g, e) => g.setAttribute('class', `edge${s[e] === LINE ? ' on' : s[e] === CROSS ? ' off' : ''}`));
       pearlEls.forEach((node, i) => {
         if (!node) return;
-        const [u, d, l, r] = cellEdges(n, i).map((e) => e >= 0 && s[e] === LINE);
-        const degree = [u, d, l, r].filter(Boolean).length;
-        const straight = (u && d) || (l && r);
-        const bent = (u || d) && (l || r);
-        const bad = degree > 2 || (pearls[i] === BLACK ? straight : bent);
+        const bad = pearlBroken(ctx.puzzle, s.map((v) => v === LINE), i);
         node.setAttribute('class', `pearl ${pearls[i] === BLACK ? 'black' : 'white'}${bad ? ' bad' : ''}`);
       });
     };

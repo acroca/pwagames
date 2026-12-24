@@ -16,6 +16,8 @@
   --bad: #dc2626;
   --good: #16a34a;
   --given: #e2e8f0;
+  --pearl-black: #0b1120;
+  --pearl-white: #f8fafc;
   --fav: #e11d48;
   /* App bar sits under the iOS status bar, whose text is always white. */
   --bar: #0f172a;
@@ -1056,6 +1058,10 @@ button.primary {
   line-height: 1;
   pointer-events: none;
 }
+/* The cage breaks its sum or target. */
+.cell.bad-sum .cage-sum {
+  color: var(--bad);
+}
 
 /* Language selector */
 .lang-select {
@@ -1366,7 +1372,6 @@ button.primary {
 }
 
 .ex-node,
-.ex-pearl-black,
 .ex-ship {
   fill: var(--fill);
 }
@@ -1380,9 +1385,18 @@ button.primary {
   stroke-width: 0.06;
 }
 
+/* Masyu's pearls are black and white in both themes, as the rules call them. */
+.ex-pearl-black {
+  fill: var(--pearl-black);
+}
+
 .ex-pearl-white {
-  fill: var(--surface);
-  stroke: var(--fill);
+  fill: var(--pearl-white);
+}
+
+.ex-pearl-black,
+.ex-pearl-white {
+  stroke: var(--fg);
   stroke-width: 0.07;
 }
 

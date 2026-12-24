@@ -136,6 +136,12 @@ export function cageOf(puzzle: KillerPuzzle): number[] {
   return out;
 }
 
+/** Whether the digits in a cage already go over its sum, or fill it without adding up. */
+export function sumBroken({ cells, sum }: KillerCage, values: number[]): boolean {
+  const total = cells.reduce((n, i) => n + values[i], 0);
+  return total > sum || (total !== sum && cells.every((i) => values[i] !== 0));
+}
+
 const restrict = (ctx: Ctx, i: number, mask: number) => {
   const v = ctx.cand[i] & mask;
   if (v === ctx.cand[i]) return;

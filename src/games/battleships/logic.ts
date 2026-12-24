@@ -16,6 +16,9 @@ export const LEFT = 5;
 export const RIGHT = 6;
 export const MIDDLE = 7;
 
+/** Where the ship of a revealed piece goes on: [up, down, left, right]. A middle piece can lie either way. */
+const GOES: Record<number, number[]> = { [SINGLE]: [0, 0, 0, 0], [TOP]: [0, 1, 0, 0], [BOTTOM]: [1, 0, 0, 0], [LEFT]: [0, 0, 0, 1], [RIGHT]: [0, 0, 1, 0] };
+
 export interface BattleshipsPuzzle {
   size: number;
   /** `fleet[k]` = number of ships of length k + 1. */
@@ -232,8 +235,7 @@ function startDoms(p: Shape): Doms {
     }
     d[i] = YES;
     // Which of the four neighbours (up, down, left, right) continue the ship.
-    const goes: Record<number, number[]> = { [SINGLE]: [0, 0, 0, 0], [TOP]: [0, 1, 0, 0], [BOTTOM]: [1, 0, 0, 0], [LEFT]: [0, 0, 0, 1], [RIGHT]: [0, 0, 1, 0] };
-    const want = goes[g];
+    const want = GOES[g];
     if (!want) return;
     DIRS.forEach(([dr, dc], k) => {
       const rr = r + dr;
@@ -366,8 +368,14 @@ function placeFleet(rng: Rng, n: number, fleet: number[]): boolean[] | null {
   return grid;
 }
 
+/** Whether a revealed piece is an end of a longer ship, which goes on in one known direction. */
+export const isEnd = (given: number): boolean => given in GOES && given !== SINGLE;
+
+/** The sides [up, down, left, right] on which a cell's ship can go on, given what it reveals. */
+export const openSides = (given: number): boolean[] => (GOES[given] ?? [1, 1, 1, 1]).map(Boolean);
+
 /** What a revealed ship cell looks like in `ships`. */
-function pieceAt(n: number, ships: boolean[], i: number): number {
+export function pieceAt(n: number, ships: boolean[], i: number): number {
   const r = Math.floor(i / n);
   const c = i % n;
   const at = (rr: number, cc: number) => rr >= 0 && rr < n && cc >= 0 && cc < n && ships[rr * n + cc];

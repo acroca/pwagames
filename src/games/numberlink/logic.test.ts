@@ -3,6 +3,7 @@ import { edgeCells, edgeCount } from '../masyu/logic';
 import {
   coloursOf, countSolutions, DEFAULT_VARIANT, generate, hardLookaheads, type NumberlinkPuzzle, SIZES, solveLogic,
   validate, VARIANTS,
+  isPath,
 } from './logic';
 
 /** Links drawn along the given cell paths. */
@@ -120,5 +121,25 @@ describe('solveLogic and countSolutions', () => {
   it('reports 0 for an impossible puzzle', () => {
     // Opposite corners of a 2×2 board: the path cannot also cover the other two cells.
     expect(countSolutions(puzzle(2, { 0: 1, 3: 1 }))).toBe(0);
+  });
+});
+
+describe('isPath', () => {
+  // The two 1s are side by side; the 2s are the other two corners.
+  const p = { size: 3, pairs: 2, ends: [1, 1, 0, 0, 0, 0, 2, 0, 2] };
+  it('takes one path through every square of the colour', () => {
+    expect(isPath(p, [1, 1, 0, 1, 1, 0, 2, 2, 2], 1)).toBe(true);
+    expect(isPath(p, [1, 1, 0, 1, 1, 0, 2, 2, 2], 2)).toBe(true);
+  });
+  it('refuses branches, loose squares and gaps', () => {
+    expect(isPath(p, [1, 1, 0, 0, 1, 0, 2, 0, 2], 1)).toBe(false);
+    expect(isPath(p, [1, 1, 0, 0, 0, 1, 2, 0, 2], 1)).toBe(false);
+    expect(isPath(p, [1, 1, 0, 0, 0, 0, 2, 0, 2], 2)).toBe(false);
+  });
+  it('accepts every path of a solution, even one that touches itself', () => {
+    for (const { id } of VARIANTS) {
+      const q = generate(id, 7);
+      for (let k = 1; k <= q.pairs; k++) expect(isPath(q, q.solution, k)).toBe(true);
+    }
   });
 });

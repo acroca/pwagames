@@ -4,7 +4,7 @@ import { t } from '../../core/i18n';
 import { cyclePaint } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { BOTTOM, DEFAULT_VARIANT, LEFT, MIDDLE, RIGHT, SIZES, TOP, UNKNOWN, VARIANTS, WATER, type BattleshipsPuzzle } from './logic';
+import { DEFAULT_VARIANT, isEnd, MIDDLE, openSides, pieceAt, SIZES, UNKNOWN, VARIANTS, WATER, type BattleshipsPuzzle } from './logic';
 import './style.css';
 
 const EMPTY = 0;
@@ -19,33 +19,37 @@ export interface BattleshipsState {
 
 const initial = (p: BattleshipsPuzzle): number[] => p.givens.map((g) => (g === UNKNOWN ? EMPTY : g === WATER ? SEA : SHIP));
 
-/** Directions a revealed piece implies the ship continues in: [up, down, left, right]. */
-const IMPLIED: Record<number, boolean[]> = {
-  [TOP]: [false, true, false, false],
-  [BOTTOM]: [true, false, false, false],
-  [LEFT]: [false, false, false, true],
-  [RIGHT]: [false, false, true, false],
-};
+/** Steps to the squares above, below, left and right, in the order `openSides` uses. */
+const SIDES = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+const OPPOSITE = [1, 0, 3, 2];
 
-/** Lengths of the ships the player has drawn and closed off with water (or the board edge). */
-function finished(n: number, cells: number[]): number[] {
+/**
+ * Lengths of the ships the player has drawn and closed off with water (or the board edge). A ship that would need a
+ * revealed piece to have another shape doesn't count.
+ */
+function finished(n: number, cells: number[], givens: number[]): number[] {
   const out: number[] = [];
   const closed = (r: number, c: number) => r < 0 || r >= n || c < 0 || c >= n || cells[r * n + c] === SEA;
   const ship = (r: number, c: number) => r >= 0 && r < n && c >= 0 && c < n && cells[r * n + c] === SHIP;
+  const ships = cells.map((v) => v === SHIP);
+  const add = (from: number, step: number, len: number) => {
+    const run = Array.from({ length: len }, (_, k) => from + k * step);
+    if (run.every((i) => givens[i] === UNKNOWN || givens[i] === pieceAt(n, ships, i))) out.push(len);
+  };
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       if (!ship(r, c)) continue;
       const [u, l, d, rt] = [ship(r - 1, c), ship(r, c - 1), ship(r + 1, c), ship(r, c + 1)];
       if (!u && !l && !d && !rt) {
-        if (closed(r - 1, c) && closed(r + 1, c) && closed(r, c - 1) && closed(r, c + 1)) out.push(1);
+        if (closed(r - 1, c) && closed(r + 1, c) && closed(r, c - 1) && closed(r, c + 1)) add(r * n + c, 1, 1);
       } else if (!l && rt && !u && !d) {
         let e = c;
         while (ship(r, e + 1)) e++;
-        if (closed(r, c - 1) && closed(r, e + 1)) out.push(e - c + 1);
+        if (closed(r, c - 1) && closed(r, e + 1)) add(r * n + c, 1, e - c + 1);
       } else if (!u && d && !l && !rt) {
         let e = r;
         while (ship(e + 1, c)) e++;
-        if (closed(r - 1, c) && closed(e + 1, c)) out.push(e - r + 1);
+        if (closed(r - 1, c) && closed(e + 1, c)) add(r * n + c, n, e - r + 1);
       }
     }
   }
@@ -114,8 +118,15 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
         if (v === SHIP) {
           rows[r]++;
           cols[c]++;
-          const imp = IMPLIED[givens[i]] ?? [false, false, false, false];
-          const [u, d, l, rt] = [shipAt(r - 1, c) || imp[0], shipAt(r + 1, c) || imp[1], shipAt(r, c - 1) || imp[2], shipAt(r, c + 1) || imp[3]];
+          // A revealed piece keeps its shape whatever is put next to it, and the square that contradicts it is marked.
+          const mine = openSides(givens[i]);
+          let refused = false;
+          const [u, d, l, rt] = SIDES.map(([dr, dc], k) => {
+            if (!mine[k] || !shipAt(r + dr, c + dc)) return mine[k] && isEnd(givens[i]);
+            const open = openSides(givens[(r + dr) * n + c + dc])[OPPOSITE[k]];
+            refused ||= !open;
+            return open;
+          });
           const pad = 3;
           const el0 = cell.firstElementChild as HTMLElement;
           el0.style.inset = `${u ? 0 : pad}px ${rt ? 0 : pad}px ${d ? 0 : pad}px ${l ? 0 : pad}px`;
@@ -123,8 +134,10 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
           const rad = (a: boolean, b: boolean) => (a || b || givens[i] === MIDDLE ? '0' : '50%');
           el0.style.borderRadius = `${rad(u, l)} ${rad(u, rt)} ${rad(d, rt)} ${rad(d, l)}`;
           clash =
-            shipAt(r - 1, c - 1) || shipAt(r - 1, c + 1) || shipAt(r + 1, c - 1) || shipAt(r + 1, c + 1) ||
-            ((shipAt(r, c - 1) || shipAt(r, c + 1)) && (shipAt(r - 1, c) || shipAt(r + 1, c)));
+            givens[i] === UNKNOWN &&
+            (refused ||
+              shipAt(r - 1, c - 1) || shipAt(r - 1, c + 1) || shipAt(r + 1, c - 1) || shipAt(r + 1, c + 1) ||
+              ((shipAt(r, c - 1) || shipAt(r, c + 1)) && (shipAt(r - 1, c) || shipAt(r + 1, c))));
         }
         cell.classList.toggle('clash', clash);
         cell.setAttribute('aria-label', `${t('Row {r}, column {c}', { r: r + 1, c: c + 1 })}: ${t(NAMES[v])}${givens[i] !== UNKNOWN ? `, ${t('given')}` : ''}`);
@@ -136,7 +149,7 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
       eb.top.forEach((c, k) => mark(c, cols[k], colCounts[k]));
       eb.left.forEach((c, k) => mark(c, rows[k], rowCounts[k]));
       const have = new Array(fleet.length + 1).fill(0);
-      for (const len of finished(n, s)) if (len <= fleet.length) have[len]++;
+      for (const len of finished(n, s, givens)) if (len <= fleet.length) have[len]++;
       const solved = battleships.isSolved(ctx.puzzle, ctx.state);
       for (const { len, nth, node } of fleetShips) node.classList.toggle('found', solved || nth < have[len]);
     };
