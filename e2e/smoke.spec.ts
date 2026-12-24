@@ -1,5 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { WHITE } from '../src/games/lightup/logic';
 
 const GAMES = readdirSync(new URL('../src/games', import.meta.url), { withFileTypes: true })
   .filter((d) => d.isDirectory())
@@ -242,4 +243,83 @@ test('the games’ web pages lead to today’s challenge, whichever game it is',
   await expect(page).toHaveURL(/#\/sudoku\/daily$/);
   await expect(page.locator('.board-sudoku')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#game-meta')).toHaveText(/^Daily #\d+$/);
+});
+
+const saved = (page: Page, game: string) => page.evaluate((id) => JSON.parse(localStorage.getItem(`pwagames:game:${id}`)!), game);
+
+/** Drags with the mouse over cells of a board, by index. */
+const drag = async (page: Page, board: string, path: number[]) => {
+  for (const [k, i] of path.entries()) {
+    const box = (await page.locator(`${board} [data-i="${i}"]`).boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+    if (k === 0) await page.mouse.down();
+  }
+  await page.mouse.up();
+};
+
+test('a game starts on an easy puzzle, until one has been solved', async ({ page }) => {
+  await open(page, 'queens');
+  expect((await saved(page, 'queens')).variant).toBe('7e');
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.removeItem('pwagames:game:queens');
+    localStorage.setItem('pwagames:best', JSON.stringify({ 'queens:7e': 60000 }));
+  });
+  await page.reload();
+  await open(page, 'queens');
+  expect((await saved(page, 'queens')).variant).toBe('8');
+});
+
+test('a drag fills empty squares only, and a drag of bulbs leaves dots', async ({ page }) => {
+  await open(page, 'lightup');
+  const { size, clues } = (await saved(page, 'lightup')).puzzle as { size: number; clues: number[] };
+  // Three squares in a row with no wall among them.
+  const at = clues.findIndex((_, i) => i % size < size - 2 && [i, i + 1, i + 2].every((j) => clues[j] === WHITE));
+  const cells = async () => ((await saved(page, 'lightup')).state.cells as number[]).slice(at, at + 3);
+  await page.locator(`.board-lightup [data-i="${at + 1}"]`).click();
+  expect(await cells()).toEqual([0, 1, 0]);
+  await drag(page, '.board-lightup', [at, at + 1, at + 2]);
+  expect(await cells()).toEqual([2, 1, 2]);
+  // One stroke, one step back.
+  await page.click('#undo');
+  expect(await cells()).toEqual([0, 1, 0]);
+});
+
+test('the goal stands under the board, and a full board that is wrong says so', async ({ page }) => {
+  await open(page, 'binairo');
+  const status = page.locator('#status');
+  await expect(status).toHaveText('As many 0s as 1s in every line, never three together.');
+  await page.locator('#back').click();
+  await page.evaluate(() => {
+    const key = 'pwagames:game:binairo';
+    const save = JSON.parse(localStorage.getItem(key)!);
+    const { givens, solution } = save.puzzle;
+    const cells = [...solution];
+    const free = givens.findIndex((g: number) => g < 0);
+    cells[free] = 1 - cells[free];
+    localStorage.setItem(key, JSON.stringify({ ...save, state: { cells } }));
+  });
+  await open(page, 'binairo');
+  await expect(status).toHaveText('It’s complete, but something doesn’t fit. Try Check.');
+  await page.click('#check');
+  await expect(status).toHaveText('1 mistake found');
+  await expect(status).toHaveText('It’s complete, but something doesn’t fit. Try Check.', { timeout: 5000 });
+});
+
+test('a number tapped with no square picked explains itself, and the pad fits a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('pwagames:best', JSON.stringify({ 'skyscrapers:5': 1 })));
+  await open(page, 'skyscrapers');
+  await page.click('#more');
+  await page.getByRole('radio', { name: '6×6' }).click();
+  await page.getByRole('button', { name: 'New puzzle' }).click();
+  await expect(page.locator('.board-skyscrapers .cell')).not.toHaveCount(0);
+  await expect(page.locator('.pad-btn')).toHaveCount(7);
+  const erase = (await page.locator('.pad-erase').boundingBox())!;
+  expect(erase.x + erase.width).toBeLessThanOrEqual(360);
+  await page.locator('.pad-btn').first().click();
+  await expect(page.locator('#status')).toHaveText('Tap a square first.');
+  // Asking twice doesn't leave the message there for good.
+  await page.locator('.pad-btn').first().click();
+  await expect(page.locator('#status')).toHaveClass(/aim/, { timeout: 5000 });
 });

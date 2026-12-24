@@ -3,11 +3,12 @@ import { dailyNumber, dailySeed, hintsText, shareText } from './daily';
 import { DAILY_DIR } from '../pages/dirs';
 import { cancelGeneration, generatePuzzle, preparePuzzle, takePrepared } from './generate';
 import { openGuide } from './guide';
+import { guideFor } from './guides';
 import { lang, t } from './i18n';
 import { randomSeed } from './rng';
 import { keepStorage, load, save } from './storage';
 import type { BasePuzzle, GameContext, GameModule, GameView } from './types';
-import { axisPicks, el, formatResult, formatTime, variantLabel } from './util';
+import { axisPicks, el, firstVariant, formatResult, formatTime, variantLabel } from './util';
 
 const MAX_HISTORY = 300;
 /** Only show the spinner if generation is noticeably slow. */
@@ -39,6 +40,9 @@ export const BEST_KEY = 'best';
 export function bestTimes(): Record<string, number> {
   return load<Record<string, number>>(BEST_KEY) ?? {};
 }
+
+/** Whether the player has ever solved this game. Someone who has isn't a newcomer, even with no puzzle in progress. */
+const hasWon = (id: string) => Object.keys(bestTimes()).some((key) => key.startsWith(`${id}:`));
 
 export function loadSession(game: GameModule, key = sessionKey(game.id)): Saved | null {
   const saved = load<Saved>(key);
@@ -112,7 +116,7 @@ export class GameScreen {
     Object.assign(this.settings, load<Record<string, boolean>>(settingsKey(game.id)) ?? {});
     const saved = loadSession(game, this.key(game));
     if (saved && (!daily || saved.day === dailyNumber())) this.start(saved);
-    else void this.newPuzzle(game.defaultVariant);
+    else void this.newPuzzle(daily || hasWon(game.id) ? game.defaultVariant : firstVariant(game));
   }
 
   close() {
@@ -224,6 +228,7 @@ export class GameScreen {
         this.applyFit();
       },
       setting: (id) => !!this.settings[id],
+      tell: (text) => this.setStatus(text, '', 2500),
       replacePuzzle: (puzzle, state) => {
         if (!this.session) return;
         this.session.puzzle = puzzle;
@@ -411,12 +416,25 @@ export class GameScreen {
     this.addStatusAction(t('New puzzle'), () => void this.newPuzzle(session.variant), true);
   }
 
+  /** Shows a message under the board. With none, the line goes back to what the board itself calls for. */
   private setStatus(text: string, tone = '', clearAfter = 0) {
     clearTimeout(this.statusTimer);
+    if (!text) [text, tone] = this.standingStatus();
+    // Left alone when it already says this, so that a screen reader doesn't read the goal out after every move.
+    if (!clearAfter && this.statusEl.className === `status ${tone}` && this.statusEl.textContent === text) return;
     this.statusEl.replaceChildren();
     this.statusEl.className = `status ${tone}`;
     if (text) this.statusEl.append(el('span', '', text));
     if (clearAfter) this.statusTimer = window.setTimeout(() => this.setStatus(''), clearAfter);
+  }
+
+  /** What stands under the board while there is no message: that a full board is wrong, or else the game's goal. */
+  private standingStatus(): [text: string, tone: string] {
+    const { game, session } = this;
+    if (!game || !session || this.finished) return ['', ''];
+    const done = game.looksDone?.(session.puzzle, session.state);
+    if (done) return [typeof done === 'string' ? done : t('It’s complete, but something doesn’t fit. Try Check.'), 'bad'];
+    return [guideFor(game.id, lang())?.aim ?? '', 'aim'];
   }
 
   private addStatusAction(label: string, onClick: () => void, primary = false) {

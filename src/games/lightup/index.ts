@@ -20,6 +20,11 @@ export const lightup: GameModule<LightUpPuzzle, MarkState> = {
   defaultVariant: DEFAULT_VARIANT,
   variantAxes: sizeAxes(SIZES),
   ...markRules<LightUpPuzzle>(),
+  // Every square lit.
+  looksDone: (p, s) => {
+    const lit = new Set(s.cells.flatMap((v, i) => (v === BULB ? sight(p.size, p.clues, i) : [])));
+    return p.clues.every((c, i) => c !== WHITE || lit.has(i));
+  },
 
   mount(ctx) {
     const { board } = ctx;
@@ -59,6 +64,6 @@ export const lightup: GameModule<LightUpPuzzle, MarkState> = {
       });
     };
 
-    return mountMarks(ctx, { cells, hint: t('Tap: bulb → dot → clear. Drag to paint.'), render, locked: (i) => clues[i] !== WHITE });
+    return mountMarks(ctx, { cells, hint: t('Tap: bulb → dot → clear. Drag to add dots.'), render, dragValue: DOT, locked: (i) => clues[i] !== WHITE });
   },
 };

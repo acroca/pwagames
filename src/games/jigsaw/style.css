@@ -11,6 +11,3 @@
 .board-jigsaw .cell.sel {
   background: color-mix(in srgb, var(--accent) calc(var(--sel-mix) + 2%), var(--tint));
 }
-.board-jigsaw .cell.wrong {
-  background: color-mix(in srgb, var(--bad) 30%, var(--surface));
-}

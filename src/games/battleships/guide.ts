@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Find the whole fleet. Ships never touch.', es: 'Encuentra la flota entera. Los barcos no se tocan.' },
   goal: {
     en: 'Find where every ship of the fleet is hiding.',
     es: 'Encuentra dónde se esconde cada barco de la flota.',
@@ -22,13 +23,13 @@ export const guide: RawGuide = {
   },
   controls: {
     en: [
-      'Tap a square to cycle: water → ship → empty. Drag to apply the same mark to several squares.',
-      'When you mark a ship square, the app fills in water on its four diagonals. Settings can switch this off (“Auto-fill water diagonal to ships”).',
+      'Tap a square to cycle: water → ship → empty. Drag to fill several squares: from an empty one it puts what a tap would, and from a marked one it copies its mark. A drag only fills empty squares, so what you have already put stays.',
+      'When you mark a ship square, the app fills in water on its four diagonals. You can switch this off in New → Settings (“Auto-fill water diagonal to ships”).',
       'A ship in the fleet list fades once you have drawn it and closed it in with water. Ships that touch or bend turn red.',
     ],
     es: [
-      'Toca una casilla para alternar: agua → barco → vacía. Arrastra para aplicar la misma marca a varias casillas.',
-      'Cuando marcas una casilla de barco, la app pone agua en sus cuatro diagonales. Puedes desactivarlo en Ajustes («Poner agua automáticamente en las diagonales de los barcos»).',
+      'Toca una casilla para alternar: agua → barco → vacía. Arrastra para rellenar varias casillas: desde una vacía pone lo mismo que un toque, y desde una marcada copia su marca. Al arrastrar solo cambian las casillas vacías, así que no se borra lo que ya has puesto.',
+      'Cuando marcas una casilla de barco, la app pone agua en sus cuatro diagonales. Puedes desactivarlo en Nuevo → Ajustes («Poner agua automáticamente en las diagonales de los barcos»).',
       'Un barco de la lista de la flota se atenúa cuando lo has dibujado y rodeado de agua. Los barcos que se tocan o se doblan se ponen rojos.',
     ],
   },
@@ -48,14 +49,14 @@ export const guide: RawGuide = {
       'If a line needs as many ship squares as it has free squares, they are all ship.',
       'A rounded end tells you which way its ship continues: the next square that way is ship, and the squares around the end are water.',
       'Place the biggest ship first: there are few places with enough room for it.',
-      'Easy puzzles reveal parts of ships, and the counts and shapes are enough. Hard ones reveal nothing but water, and you keep having to ask which ships of the fleet are still missing.',
+      'Easy puzzles reveal parts of ships, and the counts and shapes are enough. Medium ones reveal fewer squares and may make you check which ships are still missing. Hard ones reveal nothing but water, and you keep having to ask which ships of the fleet are still missing.',
     ],
     es: [
       'Una fila o columna con un 0 es toda agua. Llena de agua el resto de una línea en cuanto tenga todas sus casillas de barco.',
       'Si una línea necesita tantas casillas de barco como casillas libres tiene, todas son barco.',
       'Un extremo redondeado indica hacia dónde continúa su barco: la siguiente casilla en esa dirección es barco, y las que rodean el extremo son agua.',
       'Coloca primero el barco más grande: hay pocos sitios con espacio suficiente para él.',
-      'Los puzzles fáciles muestran partes de barcos, y bastan los números y las formas. Los difíciles solo muestran agua, y hay que preguntarse una y otra vez qué barcos de la flota faltan todavía.',
+      'Los puzzles fáciles muestran partes de barcos, y bastan los números y las formas. Los medios muestran menos casillas y a veces hay que mirar qué barcos faltan. Los difíciles solo muestran agua, y hay que preguntarse una y otra vez qué barcos de la flota faltan todavía.',
     ],
   },
 };

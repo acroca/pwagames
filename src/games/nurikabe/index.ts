@@ -31,6 +31,8 @@ export const nurikabe: GameModule<NurikabePuzzle, MarkState> = {
   defaultVariant: DEFAULT_VARIANT,
   variantAxes: sizeAxes(SIZES),
   ...markRules<NurikabePuzzle>(),
+  // As much sea as the islands leave.
+  looksDone: (p, s) => s.cells.filter((v) => v === SEA).length === p.clues.length - p.clues.reduce((a, b) => a + b, 0),
 
   mount(ctx) {
     const { board } = ctx;

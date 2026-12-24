@@ -39,6 +39,8 @@ export interface Example extends Drawing {
 }
 
 export interface Guide {
+  /** The goal in a few words, shown under the board while playing. */
+  aim: string;
   goal: string;
   rules: string[];
   controls: string[];

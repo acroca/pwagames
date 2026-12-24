@@ -12,7 +12,7 @@
   --accent-fg: #ffffff;
   --highlight: #dbeafe;
   --sel-mix: 38%;
-  --done: #94a3b8;
+  --done: #6f7e94;
   --bad: #dc2626;
   --good: #16a34a;
   --given: #e2e8f0;
@@ -47,7 +47,7 @@
     --accent: #3b82f6;
     --highlight: #1e3a8a;
     --sel-mix: 62%;
-    --done: #475569;
+    --done: #8191a7;
     --bar: #020617;
     --bar-btn: #1e293b;
     --bad: #f87171;
@@ -609,8 +609,12 @@ button.primary {
   }
 }
 
-.cell.wrong {
-  background: color-mix(in srgb, var(--bad) 30%, var(--surface));
+/*
+ * What Check marks as wrong, over any board: its id outweighs whatever a game colours its squares with. The ring
+ * inside the red one is for squares that are red already.
+ */
+#board-wrap .cell.wrong {
+  box-shadow: inset 0 0 0 3px var(--bad), inset 0 0 0 5px var(--surface);
 }
 
 /* Plain square grids: --n columns of --cell. */
@@ -702,10 +706,13 @@ button.primary {
   background: color-mix(in srgb, var(--accent) var(--sel-mix), var(--surface));
   box-shadow: inset 0 0 0 2px var(--accent);
 }
+.num-board .cell.sel :is(.val, .notes) {
+  color: var(--fg);
+}
 .num-board .cell.clash .val {
   color: var(--bad);
 }
-.num-board .cell.wrong {
+#board-wrap .num-board .cell.wrong {
   background: color-mix(in srgb, var(--bad) 30%, var(--surface));
 }
 .board.solved.num-board .val {
@@ -737,11 +744,11 @@ button.primary {
 }
 .numpad {
   display: grid;
-  grid-template-columns: repeat(var(--pad-cols), 1fr);
+  grid-template-columns: repeat(var(--pad-cols), minmax(0, 1fr));
   gap: 0.4rem;
 }
 .pad-btn {
-  min-width: 44px;
+  min-width: 0;
   min-height: 50px;
   padding: 0;
   font-size: 1.5rem;
@@ -785,6 +792,13 @@ button.primary {
 
 .status.good {
   color: var(--good);
+}
+
+.status.aim {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.2;
 }
 
 .status button {
@@ -1628,14 +1642,15 @@ button.primary {
   .status {
     min-height: 2.25rem;
     margin-top: 0.125rem;
-    font-size: 1rem;
+    font-size: 0.95rem;
+    line-height: 1.15;
   }
   .toolbar {
     padding: 0.25rem 0.75rem calc(var(--safe-bottom) + 0.5rem);
   }
   .pad {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 0.4rem;
   }
   .pad-modes {
@@ -1656,8 +1671,10 @@ button.primary {
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  .numpad {
+    gap: 0.3rem;
+  }
   .pad-btn {
-    min-width: 40px;
     min-height: 46px;
   }
   .tool {

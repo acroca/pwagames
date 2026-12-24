@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'A Sudoku in which each cage adds up to its number.', es: 'Un Sudoku en el que cada jaula suma su número.' },
   goal: {
     en: 'Solve a Sudoku whose clues are cages with sums. Only Easy puzzles give you a few digits as well.',
     es: 'Resuelve un Sudoku cuyas pistas son jaulas con sumas. Solo los puzzles fáciles te dan además algunos dígitos.',
@@ -45,11 +46,15 @@ export const guide: RawGuide = {
       'Start with small cages whose sum is very low or very high: they have few combinations.',
       'Memorise the extremes. Two squares: 3 is 1+2, 4 is 1+3, 16 is 7+9, 17 is 8+9. Three squares: 6 is 1+2+3, 7 is 1+2+4, 23 is 6+8+9, 24 is 7+8+9.',
       'Use the 45 trick from the second example wherever cages almost fill a row, column or box.',
+      'Easy puzzles need only the tips above. On Medium, use the 45 trick on several lines at once: two rows add up to 90, three to 135. And if a cage needs a digit and every square where it fits is in the same row, column or box, remove it from the rest of that row, column or box.',
+      'On Hard, compare what sticks out with what is missing: if the cages covering a box total 48 and only one square sticks out, that square is 48 − 45 = 3. If one square inside is also left uncovered, the one outside is 3 more than the one inside.',
     ],
     es: [
       'Empieza por jaulas pequeñas con una suma muy baja o muy alta: tienen pocas combinaciones.',
       'Memoriza los extremos. Dos casillas: 3 es 1+2, 4 es 1+3, 16 es 7+9, 17 es 8+9. Tres casillas: 6 es 1+2+3, 7 es 1+2+4, 23 es 6+8+9, 24 es 7+8+9.',
       'Usa el truco del 45 del segundo ejemplo donde las jaulas casi llenen una fila, columna o caja.',
+      'Los puzzles fáciles salen con los consejos anteriores. En los medios, usa el 45 con varias líneas juntas: dos filas suman 90, tres suman 135. Y si una jaula necesita un dígito y todas las casillas donde cabe están en la misma fila, columna o caja, quítalo del resto de esa fila, columna o caja.',
+      'En los difíciles, compara lo que sobra con lo que falta: si las jaulas que cubren una caja suman 48 y solo se sale una casilla, esa casilla es 48 − 45 = 3. Si además queda dentro una casilla sin cubrir, la de fuera vale 3 más que la de dentro.',
     ],
   },
 };

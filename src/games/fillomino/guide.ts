@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Each number tells how many squares its group has.', es: 'Cada número dice cuántas casillas tiene su grupo.' },
   goal: {
     en: 'Write a number in every square so that each group of touching equal numbers contains exactly that many squares.',
     es: 'Escribe un número en cada casilla para que cada grupo de números iguales conectados tenga exactamente esa cantidad de casillas.',
@@ -52,6 +53,7 @@ export const guide: RawGuide = {
       'A group that still has to grow and has only one free neighbour must grow through that neighbour.',
       'A single empty square closed in by finished groups is a 1.',
       'Not every group has a given number: when no given can reach a square, start a new group there.',
+      'Count the room: a number only fits in a square if there is space for its whole group. A closed-off gap of two squares can’t hold a 3.',
       'Easy puzzles need only these tips. Medium and Hard ones give fewer numbers and get stuck: try a number in a square and, if some group ends up too big or with no room to grow, rule it out. Hard ones ask for that far more often.',
     ],
     es: [
@@ -59,6 +61,7 @@ export const guide: RawGuide = {
       'Un grupo que aún debe crecer y solo tiene una vecina libre debe crecer por ella.',
       'Una sola casilla vacía encerrada entre grupos terminados es un 1.',
       'No todos los grupos tienen un número dado: cuando ningún número dado puede llegar a una casilla, empieza ahí un grupo nuevo.',
+      'Cuenta el hueco: un número solo cabe en una casilla si hay sitio para todo su grupo. En un hueco cerrado de dos casillas no puede ir un 3.',
       'Los puzzles fáciles solo necesitan estos consejos. Los medios y difíciles dan menos números y se atascan: prueba un número en una casilla y, si algún grupo queda demasiado grande o sin sitio para crecer, descártalo. Los difíciles lo piden muchas más veces.',
     ],
   },

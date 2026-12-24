@@ -1,6 +1,6 @@
 import { cellName } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
-import { buildEdgeBoard } from '../../core/edgeboard';
+import { buildEdgeBoard, countsMet } from '../../core/edgeboard';
 import { t } from '../../core/i18n';
 import { EMPTY, MARKED, RULED_OUT, markRules, mountMarks, type MarkState } from '../../core/marks';
 import type { GameModule } from '../../core/types';
@@ -40,6 +40,7 @@ export const tents: GameModule<TentsPuzzle, MarkState> = {
   variantAxes: sizeAxes(SIZES),
   settings: [{ id: 'autoGrass', label: 'Auto-grass the squares around a tent', default: true }],
   ...markRules<TentsPuzzle>(),
+  looksDone: (p, s) => countsMet(p.size, s.cells.map((v) => v === TENT), p.rowCounts, p.colCounts),
 
   mount(ctx) {
     const { board } = ctx;
@@ -103,6 +104,6 @@ export const tents: GameModule<TentsPuzzle, MarkState> = {
       eb.left.forEach((c, k) => mark(c, rows[k], rowCounts[k]));
     };
 
-    return mountMarks(ctx, { cells: eb.cells, hint: t('Tap: tent → grass → clear. Drag to paint.'), render, locked: (i) => trees[i] });
+    return mountMarks(ctx, { cells: eb.cells, hint: t('Tap: tent → grass → clear. Drag to add grass.'), render, dragValue: GRASS, locked: (i) => trees[i] });
   },
 };

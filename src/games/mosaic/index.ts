@@ -21,6 +21,7 @@ export const mosaic: GameModule<MosaicPuzzle, MarkState> = {
   defaultVariant: DEFAULT_VARIANT,
   variantAxes: sizeAxes(SIZES),
   ...markRules<MosaicPuzzle>(),
+  looksDone: (_, s) => !s.cells.includes(EMPTY),
 
   mount(ctx) {
     const { board } = ctx;

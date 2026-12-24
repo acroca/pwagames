@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Each clue counts the buildings seen from there.', es: 'Cada pista cuenta los edificios que se ven desde ahí.' },
   goal: {
     en: 'Place a building of height 1 to N in every square so that each clue counts the buildings visible from its edge.',
     es: 'Coloca un edificio de altura 1 a N en cada casilla para que cada pista cuente los edificios visibles desde su borde.',
@@ -50,14 +51,14 @@ export const guide: RawGuide = {
       'A clue of N means the heights rise 1, 2, … N from that side.',
       'The tallest building is always visible, and it hides everything behind it. With a clue of 3, it can’t be in the first two squares.',
       'With a clue of 2, the first building can’t be the tallest, otherwise you would see only one.',
-      'Easy puzzles keep most of their clues, and each one can be read by itself. Hard ones give few: come back to a clue every time its row or column changes and ask which arrangements still fit.',
+      'Easy puzzles keep most of their clues, and on 4×4 and 5×5 reading them one by one is enough. Medium and Hard ones give fewer: come back to a clue every time its row or column changes and ask which arrangements still fit.',
     ],
     es: [
       'Una pista de 1 significa que el edificio más alto (N) está justo junto a la pista.',
       'Una pista de N significa que las alturas suben 1, 2, … N desde ese lado.',
       'El edificio más alto siempre se ve, y oculta todo lo que tiene detrás. Con una pista de 3, no puede estar en las dos primeras casillas.',
       'Con una pista de 2, el primer edificio no puede ser el más alto; si lo fuera solo verías uno.',
-      'Los puzzles fáciles conservan casi todas sus pistas, y cada una se puede leer por sí sola. Los difíciles dan pocas: vuelve a cada pista cada vez que cambie su fila o columna y pregúntate qué disposiciones siguen siendo posibles.',
+      'Los puzzles fáciles conservan casi todas sus pistas, y en 4×4 y 5×5 basta con leerlas una a una. Los medios y difíciles dan menos: vuelve a cada pista cada vez que cambie su fila o columna y pregúntate qué disposiciones siguen siendo posibles.',
     ],
   },
 };

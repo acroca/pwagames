@@ -1,5 +1,5 @@
 import { sizeAxes } from '../../core/difficulty';
-import { gridPeers, mountPad, newPadState, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
+import { gridPeers, mountPad, newPadState, padFull, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
 import { regionWalls } from '../../core/regions';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
@@ -26,6 +26,7 @@ export const calcudoku: GameModule<CalcudokuPuzzle, PadState> = {
   variantAxes: sizeAxes(SIZES),
   newState: (p) => newPadState(givensOf(p)),
   isSolved: (p, s) => padSolved(p.solution, s),
+  looksDone: (p, s) => padFull(p.solution, s),
   mistakes: (p, s) => padMistakes(givensOf(p), p.solution, s),
   hasProgress: (p, s) => padProgress(givensOf(p), s),
   isValidSave: (p, s) => padValidSave(p.size * p.size, s),

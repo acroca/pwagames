@@ -44,6 +44,7 @@ export const queens: GameModule<QueensPuzzle, QueensState> = {
   icon: `<svg viewBox="0 0 30 30"><rect x="2" y="2" width="13" height="13" rx="2" fill="#f4a6a6"/><rect x="15" y="2" width="13" height="13" rx="2" fill="#9fd8e6"/><rect x="2" y="15" width="13" height="13" rx="2" fill="#b8e0a8"/><rect x="15" y="15" width="13" height="13" rx="2" fill="#f9d38c"/><path fill="#1e293b" d="M17 7l2.5 2.2L21.5 4.5l2 4.7L26 7l-1.2 6.5h-6.6z"/><path stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" d="M5.5 18.5l6 6m0-6l-6 6"/></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  firstVariant: '7e',
   variantAxes: sizeAxes(SIZES),
   settings: [
     { id: 'autoMark', label: 'Auto-✕ cells ruled out by queens', default: true },
@@ -51,6 +52,7 @@ export const queens: GameModule<QueensPuzzle, QueensState> = {
   ],
   newState: (p) => ({ cells: new Array(p.size * p.size).fill(EMPTY) }),
   isSolved: (p, s) => p.solution.every((c, r) => s.cells[r * p.size + c] === QUEEN) && s.cells.filter((v) => v === QUEEN).length === p.size,
+  looksDone: (p, s) => s.cells.filter((v) => v === QUEEN).length === p.size,
   mistakes: (p, s) =>
     s.cells.flatMap((v, i) => {
       const isQueen = p.solution[Math.floor(i / p.size)] === i % p.size;
@@ -99,7 +101,7 @@ export const queens: GameModule<QueensPuzzle, QueensState> = {
       });
     };
 
-    // A tap cycles the cell; a drag paints ✕ (or erases ✕ when it starts on one) and never touches queens.
+    // A tap cycles the cell; a drag paints ✕ (or erases ✕ when it starts on one of the player's own) and never touches queens.
     // A drag stays in the row or column of the cell it starts on, so a wandering finger can't mark the line next to it.
     let stroke: { start: number; erase: boolean; dirty: boolean; axis: 'row' | 'col' | null } | null = null;
     const set = (i: number, v: number) => {
@@ -117,7 +119,7 @@ export const queens: GameModule<QueensPuzzle, QueensState> = {
       start(i) {
         if (ctx.finished) return false;
         const shown = ctx.state.cells[i] !== QUEEN && shownMarks().has(i);
-        stroke = { start: i, erase: shown, dirty: false, axis: null };
+        stroke = { start: i, erase: ctx.state.cells[i] === MARK, dirty: false, axis: null };
         if (ctx.state.cells[i] === EMPTY && !shown) paint(i);
         render();
         return true;

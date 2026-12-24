@@ -1,5 +1,5 @@
 import { sizeAxes } from '../../core/difficulty';
-import { gridPeers, mountPad, newPadState, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
+import { gridPeers, mountPad, newPadState, padFull, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, type FutoshikiPuzzle } from './logic';
@@ -19,6 +19,7 @@ export const futoshiki: GameModule<FutoshikiPuzzle, PadState> = {
   variantAxes: sizeAxes(SIZES),
   newState: (p) => newPadState(p.givens),
   isSolved: (p, s) => padSolved(p.solution, s),
+  looksDone: (p, s) => padFull(p.solution, s),
   mistakes: (p, s) => padMistakes(p.givens, p.solution, s),
   hasProgress: (p, s) => padProgress(p.givens, s),
   isValidSave: (p, s) => padValidSave(p.size * p.size, s),

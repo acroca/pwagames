@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Place everyone, one per row and column, to find the culprit.', es: 'Coloca a todos, uno por fila y columna, y halla al culpable.' },
   goal: {
     en: 'Work out where everyone in the house was standing, and so who was alone with the victim.',
     es: 'Averigua dónde estaba cada persona de la casa y, con eso, quién estaba a solas con la víctima.',
@@ -27,17 +28,17 @@ export const guide: RawGuide = {
   controls: {
     en: [
       'Tap a statement to pick that person. The board shows the ✕ marks of the person picked.',
-      'Tap a square to cycle: ✕ (this person wasn’t here) → place the person → empty. Drag to put ✕ on several squares; a drag that starts on a ✕ erases them instead.',
+      'Tap a square to cycle: ✕ (this person wasn’t here) → place the person → empty. Drag to put ✕ on several squares; a drag that starts on a ✕ of your own erases them instead.',
       'Tap someone on the board to pick them, and tap them again to take them off.',
-      'When you place someone, the app adds a fainter ✕ along their row and column for everybody else. Tapping one of those places the person straight away. Settings can switch this off.',
+      'When you place someone, the app adds a fainter ✕ along their row and column for everybody else. Tapping one of those places the person straight away. You can switch this off in New → Settings.',
       'People who share a row or column get a red ring. Every room has its name in its top-left corner, and a room named in the picked person’s statement is shown lighter.',
       'The puzzle is solved when everyone is on the right square. The culprit is then named.',
     ],
     es: [
       'Toca una declaración para elegir a esa persona. El tablero muestra las ✕ de la persona elegida.',
-      'Toca una casilla para alternar: ✕ (esta persona no estaba aquí) → colocar a la persona → vacía. Arrastra para poner ✕ en varias casillas; si empiezas sobre una ✕, las borra.',
+      'Toca una casilla para alternar: ✕ (esta persona no estaba aquí) → colocar a la persona → vacía. Arrastra para poner ✕ en varias casillas; si empiezas sobre una ✕ tuya, las borra.',
       'Toca a alguien en el tablero para elegirlo, y vuelve a tocarlo para quitarlo.',
-      'Al colocar a alguien, la app pone una ✕ más tenue en su fila y su columna para todos los demás. Si tocas una de esas, coloca a la persona directamente. Puedes desactivarlo en Ajustes.',
+      'Al colocar a alguien, la app pone una ✕ más tenue en su fila y su columna para todos los demás. Si tocas una de esas, coloca a la persona directamente. Puedes desactivarlo en Nuevo → Ajustes.',
       'Las personas que comparten fila o columna llevan un aro rojo. Cada habitación lleva su nombre en la esquina superior izquierda, y la nombrada en la declaración de la persona elegida se ve más clara.',
       'El caso está resuelto cuando todos están en su casilla. Entonces se nombra al culpable.',
     ],
@@ -66,7 +67,7 @@ export const guide: RawGuide = {
       'Statements about two people work both ways: if Ana was in a row above Bruno, Ana can’t be in the bottom row and Bruno can’t be in the top row.',
       'If someone can only be in one row or column, nobody else can use it.',
       'Keep the victim’s room in mind: once you know it, exactly one suspect fits in it and everyone else is outside.',
-      'Easy cases need only the first three tips. Hard ones name few rooms and call for the last two again and again; look too for a row or column that only one person can still reach.',
+      'Easy cases need only the first three tips. Medium ones call for the next two now and then, and Hard ones again and again; look too for a row or column that only one person can still reach.',
     ],
     es: [
       'Empieza por las declaraciones que dejan menos casillas: una habitación con nombre, o un objeto que solo aparece una o dos veces.',
@@ -74,7 +75,7 @@ export const guide: RawGuide = {
       'Las declaraciones sobre dos personas sirven en ambos sentidos: si Ana estaba más arriba que Bruno, Ana no puede estar en la última fila ni Bruno en la primera.',
       'Si alguien solo puede estar en una fila o columna, nadie más puede usarla.',
       'Ten presente la habitación de la víctima: en cuanto la conozcas, en ella cabe exactamente un sospechoso y todos los demás están fuera.',
-      'Los casos fáciles se resuelven solo con los tres primeros consejos. Los difíciles nombran pocas habitaciones y piden los dos últimos una y otra vez; busca también una fila o columna a la que solo pueda llegar una persona.',
+      'Los casos fáciles se resuelven con los tres primeros consejos. Los medios piden de vez en cuando los dos que siguen, y los difíciles, una y otra vez; busca también una fila o columna a la que solo pueda llegar una persona.',
     ],
   },
 };

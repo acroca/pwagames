@@ -30,6 +30,15 @@ export const bridges: GameModule<BridgesPuzzle, BridgesState> = {
   variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ bridges: new Array(p.edges.length).fill(0) }),
   isSolved: (p, s) => p.solution.every((v, e) => s.bridges[e] === v),
+  // Every island has its bridges, so what's left to go wrong is that they don't all hang together.
+  looksDone: (p, s) => {
+    const degree = p.numbers.map(() => 0);
+    p.edges.forEach(([a, b], e) => {
+      degree[a] += s.bridges[e];
+      degree[b] += s.bridges[e];
+    });
+    return degree.every((d, k) => d === p.numbers[k]) && t('The numbers fit, but the islands aren’t all connected.');
+  },
   mistakes: (p, s) => s.bridges.flatMap((v, e) => (v > p.solution[e] ? [e] : [])),
   hasProgress: (_, s) => s.bridges.some((v) => v > 0),
   isValidSave: (p, s) => Array.isArray(s?.bridges) && s.bridges.length === p.edges.length,

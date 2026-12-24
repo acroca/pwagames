@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'One closed loop. Each number counts the sides it uses.', es: 'Un solo bucle cerrado. Cada número cuenta sus lados con línea.' },
   goal: {
     en: 'Draw a single closed loop along the grid lines that satisfies every number.',
     es: 'Dibuja un único bucle cerrado sobre las líneas de la cuadrícula que cumpla todos los números.',
@@ -48,16 +49,18 @@ export const guide: RawGuide = {
     en: [
       'Every dot has either two lines or none. When a dot has two, put ✕ on its other sides.',
       'A line that reaches a dot with only one open side left must continue through it. A dot with no line and a single open side gets a ✕ there.',
+      'Don’t close the loop too soon: if a line would join the two ends of a path while some numbers are still unmet or other lines are left out, that side gets a ✕.',
       'Two 3s side by side: the side between them and the two outer sides parallel to it are always lines.',
       'In a corner of the grid, a 3 uses both outer sides and a 1 uses neither.',
-      'Easy puzzles need only counting and the first two tips. Hard ones have no 0s to start from and fewer numbers, and call for patterns like the other two again and again.',
+      'Easy puzzles need only counting and the first three tips. Medium ones call for the other two as well. Hard ones have no 0s to start from and fewer numbers, and call for patterns like those again and again.',
     ],
     es: [
       'Cada punto tiene dos líneas o ninguna. Cuando un punto ya tiene dos, pon ✕ en sus otros lados.',
       'Una línea que llega a un punto al que solo le queda un lado abierto debe continuar por él. Un punto sin líneas y con un solo lado abierto lleva ✕ ahí.',
+      'No cierres el bucle antes de tiempo: si una línea uniera los dos extremos de un trazo y aún quedaran números sin cumplir u otras líneas fuera, ese lado lleva ✕.',
       'Dos 3 juntos: el lado entre ellos y los dos lados exteriores paralelos a él siempre son líneas.',
       'En una esquina de la cuadrícula, un 3 usa los dos lados exteriores y un 1 no usa ninguno.',
-      'Los puzzles fáciles solo necesitan contar y los dos primeros consejos. Los difíciles no tienen ceros por donde empezar, tienen menos números y piden patrones como los otros dos una y otra vez.',
+      'Los puzzles fáciles solo necesitan contar y los tres primeros consejos. Los medios piden también los otros dos. Los difíciles no tienen ceros por donde empezar, tienen menos números y piden patrones así una y otra vez.',
     ],
   },
 };

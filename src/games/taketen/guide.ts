@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Cross out pairs that are equal or add up to 10.', es: 'Tacha parejas iguales o que sumen 10.' },
   goal: {
     en: 'Cross out every number on the sheet, two at a time.',
     es: 'Tacha todos los números de la hoja, de dos en dos.',
@@ -66,14 +67,14 @@ export const guide: RawGuide = {
       'Pairs in the same row or in neighbouring squares are easy to see. Check the columns and diagonals too, and the ends of the rows.',
       'Clearing a whole row brings the rows around it together, which creates new pairs between them.',
       'If you get stuck, try Undo before Add numbers: a different order often clears the sheet.',
-      'Easy sheets are full of pairs and forgive almost any order. Hard ones show few pairs at the start, and most of the others only open up once the right numbers are gone: think before you cross out.',
+      'Easy sheets are full of pairs and forgive more mistakes, but you can still get stuck. Hard ones show few pairs at the start, and most of the others only open up once the right numbers are gone: think before you cross out.',
     ],
     es: [
       'Antes de tachar una pareja, mira qué deja libre y qué deja solo. Cada número tiene pocos compañeros cerca, y gastar el que no toca puede dejar a otro sin pareja.',
       'Las parejas en la misma fila o en casillas vecinas se ven enseguida. Mira también las columnas, las diagonales y los extremos de las filas.',
       'Vaciar una fila entera junta las filas de alrededor, y eso crea parejas nuevas entre ellas.',
       'Si te atascas, prueba Deshacer antes que Añadir números: un orden distinto suele vaciar la hoja.',
-      'Las hojas fáciles están llenas de parejas y perdonan casi cualquier orden. Las difíciles muestran pocas al principio, y casi todas las demás solo aparecen cuando se han tachado los números adecuados: piensa antes de tachar.',
+      'Las hojas fáciles están llenas de parejas y perdonan más errores, pero también te puedes atascar. Las difíciles muestran pocas al principio, y casi todas las demás solo aparecen cuando se han tachado los números adecuados: piensa antes de tachar.',
     ],
   },
   // Undo but no Check.

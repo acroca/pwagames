@@ -19,10 +19,14 @@ describe('guides', () => {
       expect(en[key].length, key).toBeGreaterThan(0);
     }
     for (const g of [en, es]) {
-      for (const text of [g.goal, ...g.rules, ...g.controls, ...g.tips, ...g.examples.map((e) => e.caption)]) {
+      for (const text of [g.aim, g.goal, ...g.rules, ...g.controls, ...g.tips, ...g.examples.map((e) => e.caption)]) {
         expect(text.trim()).not.toBe('');
       }
     }
+  });
+
+  it.each(GUIDE_IDS)('%s has an aim that fits in the two lines under the board', (id) => {
+    for (const lang of ['en', 'es'] as const) expect(guideFor(id, lang)!.aim.length, lang).toBeLessThanOrEqual(75);
   });
 
   it.each(GUIDE_IDS)('%s has well-formed example drawings', (id) => {

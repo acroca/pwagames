@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Shade squares until no number repeats in a row or column.', es: 'Sombrea hasta que nada se repita en filas ni columnas.' },
   goal: {
     en: 'Shade some squares so that no number repeats in any row or column among the unshaded ones.',
     es: 'Sombrea algunas casillas para que ningún número se repita en ninguna fila o columna entre las que quedan sin sombrear.',
@@ -21,12 +22,12 @@ export const guide: RawGuide = {
   controls: {
     en: [
       'Tap to cycle: plain → shaded → circled → plain. A circle is your own reminder that a square stays unshaded.',
-      'Drag to apply the same mark to several squares.',
+      'Drag to circle several squares. Only empty squares change, so what you have already shaded stays.',
       'Shaded squares that touch turn red.',
     ],
     es: [
       'Toca para alternar: normal → sombreada → rodeada → normal. El círculo es tu propio recordatorio de que una casilla no se sombrea.',
-      'Arrastra para aplicar la misma marca a varias casillas.',
+      'Arrastra para rodear varias casillas. Solo cambian las vacías, así que no se borra lo que ya has sombreado.',
       'Las casillas sombreadas que se tocan se ponen rojas.',
     ],
   },
@@ -43,16 +44,18 @@ export const guide: RawGuide = {
     en: [
       'A square between two equal numbers (like the 3 in 2 3 2) can never be shaded: circle it.',
       'Three equal numbers in a row: shade the two outer ones and keep the middle one.',
+      'Two equal numbers side by side: one of them stays unshaded, so shade any other equal number in that row or column.',
       'When you shade a square, circle its four neighbours. When you circle a number, shade every equal number in its row and column.',
       'A number that appears only once in its row and column never needs shading.',
-      'Easy puzzles fall to the tips above. In Hard ones they soon run dry: look for a square that would cut the unshaded area in two if you shaded it, and circle it.',
+      'Easy puzzles fall to the tips above. In Medium and Hard ones, also look for a square that would cut the unshaded area in two if you shaded it, and circle it.',
     ],
     es: [
       'Una casilla entre dos números iguales (como el 3 en 2 3 2) nunca puede sombrearse: rodéala.',
       'Tres números iguales seguidos: sombrea los dos de los extremos y deja el del medio.',
+      'Dos números iguales juntos: uno de los dos se queda sin sombrear, así que sombrea cualquier otro igual de esa fila o columna.',
       'Cuando sombrees una casilla, rodea sus cuatro vecinas. Cuando rodees un número, sombrea todos los números iguales de su fila y columna.',
       'Un número que aparece una sola vez en su fila y columna nunca necesita sombrearse.',
-      'Los puzzles fáciles salen con los consejos anteriores. En los difíciles se agotan pronto: busca una casilla que, sombreada, partiría en dos la zona sin sombrear, y rodéala.',
+      'Los puzzles fáciles salen con los consejos anteriores. En los medios y difíciles, busca además una casilla que, sombreada, partiría en dos la zona sin sombrear, y rodéala.',
     ],
   },
 };

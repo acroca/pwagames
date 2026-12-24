@@ -9,7 +9,7 @@ const RAW: Record<string, RawGuide> = Object.fromEntries(Object.entries(FILES).m
 
 /** Ends the controls of every game that has the Undo and Check buttons. */
 const COMMON: Bi<string> = {
-  en: 'Undo takes back your last move. Check outlines your mistakes in red.',
+  en: 'Undo takes back your last move. Check marks your mistakes in red.',
   es: 'Deshacer revierte tu última jugada. Comprobar marca tus errores en rojo.',
 };
 
@@ -20,6 +20,7 @@ export function guideFor(id: string, lang: Lang): Guide | null {
   if (!g) return null;
   const common = g.common === undefined ? COMMON : g.common;
   return {
+    aim: g.aim[lang],
     goal: g.goal[lang],
     rules: g.rules[lang],
     controls: common ? [...g.controls[lang], common[lang]] : g.controls[lang],

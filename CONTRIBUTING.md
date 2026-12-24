@@ -105,6 +105,12 @@ often; each game's `README.md` says how.
 
 - Every generated puzzle must have exactly one solution, reachable by logic alone. New or
   changed generators need tests that verify this with the counting solver.
+- A game's `defaultVariant` is what the daily challenge is made from, so changing it changes that day's puzzle.
+  Someone who has never solved the game starts on `firstVariant` instead: the easy level of the same size,
+  unless the game names another.
+- The line under the board shows the game's goal (`aim` in its `guide.ts`) whenever there is no message. When the
+  game's `looksDone` says nothing is left to fill in and the puzzle still isn't solved, it says so instead.
+- A drag never changes what is already on the board: `cyclePaint` in `src/core/pointer.ts` only fills empty squares.
 - User-facing text needs a Spanish translation: in the game's own `es.ts`, or in
   `src/core/es.ts` for the app itself and for text more than one game uses. Rules go in the
   game's `guide.ts`, in both languages.

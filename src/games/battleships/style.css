@@ -30,9 +30,6 @@
 .board-battleships .cell.clash .ship {
   background: var(--bad);
 }
-.board-battleships .cell.wrong {
-  box-shadow: inset 0 0 0 3px var(--bad);
-}
 .fleet {
   display: flex;
   flex-wrap: wrap;

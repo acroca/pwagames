@@ -127,9 +127,6 @@
 .board-alibi .cell.auto::after {
   opacity: 0.35;
 }
-.board-alibi .cell.wrong {
-  box-shadow: inset 0 0 0 3px var(--bad);
-}
 
 .alibi-clues {
   display: flex;

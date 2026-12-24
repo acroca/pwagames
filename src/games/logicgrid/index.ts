@@ -91,6 +91,7 @@ export const logicgrid: GameModule<LogicGridPuzzle, LogicGridState> = {
   isSolved: (p, s) =>
     s.cells.filter((v) => v === YES).length === p.cats.length * p.size &&
     p.solution.every((row, k) => row.every((item, person) => s.cells[(k * p.size + item) * p.size + person] === YES)),
+  looksDone: (p, s) => s.cells.filter((v) => v === YES).length === p.cats.length * p.size,
   mistakes: (p, s) =>
     s.cells.flatMap((v, i) => {
       const n = p.size;
@@ -198,7 +199,7 @@ export const logicgrid: GameModule<LogicGridPuzzle, LogicGridState> = {
       hint.hidden = ctx.finished;
     };
 
-    // A tap cycles the square; a drag paints ✕ (or erases ✕ when it starts on one).
+    // A tap cycles the square; a drag paints ✕ (or erases ✕ when it starts on one of the player's own).
     let stroke: { start: number; erase: boolean; dirty: boolean } | null = null;
     const set = (i: number, v: number) => {
       if (!stroke!.dirty) ctx.checkpoint();
@@ -215,7 +216,7 @@ export const logicgrid: GameModule<LogicGridPuzzle, LogicGridState> = {
       start(i) {
         if (ctx.finished) return false;
         const marked = crossed(i);
-        stroke = { start: i, erase: marked, dirty: false };
+        stroke = { start: i, erase: ctx.state.cells[i] === NO, dirty: false };
         if (ctx.state.cells[i] === EMPTY && !marked) paint(i);
         return true;
       },

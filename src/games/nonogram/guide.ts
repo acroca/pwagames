@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Fill in the runs the numbers give, in order.', es: 'Rellena los tramos que dan los números, en orden.' },
   goal: {
     en: 'Reveal a hidden picture by deciding which squares are filled and which are empty.',
     es: 'Descubre una imagen oculta decidiendo qué casillas se rellenan y cuáles quedan vacías.',
@@ -55,14 +56,14 @@ export const guide: RawGuide = {
       'Any run longer than half the line always covers the middle squares.',
       'When a run is complete, block the squares at both of its ends.',
       'Block squares you know are empty; it makes the remaining clues easier to place.',
-      'In Easy puzzles the clues alone settle at least half the squares before you have to compare rows with columns. Hard ones give little away at first: expect to go back and forth between rows and columns many times, a square or two at a time.',
+      'In Easy puzzles the clues alone settle at least half the squares before you have to compare rows with columns. Medium ones vary: some open up at once and others slowly. Hard ones give little away at first: expect to go back and forth between rows and columns many times, a square or two at a time.',
     ],
     es: [
       'Suma los números de una línea más un hueco entre cada uno. Cuanto más se acerque ese total a la longitud de la línea, más casillas puedes rellenar de inmediato.',
       'Cualquier tramo más largo que media línea siempre cubre las casillas centrales.',
       'Cuando un tramo esté completo, bloquea las casillas de sus dos extremos.',
       'Bloquea las casillas que sabes vacías; así es más fácil colocar las pistas restantes.',
-      'En los puzzles fáciles las pistas por sí solas resuelven al menos la mitad de las casillas antes de tener que comparar filas con columnas. Los difíciles apenas dan nada al principio: tendrás que ir y venir entre filas y columnas muchas veces, una o dos casillas cada vez.',
+      'En los puzzles fáciles las pistas por sí solas resuelven al menos la mitad de las casillas antes de tener que comparar filas con columnas. Los medios varían: unos se abren enseguida y otros poco a poco. Los difíciles apenas dan nada al principio: tendrás que ir y venir entre filas y columnas muchas veces, una o dos casillas cada vez.',
     ],
   },
 };

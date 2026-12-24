@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Each number counts the shaded squares around it and its own.', es: 'Cada número cuenta las sombreadas a su alrededor y la suya.' },
   goal: {
     en: 'Shade squares so that every number matches the shaded squares around it, revealing a picture.',
     es: 'Sombrea casillas para que cada número coincida con las casillas sombreadas a su alrededor, descubriendo una imagen.',
@@ -23,12 +24,12 @@ export const guide: RawGuide = {
   controls: {
     en: [
       'Tap to cycle: shaded → dot → empty. A dot is your own mark for a square you know is not shaded.',
-      'Drag to apply the same mark to several squares.',
+      'Drag to fill several squares: from an empty one it puts what a tap would, and from a marked one it copies its mark. A drag only fills empty squares, so what you have already put stays.',
       'A number turns grey when its block is fully decided and correct, and red when it can no longer be met.',
     ],
     es: [
       'Toca para alternar: sombreada → punto → vacía. El punto es tu propia marca para una casilla que sabes que no se sombrea.',
-      'Arrastra para aplicar la misma marca a varias casillas.',
+      'Arrastra para rellenar varias casillas: desde una vacía pone lo mismo que un toque, y desde una marcada copia su marca. Al arrastrar solo cambian las casillas vacías, así que no se borra lo que ya has puesto.',
       'Un número se pone gris cuando su bloque está decidido y es correcto, y rojo cuando ya no puede cumplirse.',
     ],
   },
@@ -49,13 +50,13 @@ export const guide: RawGuide = {
       'Start with the numbers that decide a whole block: 0 and 9, 6 on an edge, 4 in a corner.',
       'When a number already has all its shaded squares, dot the rest of its block. When it needs every remaining square, shade them all.',
       'Compare two numbers side by side. Their blocks overlap, so the difference between them comes from the squares only one of them covers.',
-      'Easy puzzles need only the first two tips. Hard ones get stuck on them again and again: compare neighbouring numbers, or picture a square shaded and see whether some number can no longer come out right.',
+      'Easy puzzles need only the first two tips. Medium ones sometimes need more, and Hard ones get stuck again and again: compare neighbouring numbers, or picture a square shaded and see whether some number can no longer come out right.',
     ],
     es: [
       'Empieza por los números que deciden un bloque entero: 0 y 9, 6 en un borde, 4 en una esquina.',
       'Cuando un número ya tiene todas sus casillas sombreadas, pon punto en el resto de su bloque. Cuando necesita todas las que quedan, sombréalas todas.',
       'Compara dos números contiguos. Sus bloques se solapan, así que la diferencia entre ellos viene de las casillas que solo cubre uno de los dos.',
-      'Los puzzles fáciles solo necesitan los dos primeros consejos. Los difíciles se atascan con ellos una y otra vez: compara números vecinos, o imagina una casilla sombreada y mira si algún número deja de cuadrar.',
+      'Los puzzles fáciles solo necesitan los dos primeros consejos. Los medios a veces piden algo más, y los difíciles se atascan una y otra vez: compara números vecinos, o imagina una casilla sombreada y mira si algún número deja de cuadrar.',
     ],
   },
 };

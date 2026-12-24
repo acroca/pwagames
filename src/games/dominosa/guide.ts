@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Split the board into dominoes, each pair used once.', es: 'Divide el tablero en dominós, sin repetir ninguna pareja.' },
   goal: {
     en: 'Split the grid into dominoes so that every domino of the set appears exactly once.',
     es: 'Divide la cuadrícula en dominós para que cada ficha del juego aparezca exactamente una vez.',

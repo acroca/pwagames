@@ -2,6 +2,7 @@ import { ex, PINWHEEL, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Each digit once in every row, column and region.', es: 'Cada dígito una vez en cada fila, columna y región.' },
   goal: {
     en: 'Fill the grid with digits so that every row, column and irregular region contains each digit once.',
     es: 'Rellena la cuadrícula con dígitos para que cada fila, columna y región irregular contenga cada dígito una vez.',
@@ -47,13 +48,13 @@ export const guide: RawGuide = {
       'Look for a digit that can go in only one square of a region, row or column.',
       'If a digit of a region can only go in one row, it can’t go anywhere else in that row (and the same for columns).',
       'Odd-shaped regions often have a square squeezed between others: start there.',
-      'Easy puzzles need only the first tip and give extra digits. Hard ones get stuck even with the second: try a digit in a square with few options and, if some row, column or region is left with no place for a digit, rule it out.',
+      'Easy puzzles need only the first tip and give extra digits. Medium ones also need the second and, now and then, trying a digit out. Hard ones get stuck again and again: try a digit in a square with few options and, if some row, column or region is left with no place for a digit, rule it out.',
     ],
     es: [
       'Busca un dígito que solo pueda ir en una casilla de una región, fila o columna.',
       'Si un dígito de una región solo puede ir en una fila, no puede ir en ningún otro lugar de esa fila (y lo mismo con las columnas).',
       'Las regiones de forma rara suelen tener una casilla encajada entre otras: empieza por ahí.',
-      'Los puzzles fáciles solo necesitan el primer consejo y dan dígitos de más. Los difíciles se atascan incluso con el segundo: prueba un dígito en una casilla con pocas opciones y, si alguna fila, columna o región se queda sin sitio para un dígito, descártalo.',
+      'Los puzzles fáciles solo necesitan el primer consejo y dan dígitos de más. Los medios piden también el segundo y, a veces, probar un dígito. Los difíciles se atascan una y otra vez: prueba un dígito en una casilla con pocas opciones y, si alguna fila, columna o región se queda sin sitio para un dígito, descártalo.',
     ],
   },
 };

@@ -2,6 +2,7 @@ import { BOXES, ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Each digit once in every row, column and box.', es: 'Cada dígito una vez en cada fila, columna y caja.' },
   goal: {
     en: 'Fill every square with a digit so that no digit repeats in any row, column or box.',
     es: 'Llena cada casilla con un dígito de modo que ninguno se repita en ninguna fila, columna o caja.',
@@ -54,14 +55,16 @@ export const guide: RawGuide = {
     en: [
       'Pick a digit and a box, row or column, and look for the only square where that digit still fits, as in the first example.',
       'Or pick a square and rule out every digit it can see, as in the second example. This works best on crowded rows and boxes.',
+      'If a digit only fits in squares of one row or column within a box, it must go in one of them: remove it from the rest of that row or column.',
       'Use Notes when you get stuck. Two squares of a row, column or box that can only hold the same two digits keep those digits for themselves: remove them from the rest.',
-      'Easy puzzles need only the first two tips. A 9×9 Medium or a 6×6 Hard also needs the third, and a 9×9 Hard asks for longer reasoning of the same kind. On smaller grids a harder level just gives fewer digits.',
+      'Every 4×4, 6×6 Easy and Medium, and 9×9 Easy almost always need only the first two tips. A 6×6 Hard or a 9×9 Medium also needs one or both of the others. A 9×9 Hard goes further: you have to combine notes from several rows, columns and boxes.',
     ],
     es: [
       'Elige un dígito y una caja, fila o columna, y busca la única casilla donde ese dígito aún cabe, como en el primer ejemplo.',
       'O elige una casilla y descarta todos los dígitos que ve, como en el segundo ejemplo. Funciona mejor en filas y cajas muy llenas.',
+      'Si en una caja un dígito solo cabe en casillas de la misma fila o columna, acabará en una de ellas: quítalo del resto de esa fila o columna.',
       'Usa Notas si te atascas. Dos casillas de una fila, columna o caja que solo admiten los mismos dos dígitos se los quedan: quítalos del resto.',
-      'Los puzzles fáciles solo necesitan los dos primeros consejos. Un 9×9 medio o un 6×6 difícil pide también el tercero, y un 9×9 difícil, razonamientos más largos del mismo tipo. En cuadrículas más pequeñas un nivel más difícil solo da menos dígitos.',
+      'Todos los 4×4, los 6×6 fáciles y medios y los 9×9 fáciles salen casi siempre con los dos primeros consejos. Un 6×6 difícil o un 9×9 medio pide también alguno de los otros dos, o ambos. Un 9×9 difícil va más allá: hay que cruzar notas de varias filas, columnas y cajas.',
     ],
   },
 };

@@ -13,6 +13,16 @@ export interface Change {
  */
 export const CHANGES: Change[] = [
   {
+    date: '2026-12-24',
+    en: 'Easier to learn: your first puzzle of each game is an Easy one, the goal is always on screen, and you are told when a full board is wrong.',
+    es: 'Más fácil de aprender: tu primer puzzle de cada juego es fácil, el objetivo está siempre en pantalla y se te avisa si un tablero completo está mal.',
+  },
+  {
+    date: '2026-12-24',
+    en: 'Dragging only fills empty squares, so it no longer wipes what you had already put.',
+    es: 'Al arrastrar solo se rellenan casillas vacías: ya no se borra lo que habías puesto.',
+  },
+  {
     date: '2026-12-19',
     en: 'Tents puts grass around every tent you pitch, like the ✕s in Queens. Settings can switch it off.',
     es: 'Tiendas pone hierba alrededor de cada tienda que plantas, como las ✕ de Reinas. Puedes desactivarlo en Ajustes.',

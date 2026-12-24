@@ -34,6 +34,8 @@ export const kuromasu: GameModule<KuromasuPuzzle, MarkState> = {
   defaultVariant: DEFAULT_VARIANT,
   variantAxes: sizeAxes(SIZES),
   ...markRules<KuromasuPuzzle>(),
+  // Every number sees its count, taking the empty squares as unshaded.
+  looksDone: (p, s) => p.clues.every((c, i) => !c || reach(p.size, s.cells, p.clues, i, true) === c),
 
   mount(ctx) {
     const { board } = ctx;
@@ -68,6 +70,6 @@ export const kuromasu: GameModule<KuromasuPuzzle, MarkState> = {
       });
     };
 
-    return mountMarks(ctx, { cells, hint: t('Tap: shade → dot → clear. Drag to paint.'), render, locked: (i) => clues[i] > 0 });
+    return mountMarks(ctx, { cells, hint: t('Tap: shade → dot → clear. Drag to add dots.'), render, dragValue: DOT, locked: (i) => clues[i] > 0 });
   },
 };

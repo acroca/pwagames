@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Each run adds up to its clue without repeating a digit.', es: 'Cada tramo suma su pista sin repetir dígitos.' },
   goal: {
     en: 'Fill the white squares with digits so every run adds up to its clue, like a crossword made of sums.',
     es: 'Llena las casillas blancas con dígitos para que cada tramo sume su pista, como un crucigrama de sumas.',
@@ -26,12 +27,12 @@ export const guide: RawGuide = {
     en: [
       'Tap a square, then a number on the pad. Tap the same number again (or ⌫) to clear it.',
       'Turn on Notes to pencil in candidates.',
-      'Under the board, the app lists the digit sets that fit the two runs of the selected square. Sets that clash with digits you already placed are dimmed. Settings can hide the list.',
+      'Under the board, the app lists the digit sets that fit the two runs of the selected square. Sets that clash with digits you already placed are dimmed. You can hide the list in New → Settings.',
     ],
     es: [
       'Toca una casilla y luego un número del teclado. Toca el mismo número otra vez (o ⌫) para borrarlo.',
       'Activa Notas para anotar candidatos.',
-      'Bajo el tablero, la app lista los conjuntos de dígitos que encajan en los dos tramos de la casilla seleccionada. Los que chocan con dígitos ya colocados se atenúan. Puedes ocultar la lista en Ajustes.',
+      'Bajo el tablero, la app lista los conjuntos de dígitos que encajan en los dos tramos de la casilla seleccionada. Los que chocan con dígitos ya colocados se atenúan. Puedes ocultar la lista en Nuevo → Ajustes.',
     ],
   },
   examples: [
@@ -51,13 +52,15 @@ export const guide: RawGuide = {
       'Learn the sums with a single combination. Two squares: 3, 4, 16 and 17. Three squares: 6, 7, 23 and 24.',
       'A square belongs to two runs: only digits allowed by both are possible.',
       'Long runs with very low or very high sums are as restricted as short ones: nine squares always hold 1 to 9.',
-      'Easy puzzles need only the first two tips, minding the digits already placed in each run. Hard ones have few single-combination sums: note the candidates of every square and drop the combinations they can’t form, again and again.',
+      'Easy puzzles need only the first two tips, counting the digits already placed in each run.',
+      'In Medium and Hard ones, note the candidates of every square. If a combination needs a digit that no longer fits in any square of the run, drop it and erase the candidates that only it allowed.',
     ],
     es: [
       'Aprende las sumas con una sola combinación. Dos casillas: 3, 4, 16 y 17. Tres casillas: 6, 7, 23 y 24.',
       'Una casilla pertenece a dos tramos: solo valen los dígitos permitidos por ambos.',
       'Los tramos largos con sumas muy bajas o muy altas están tan limitados como los cortos: nueve casillas siempre llevan del 1 al 9.',
-      'Los puzzles fáciles solo necesitan los dos primeros consejos, teniendo en cuenta los dígitos ya colocados en cada tramo. Los difíciles tienen pocas sumas de una sola combinación: anota los candidatos de cada casilla y descarta las combinaciones que no pueden formar, una y otra vez.',
+      'En los puzzles fáciles basta con los dos primeros consejos, si cuentas los dígitos ya colocados en cada tramo.',
+      'En los medios y difíciles, anota los candidatos de cada casilla. Si una combinación necesita un dígito que ya no cabe en ninguna casilla del tramo, descártala y borra los candidatos que solo valían para ella.',
     ],
   },
 };

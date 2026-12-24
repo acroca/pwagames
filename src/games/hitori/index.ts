@@ -31,6 +31,18 @@ export const hitori: GameModule<HitoriPuzzle, MarkState> = {
   defaultVariant: DEFAULT_VARIANT,
   variantAxes: sizeAxes(SIZES),
   ...markRules<HitoriPuzzle>(),
+  // No number left to shade: none repeats among the unshaded.
+  looksDone: (p, s) => {
+    const n = p.size;
+    const seen = new Set<string>();
+    return p.numbers.every((v, i) => {
+      if (s.cells[i] === SHADED) return true;
+      const keys = [`r${Math.floor(i / n)}:${v}`, `c${i % n}:${v}`];
+      const fresh = keys.every((k) => !seen.has(k));
+      keys.forEach((k) => seen.add(k));
+      return fresh;
+    });
+  },
 
   mount(ctx) {
     const { board } = ctx;
@@ -51,6 +63,6 @@ export const hitori: GameModule<HitoriPuzzle, MarkState> = {
       });
     };
 
-    return mountMarks(ctx, { cells, hint: t('Tap: shade → circle → clear. Drag to paint.'), render });
+    return mountMarks(ctx, { cells, hint: t('Tap: shade → circle → clear. Drag to circle.'), render, dragValue: CIRCLED });
   },
 };

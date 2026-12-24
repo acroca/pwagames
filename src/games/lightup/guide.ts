@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Light every square. Bulbs can’t shine on each other.', es: 'Ilumina todas las casillas. Las bombillas no pueden iluminarse entre sí.' },
   goal: {
     en: 'Light up every square that isn’t a wall with bulbs, without letting bulbs shine on each other.',
     es: 'Ilumina con bombillas todas las casillas que no son muro, sin que las bombillas se iluminen entre sí.',
@@ -23,12 +24,12 @@ export const guide: RawGuide = {
   controls: {
     en: [
       'Tap a square to cycle: bulb → dot → empty. A dot is your own mark for a square you know has no bulb.',
-      'Drag to apply the same mark to several squares.',
+      'Drag to put dots on several squares. Only empty squares change, so what you have already put stays.',
       'Lit squares turn yellow, and bulbs that light each other turn red. A wall number turns grey when it is met and red when it can’t be.',
     ],
     es: [
       'Toca una casilla para alternar: bombilla → punto → vacía. El punto es tu propia marca para una casilla que sabes que no tiene bombilla.',
-      'Arrastra para aplicar la misma marca a varias casillas.',
+      'Arrastra para poner puntos en varias casillas. Solo cambian las vacías, así que no se borra lo que ya has puesto.',
       'Las casillas iluminadas se ponen amarillas, y las bombillas que se iluminan entre sí, rojas. El número de un muro se pone gris cuando se cumple y rojo cuando ya no puede cumplirse.',
     ],
   },
@@ -53,14 +54,14 @@ export const guide: RawGuide = {
     en: [
       'A wall whose number equals its free neighbours gets a bulb on each: always a 4, a 3 on the edge, a 2 in a corner. A 0 rules them all out.',
       'A square that is already lit can’t hold a bulb: mark it with a dot.',
-      'If a dark square can only be lit from one place, put a bulb there.',
-      'Easy puzzles keep most wall numbers, and nearly every bulb follows from them. Hard ones leave more than half the bulbs to the last tip, again and again.',
+      'If a dark square can only be lit from one place (sometimes itself), put a bulb there.',
+      'Easy puzzles keep most wall numbers, and nearly every bulb follows from them. Medium ones need the tip about dark squares several times, and Hard ones leave more than half the bulbs to it.',
     ],
     es: [
       'Un muro cuyo número iguala sus vecinas libres lleva bombilla en todas: siempre un 4, un 3 en el borde, un 2 en una esquina. Un 0 las descarta todas.',
       'Una casilla ya iluminada no puede tener bombilla: márcala con un punto.',
-      'Si una casilla a oscuras solo puede iluminarse desde un sitio, pon la bombilla ahí.',
-      'Los puzzles fáciles conservan casi todos los números de los muros, y casi todas las bombillas salen de ellos. Los difíciles dejan más de la mitad de las bombillas al último consejo, una y otra vez.',
+      'Si una casilla a oscuras solo puede iluminarse desde un sitio (a veces, ella misma), pon la bombilla ahí.',
+      'Los puzzles fáciles conservan casi todos los números de los muros, y casi todas las bombillas salen de ellos. Los medios piden varias veces el consejo de las casillas a oscuras, y los difíciles le dejan más de la mitad de las bombillas.',
     ],
   },
 };

@@ -24,6 +24,7 @@ export const numberlink: GameModule<NumberlinkPuzzle, NumberlinkState> = {
   variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ cells: p.ends.slice() }),
   isSolved: (p, s) => s.cells.every((v, i) => v === p.solution[i]),
+  looksDone: (_, s) => !s.cells.includes(0),
   mistakes: (p, s) => s.cells.flatMap((v, i) => (v !== 0 && v !== p.solution[i] ? [i] : [])),
   hasProgress: (p, s) => s.cells.some((v, i) => v !== p.ends[i]),
   isValidSave: (p, s) => Array.isArray(s?.cells) && s.cells.length === p.size * p.size,

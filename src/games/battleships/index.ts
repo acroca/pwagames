@@ -1,5 +1,5 @@
 import { sizeAxes } from '../../core/difficulty';
-import { buildEdgeBoard } from '../../core/edgeboard';
+import { buildEdgeBoard, countsMet } from '../../core/edgeboard';
 import { t } from '../../core/i18n';
 import { cyclePaint } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
@@ -63,6 +63,7 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
   settings: [{ id: 'autowater', label: 'Auto-fill water diagonal to ships', default: true }],
   newState: (p) => ({ cells: initial(p) }),
   isSolved: (p, s) => s.cells.every((v, i) => (v === SHIP) === p.solution[i]),
+  looksDone: (p, s) => countsMet(p.size, s.cells.map((v) => v === SHIP), p.rowCounts, p.colCounts),
   mistakes: (p, s) =>
     s.cells.flatMap((v, i) =>
       p.givens[i] === UNKNOWN && ((v === SHIP && !p.solution[i]) || (v === SEA && p.solution[i])) ? [i] : [],
@@ -144,8 +145,9 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
       board,
       canEdit: () => !ctx.finished,
       locked: (i) => givens[i] !== UNKNOWN,
-      get: (i) => ctx.state.cells[i],
-      set: (i, v) => {
+      cells: () => ctx.state.cells,
+      empty: EMPTY,
+      put: (i, v) => {
         const cells = ctx.state.cells;
         cells[i] = v;
         // Ships never touch diagonally, so those squares are always water.

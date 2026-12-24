@@ -77,43 +77,73 @@ export function trackStrokes(board: HTMLElement, handlers: StrokeHandlers, hit =
 }
 
 /**
- * Tap-to-cycle / drag-to-paint input shared by the shading games: a tap
- * advances the cell to the next value, a drag paints the first cell's new
- * value onto every cell the finger passes over.
+ * Tap-to-cycle / drag-to-paint input shared by the shading games. A tap advances the cell to its next value. A drag
+ * only ever fills empty cells, so it can't undo what is already on the board: with the value in `dragValue`, or,
+ * without one, with what the first cell holds (an empty one is filled as a tap would).
  */
 export function cyclePaint(opts: {
   board: HTMLElement;
   canEdit(): boolean;
   locked(i: number): boolean;
-  get(i: number): number;
-  set(i: number, v: number): void;
+  /** The player's values, one per cell, changed in place. */
+  cells(): number[];
+  /** The value of an empty cell. */
+  empty: number;
   next(v: number): number;
+  /** Fills in a cell, for games where that changes others too. Defaults to setting its value. */
+  put?(i: number, v: number): void;
+  /** What a drag paints, in games where a row of the first tap's value would always be wrong (bulbs, tents). */
+  dragValue?: number;
   checkpoint(): void;
-  /** A cell changed (render it). */
-  changed(i: number): void;
+  /** Some cells changed (render them). */
+  changed(): void;
   commit(): void;
 }): () => void {
-  let paint: number | null = null;
-  let dirty = false;
-  const apply = (i: number) => {
-    if (paint === null || opts.locked(i) || opts.get(i) === paint) return;
-    if (!dirty) opts.checkpoint();
-    dirty = true;
-    opts.set(i, paint);
-    opts.changed(i);
+  const put = opts.put ?? ((i, v) => void (opts.cells()[i] = v));
+  /** The stroke in progress: the board before it, and what it paints once it has turned out to be a drag. */
+  let stroke: { start: number; before: number[]; paint: number | null } | null = null;
+
+  const restore = (values: number[]) => values.forEach((v, i) => (opts.cells()[i] = v));
+  const fill = (i: number) => {
+    if (!opts.locked(i) && opts.cells()[i] === opts.empty) put(i, stroke!.paint!);
   };
   return trackStrokes(opts.board, {
     start(i) {
-      if (!opts.canEdit() || opts.locked(i)) return false;
-      dirty = false;
-      paint = opts.next(opts.get(i));
-      apply(i);
+      const locked = opts.locked(i);
+      // A drag that paints a fixed value may set off from anywhere: from a number, say, to dot what it sees.
+      if (!opts.canEdit() || (locked && opts.dragValue === undefined)) return false;
+      stroke = { start: i, before: [...opts.cells()], paint: null };
+      if (!locked) put(i, opts.next(opts.cells()[i]));
+      opts.changed();
       return true;
     },
-    enter: apply,
-    end() {
-      paint = null;
-      if (dirty) opts.commit();
+    enter(i) {
+      if (!stroke) return;
+      if (stroke.paint === null) {
+        // Not a tap after all: take back what the tap had done.
+        restore(stroke.before);
+        const first = stroke.before[stroke.start];
+        stroke.paint = opts.dragValue ?? (first === opts.empty ? opts.next(first) : first);
+        fill(stroke.start);
+      }
+      fill(i);
+      opts.changed();
+    },
+    end(_, cancelled) {
+      if (!stroke) return;
+      const { before, paint } = stroke;
+      stroke = null;
+      if (cancelled && paint === null) {
+        restore(before);
+        opts.changed();
+      }
+      const after = [...opts.cells()];
+      if (after.every((v, i) => v === before[i])) return;
+      // The state to go back to is the one from before the stroke.
+      restore(before);
+      opts.checkpoint();
+      restore(after);
+      opts.commit();
     },
   });
 }

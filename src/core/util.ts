@@ -1,4 +1,4 @@
-import { t } from './i18n';
+import { lang, t } from './i18n';
 import type { GameModule, VariantAxis } from './types';
 
 /** Formats a duration as m:ss (or h:mm:ss). */
@@ -15,7 +15,19 @@ export function formatTime(ms: number): string {
  * seconds are too coarse to tell quick solves apart. It rounds down, like `formatTime`.
  */
 export function formatResult(ms: number): string {
-  return ms < 60_000 ? `${(Math.floor(ms / 100) / 10).toFixed(1)}s` : formatTime(ms);
+  if (ms >= 60_000) return formatTime(ms);
+  const seconds = (Math.floor(ms / 100) / 10).toFixed(1);
+  return lang() === 'es' ? `${seconds.replace('.', ',')} s` : `${seconds}s`;
+}
+
+/**
+ * The variant a newcomer to the game starts on: the easy level of its usual size, unless the game names another.
+ * It is apart from `defaultVariant` because the daily challenge is made from that one.
+ */
+export function firstVariant(game: Pick<GameModule, 'variants' | 'defaultVariant' | 'firstVariant'>): string {
+  if (game.firstVariant) return game.firstVariant;
+  const easy = `${game.defaultVariant}e`;
+  return game.variants.some((v) => v.id === easy) ? easy : game.defaultVariant;
 }
 
 /** The option chosen on each axis for a variant id (the first options if the id matches no combination). */

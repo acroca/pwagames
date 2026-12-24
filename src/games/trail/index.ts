@@ -29,6 +29,20 @@ export const trail: GameModule<TrailPuzzle, TrailState> = {
   variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ links: new Array(edgeCount(p.size)).fill(0) }),
   isSolved: (p, s) => p.links.every((on, e) => (s.links[e] === 1) === on),
+  looksDone: (p, s) => {
+    // Along the path from 1: at the last number it looks finished, whatever it has left out.
+    const seen = new Set<number>();
+    for (let at = p.marks.indexOf(1); ; ) {
+      seen.add(at);
+      const on = cellEdges(p.size, at).filter((e) => e >= 0 && s.links[e]);
+      const next = on.flatMap((e) => edgeCells(p.size, e)).find((c) => !seen.has(c));
+      if (on.length > 2) return false;
+      if (next === undefined) break;
+      at = next;
+    }
+    if (p.marks[[...seen].at(-1)!] !== p.count) return false;
+    return seen.size === p.size * p.size || t('The path has to go through every square.');
+  },
   mistakes: (p, s) => s.links.flatMap((v, e) => (v && !p.links[e] ? [e] : [])),
   hasProgress: (_, s) => s.links.some(Boolean),
   isValidSave: (p, s) => Array.isArray(s?.links) && s.links.length === edgeCount(p.size),

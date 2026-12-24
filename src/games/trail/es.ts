@@ -7,4 +7,5 @@ export const es: Record<string, string> = {
     'Arrastra de casilla en casilla para dibujar el camino. Arrastra sobre una línea para borrarla, o toca una casilla para quitar sus líneas.',
   '{n} line': '{n} línea',
   '{n} lines': '{n} líneas',
+  'The path has to go through every square.': 'El camino tiene que pasar por todas las casillas.',
 };

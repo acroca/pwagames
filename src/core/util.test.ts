@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axisPicks, formatResult, formatTime } from './util';
+import { axisPicks, firstVariant, formatResult, formatTime } from './util';
 
 describe('formatResult', () => {
   it('shows tenths of a second under a minute', () => {
@@ -34,5 +34,21 @@ describe('axisPicks', () => {
 
   it('falls back to the first options for an unknown id', () => {
     expect(axisPicks(axes, '9x')).toEqual(['7', 'e']);
+  });
+});
+
+describe('firstVariant', () => {
+  const variants = ['5', '5e', '5h', '7', '7e', '7h'].map((id) => ({ id, label: id }));
+
+  it('is the easy level of the usual size', () => {
+    expect(firstVariant({ variants, defaultVariant: '7' })).toBe('7e');
+  });
+
+  it('is the one the game names, if it does', () => {
+    expect(firstVariant({ variants, defaultVariant: '7', firstVariant: '5e' })).toBe('5e');
+  });
+
+  it('is the usual one when that is easy already', () => {
+    expect(firstVariant({ variants, defaultVariant: '7e' })).toBe('7e');
   });
 });

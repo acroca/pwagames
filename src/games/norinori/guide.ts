@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Two shaded squares per region, always in pairs.', es: 'Dos sombreadas por región, siempre en parejas.' },
   goal: {
     en: 'Shade squares in pairs (dominoes) so that every region ends up with exactly two shaded squares.',
     es: 'Sombrea casillas por parejas (dominós) para que cada región acabe con exactamente dos casillas sombreadas.',
@@ -23,12 +24,12 @@ export const guide: RawGuide = {
   controls: {
     en: [
       'Tap to cycle: shaded → dot → empty. A dot is your own mark for a square you know is not shaded.',
-      'Drag to apply the same mark to several squares.',
+      'Drag to fill several squares: from an empty one it puts what a tap would, and from a marked one it copies its mark. A drag only fills empty squares, so what you have already put stays.',
       'Shaded squares that break a rule turn red.',
     ],
     es: [
       'Toca para alternar: sombreada → punto → vacía. El punto es tu propia marca para una casilla que sabes que no se sombrea.',
-      'Arrastra para aplicar la misma marca a varias casillas.',
+      'Arrastra para rellenar varias casillas: desde una vacía pone lo mismo que un toque, y desde una marcada copia su marca. Al arrastrar solo cambian las casillas vacías, así que no se borra lo que ya has puesto.',
       'Las casillas sombreadas que incumplen una regla se ponen rojas.',
     ],
   },
@@ -46,18 +47,20 @@ export const guide: RawGuide = {
   ],
   tips: {
     en: [
-      'A region with only two squares is entirely shaded.',
+      'If a region has only two possible squares left, shade both. Two-square regions are the best place to start.',
       'Once a region has its two shaded squares, dot the rest of it. Dot the squares around every finished domino too.',
       'A square whose neighbours are all dotted can never be shaded: it would have no partner.',
+      'A square that already touches two shaded squares can never be shaded: dot it.',
       'If a shaded square without a partner has a single free neighbour, that neighbour is its partner.',
-      'Easy puzzles have more two-square regions and need only these tips. Hard ones have few or none: test a square and, if shading it (or dotting it) leaves some region unable to reach two, it must be the other way. Expect to do that again and again.',
+      'Easy puzzles need only these tips. Medium ones will leave you stuck once or twice, Hard ones often: imagine a square is shaded (or dotted) and follow the tips. If a region can’t reach two or goes over two, or a shaded square has no partner or touches two, it must be the other way.',
     ],
     es: [
-      'Una región de solo dos casillas se sombrea entera.',
+      'Si en una región solo quedan dos casillas posibles, se sombrean las dos. Las regiones de dos casillas son el mejor comienzo.',
       'Cuando una región ya tiene sus dos casillas sombreadas, pon puntos en el resto. Pon puntos también alrededor de cada dominó terminado.',
       'Una casilla con todas sus vecinas con punto nunca puede sombrearse: no tendría pareja.',
+      'Una casilla que ya toca dos sombreadas nunca puede sombrearse: ponle un punto.',
       'Si una casilla sombreada sin pareja solo tiene una vecina libre, esa vecina es su pareja.',
-      'Los fáciles tienen más regiones de dos casillas y solo piden estos consejos. Los difíciles tienen pocas o ninguna: prueba una casilla y, si sombrearla (o ponerle punto) deja alguna región sin poder llegar a dos, es al revés. Tendrás que hacerlo una y otra vez.',
+      'Los fáciles salen solo con estos consejos. En los medios te atascarás alguna vez y en los difíciles, a menudo: imagina que una casilla va sombreada (o con punto) y sigue los consejos. Si una región no puede llegar a dos o pasa de dos, o una sombreada se queda sin pareja o toca a dos, es al revés.',
     ],
   },
 };
