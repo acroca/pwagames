@@ -8,7 +8,7 @@ the generator change, update it in the same pull request.
 
 ## Rules
 
-Paint the hidden picture. The numbers beside each row and column give the lengths of its runs of filled cells,
+Work out which squares are filled; the result is a random pattern, not a drawing. The numbers beside each row and column give the lengths of its runs of filled cells,
 in order, with at least one empty cell between runs.
 
 The full rules shown to players, with examples, are in `guide.ts` (English and Spanish).

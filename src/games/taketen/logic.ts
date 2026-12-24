@@ -158,6 +158,45 @@ export function playCarelessly(start: Sheet, rng: Rng): number {
   }
 }
 
+/** Sheets kept at each step of a search for a way to clear one, tried in turn: wider finds more and takes longer. */
+const BEAMS = [10, 40, 120];
+
+/**
+ * A way to clear a sheet without adding numbers, or null when none was found within `budget` ms. Every pair takes two
+ * numbers away, so the search goes step by step and keeps the sheets with most open pairs, those being the furthest
+ * from getting stuck.
+ */
+export function clearingMoves(start: Sheet, budget: number): [number, number][] | null {
+  interface Step {
+    cells: Sheet;
+    pairs: [number, number][];
+    prev: Step | null;
+    move: [number, number];
+  }
+  const until = performance.now() + budget;
+  for (const width of BEAMS) {
+    let beam: Step[] = [{ cells: start, pairs: openPairs(start), prev: null, move: [-1, -1] }];
+    while (beam.length) {
+      const next = new Map<string, Step>();
+      for (const step of beam) {
+        if (performance.now() > until) return null;
+        for (const move of step.pairs) {
+          const cells = clearPair(step.cells, ...move);
+          if (!cells.length) {
+            const moves = [move];
+            for (let s = step; s.prev; s = s.prev) moves.unshift(s.move);
+            return moves;
+          }
+          const key = cells.join();
+          if (!next.has(key)) next.set(key, { cells, pairs: openPairs(cells), prev: step, move });
+        }
+      }
+      beam = [...next.values()].sort((a, b) => b.pairs.length - a.pairs.length).slice(0, width);
+    }
+  }
+  return null;
+}
+
 /** Squares that touch `id` on the untouched sheet: its eight neighbours plus the reading-order wrap. */
 function startNeighbours(id: number, total: number): number[] {
   const r = Math.floor(id / COLS);

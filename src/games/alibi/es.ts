@@ -11,7 +11,7 @@ export const es: Record<string, string> = {
   'was next to {object}': 'estaba junto a {object}',
   'was in the same row as {object}': 'estaba en la misma fila que {object}',
   'was in the same column as {object}': 'estaba en la misma columna que {object}',
-  'had no object next to them': 'no tenía ningún objeto al lado',
+  'had no object next to them in the room': 'no tenía ningún objeto al lado en su habitación',
   'was touching an outside wall': 'tocaba una pared exterior',
   'was alone in the room': 'no compartía habitación con nadie',
   'was in the same room as {other}': 'estaba en la misma habitación que {other}',

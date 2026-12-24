@@ -48,8 +48,12 @@ export const kuromasu: GameModule<KuromasuPuzzle, MarkState> = {
     });
     ctx.fit(n, n);
 
+    // What each number sees on an empty board. One that needs it all isn't met until its view is settled.
+    const widest = clues.map((c, i) => (c ? reach(n, clues.map(() => 0), clues, i, true) : 0));
+
     const render = () => {
       const s = ctx.state.cells;
+      const solved = kuromasu.isSolved(ctx.puzzle, ctx.state);
       cells.forEach((cell, i) => {
         const v = s[i];
         const r = Math.floor(i / n);
@@ -63,7 +67,7 @@ export const kuromasu: GameModule<KuromasuPuzzle, MarkState> = {
           const hi = reach(n, s, clues, i, true);
           const lo = reach(n, s, clues, i, false);
           cell.classList.toggle('bad', hi < clues[i] || lo > clues[i]);
-          cell.classList.toggle('done', hi === clues[i] && lo === clues[i]);
+          cell.classList.toggle('done', hi === clues[i] && (solved || lo === hi || hi < widest[i]));
         }
         const what = clues[i] ? t('number {n}', { n: clues[i] }) : t(NAMES[v]);
         cell.setAttribute('aria-label', `${cellName(n, i)}: ${what}`);

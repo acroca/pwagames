@@ -44,7 +44,8 @@ export const dominosa: GameModule<DominosaPuzzle, DominosaState> = {
       return cell;
     });
     const edgeAt = new Map(edges.flatMap(([a, b], e) => [[`${a}:${b}`, e], [`${b}:${a}`, e]] as [string, number][]));
-    const hue = (a: number, b: number) => ((Math.min(a, b) * (max + 1) + Math.max(a, b)) * 137) % 360;
+    // Red is kept for a pair used twice, so the pairs' own hues run from yellow to violet.
+    const hue = (a: number, b: number) => 45 + ((Math.min(a, b) * (max + 1) + Math.max(a, b)) * 97) % 250;
 
     // The full set, so used dominoes can be ticked off.
     const chart = el('div', 'domino-chart');

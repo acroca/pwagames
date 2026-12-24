@@ -7,6 +7,7 @@ import { el } from '../../core/util';
 import {
   addNumbers,
   canPair,
+  clearingMoves,
   clearPair,
   COLS,
   DEFAULT_VARIANT,
@@ -32,6 +33,8 @@ export interface TakeTenState {
 
 /** How long (ms) a hint or a refused pair stays marked. */
 const FLASH = 900;
+/** How long (ms) a hint may look for a way to clear the sheet once the player has left the stored one. */
+const HINT_BUDGET = 1200;
 
 export const taketen: GameModule<TakeTenPuzzle, TakeTenState> = {
   id: 'taketen',
@@ -69,6 +72,17 @@ export const taketen: GameModule<TakeTenPuzzle, TakeTenState> = {
     const bar = el('div', 'tools');
     bar.append(addBtn, hintBtn);
     ctx.toolbar.append(info, bar);
+
+    /** The next pair on a known way to clear the sheet, by the sheet it is for. */
+    const plan = new Map<string, [number, number]>();
+    const remember = (start: Sheet, moves: [number, number][]) => {
+      let cells = start;
+      for (const [a, b] of moves) {
+        plan.set(cells.join(), [a, b]);
+        cells = clearPair(cells, a, b);
+      }
+    };
+    remember(ctx.puzzle.cells, ctx.puzzle.solution);
 
     let selected = -1;
     /** Squares marked for a moment: a hinted pair, or a pair that was refused. */
@@ -175,7 +189,13 @@ export const taketen: GameModule<TakeTenPuzzle, TakeTenState> = {
     });
     hintBtn.addEventListener('click', () => {
       if (ctx.finished) return;
-      const found = findPair(ctx.state.cells);
+      const sheet = ctx.state.cells;
+      let found = plan.get(sheet.join());
+      if (!found) {
+        remember(sheet, clearingMoves(sheet, HINT_BUDGET) ?? []);
+        found = plan.get(sheet.join()) ?? findPair(sheet) ?? undefined;
+        if (found && !plan.has(sheet.join())) ctx.tell(t('This pair can go, but no way to clear the whole sheet was found from here. You can undo some moves.'));
+      }
       selected = -1;
       setFlash(found ? { cells: found, cls: 'hinted' } : null);
       render();

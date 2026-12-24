@@ -4,8 +4,8 @@ import { ex, type RawGuide } from '../../core/guideKit';
 export const guide: RawGuide = {
   aim: { en: 'Fill in the runs the numbers give, in order.', es: 'Rellena los tramos que dan los números, en orden.' },
   goal: {
-    en: 'Reveal a hidden picture by deciding which squares are filled and which are empty.',
-    es: 'Descubre una imagen oculta decidiendo qué casillas se rellenan y cuáles quedan vacías.',
+    en: 'Work out which squares are filled and which are empty, so that every row and column matches its numbers. The result is a random pattern, not a drawing.',
+    es: 'Decide qué casillas se rellenan y cuáles quedan vacías para que cada fila y cada columna cumpla sus números. El resultado es un patrón al azar, no un dibujo.',
   },
   rules: {
     en: [

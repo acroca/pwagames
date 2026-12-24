@@ -9,7 +9,7 @@ the generator change, update it in the same pull request.
 ## Rules
 
 Shade cells so that each number equals the count of shaded cells in the 3×3 block around it, itself included.
-Solving it reveals a picture.
+The result is a random blobby pattern, not a drawing.
 
 The full rules shown to players, with examples, are in `guide.ts` (English and Spanish).
 

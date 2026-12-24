@@ -323,3 +323,22 @@ test('a number tapped with no square picked explains itself, and the pad fits a 
   await page.locator('.pad-btn').first().click();
   await expect(page.locator('#status')).toHaveClass(/aim/, { timeout: 5000 });
 });
+
+test('following Hint clears a Take Ten sheet, also after leaving the stored way', async ({ page }) => {
+  await open(page, 'taketen');
+  const at = (i: string | number) => page.locator(`#board-wrap [data-i="${i}"]`);
+  const { puzzle } = await saved(page, 'taketen');
+  const cells: number[] = puzzle.cells;
+  // Two neighbours that pair up, other than the pair the stored way starts with.
+  const first = [...puzzle.solution[0]].sort((a: number, b: number) => a - b).join();
+  const a = cells.findIndex((v, i) => i % 9 < 8 && (v === cells[i + 1] || v + cells[i + 1] === 10) && `${i},${i + 1}` !== first);
+  await at(a).click();
+  await at(a + 1).click();
+  for (let left = cells.length / 2 - 1; left > 0; left--) {
+    await page.getByRole('button', { name: 'Hint' }).click();
+    const pair = await page.locator('#board-wrap .hinted').evaluateAll((els) => els.map((x) => (x as HTMLElement).dataset.i!));
+    expect(pair).toHaveLength(2);
+    for (const i of pair) await at(i).click();
+  }
+  await expect(page.locator('#board-wrap .cell:not(.gone):not(.blank)')).toHaveCount(0);
+});

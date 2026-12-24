@@ -21,6 +21,7 @@ import {
   VARIANTS,
   type Cage,
   type CalcudokuPuzzle,
+  cageBroken,
 } from './logic';
 
 const puzzleOf = (size: number, cages: Cage[], solution: number[] = []): CalcudokuPuzzle => ({
@@ -310,4 +311,19 @@ describe('calcudoku generate', () => {
       expect(meanCages[id]).toBeGreaterThan(meanCages[`${id}h`]);
     }
   });
+});
+
+describe('cageBroken', () => {
+  it.each([
+    ['+', 5, [1, 2, 2], false],
+    ['+', 5, [1, 2, 3], true],
+    ['-', 1, [1, 3], true],
+    ['-', 2, [1, 3], false],
+    ['*', 6, [1, 2, 3], false],
+    ['*', 6, [2, 2, 3], true],
+    ['/', 2, [2, 4], false],
+    ['/', 2, [2, 5], true],
+    ['+', 5, [4, 4, 0], false],
+  ] as const)('%s%d with %j: %s', (op, target, values, broken) =>
+    expect(cageBroken({ op, target, cells: values.map((_, i) => i) }, [...values])).toBe(broken));
 });

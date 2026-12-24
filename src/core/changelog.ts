@@ -14,6 +14,11 @@ export interface Change {
 export const CHANGES: Change[] = [
   {
     date: '2026-12-24',
+    en: 'Clearer warnings: cages that don’t add up, broken Masyu pearls and squares that don’t fit a revealed ship turn red. Hint in Take Ten no longer leads you to a dead end when it can find a way out.',
+    es: 'Avisos más claros: se ponen rojas las jaulas que no cuadran, las perlas de Masyu mal resueltas y las casillas que no encajan con un barco revelado. En Suma 10, Pista ya no te lleva a un atasco si encuentra salida.',
+  },
+  {
+    date: '2026-12-24',
     en: 'Easier to learn: your first puzzle of each game is an Easy one, the goal is always on screen, and you are told when a full board is wrong.',
     es: 'Más fácil de aprender: tu primer puzzle de cada juego es fácil, el objetivo está siempre en pantalla y se te avisa si un tablero completo está mal.',
   },

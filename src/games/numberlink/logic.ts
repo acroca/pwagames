@@ -165,6 +165,28 @@ function cutPath(n: number, path: number[], cuts: number[], variant: string, see
   return { size: n, pairs: cuts.length + 1, ends, solution, links, variant, seed };
 }
 
+/** Steps after which `isPath` gives up: only a large blob of one colour, which is no path yet, takes that many. */
+const PATH_STEPS = 20_000;
+
+/** Whether the cells painted with colour `k` make one path between its two ends, passing through all of them. */
+export function isPath({ size: n, ends }: Shape, cells: number[], k: number): boolean {
+  const total = cells.filter((v) => v === k).length;
+  const from = ends.indexOf(k);
+  const to = ends.lastIndexOf(k);
+  const seen = new Set<number>();
+  let steps = 0;
+  const walk = (i: number): boolean => {
+    if (cells[i] !== k || seen.has(i) || ++steps > PATH_STEPS) return false;
+    if (i === to) return seen.size === total - 1;
+    seen.add(i);
+    const c = i % n;
+    const found = walk(i - n) || walk(i + n) || (c > 0 && walk(i - 1)) || (c < n - 1 && walk(i + 1));
+    seen.delete(i);
+    return found;
+  };
+  return walk(from);
+}
+
 /** Whether `cuts` leaves at least three pairs, and pieces of at least two cells. */
 const cutsFit = (n: number, cuts: number[]): boolean =>
   cuts.length >= 2 && [...cuts, n * n].every((c, j) => c - (j ? cuts[j - 1] : 0) >= 2);

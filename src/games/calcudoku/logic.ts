@@ -37,6 +37,25 @@ export function cageOf(puzzle: CalcudokuPuzzle): number[] {
   return out;
 }
 
+/** Whether a cage is full and its digits miss the target. */
+export function cageBroken({ cells, op, target }: Cage, values: number[]): boolean {
+  const digits = cells.map((i) => values[i]);
+  if (digits.includes(0)) return false;
+  const [lo, hi] = [Math.min(...digits), Math.max(...digits)];
+  switch (op) {
+    case '+':
+      return digits.reduce((a, b) => a + b) !== target;
+    case '-':
+      return hi - lo !== target;
+    case '*':
+      return digits.reduce((a, b) => a * b) !== target;
+    case '/':
+      return hi !== lo * target;
+    default:
+      return digits[0] !== target;
+  }
+}
+
 /** Display symbol for a cage operation ('' for single-cell givens). */
 export function opSymbol(op: CageOp): string {
   switch (op) {

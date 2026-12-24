@@ -26,8 +26,8 @@ export const guide: RawGuide = {
     ],
   },
   controls: {
-    en: ['Tap a square, then a number on the pad. Tap the same number again (or ⌫) to clear it.', 'Turn on Notes to pencil in candidates.'],
-    es: ['Toca una casilla y luego un número del teclado. Toca el mismo número otra vez (o ⌫) para borrarlo.', 'Activa Notas para anotar candidatos.'],
+    en: ['Tap a square, then a number on the pad. Tap the same number again (or ⌫) to clear it.', 'Turn on Notes to pencil in candidates.', 'A digit repeated in a row or column turns red, and so does the label of a full cage that misses its target.'],
+    es: ['Toca una casilla y luego un número del teclado. Toca el mismo número otra vez (o ⌫) para borrarlo.', 'Activa Notas para anotar candidatos.', 'Un dígito repetido en una fila o columna se pone rojo, igual que la etiqueta de una jaula llena que no da su objetivo.'],
   },
   examples: [
     ex(

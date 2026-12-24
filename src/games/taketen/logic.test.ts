@@ -18,6 +18,7 @@ import {
   VARIANTS,
   type Sheet,
   type TakeTenPuzzle,
+  clearingMoves,
 } from './logic';
 
 /** A sheet from rows of digits; `x` followed by a digit is a crossed-out number. */
@@ -216,5 +217,19 @@ describe('isStuck', () => {
     expect(isStuck(s)).toBe(true);
     expect(isStuck(addNumbers(s))).toBe(false);
     expect(isStuck([])).toBe(false);
+  });
+});
+
+describe('clearingMoves', () => {
+  it('finds a way to clear the sheet, also after leaving the stored one', () => {
+    for (const id of ['4e', '4', '4h']) {
+      const p = generate(id, 3);
+      const moves = clearingMoves(p.cells, 20_000);
+      expect(moves && replay(p.cells, moves)).toEqual([]);
+    }
+  });
+  it('gives up on a sheet that cannot be cleared, and when time is up', () => {
+    expect(clearingMoves([1, 2, 1], 20_000)).toBeNull();
+    expect(clearingMoves(generate('8', 3).cells, -1)).toBeNull();
   });
 });

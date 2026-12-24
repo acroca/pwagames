@@ -62,6 +62,27 @@ const step = (n: number, i: number, k: number): number => {
   return r >= 0 && r < n && c >= 0 && c < n ? r * n + c : -1;
 };
 
+/**
+ * Whether the line drawn at a pearl already breaks its rule. Lines that are merely missing don't count, so it is safe
+ * to ask about a loop that is only half drawn.
+ */
+export function pearlBroken(p: Shape, line: boolean[], i: number): boolean {
+  const n = p.size;
+  const at = (cell: number) => cellEdges(n, cell).map((e) => e >= 0 && line[e]);
+  const sides = at(i);
+  const drawn = [0, 1, 2, 3].filter((k) => sides[k]);
+  const straight = (sides[0] && sides[1]) || (sides[2] && sides[3]);
+  const vertical = (k: number) => k < 2;
+  const bent = drawn.some(vertical) && !drawn.every(vertical);
+  if (drawn.length > 2) return true;
+  if (p.pearls[i] === BLACK) {
+    // It turns here, and must not turn again in the next cell on either side.
+    return straight || drawn.some((k) => at(step(n, i, k)).some((on, j) => on && vertical(j) !== vertical(k)));
+  }
+  // It goes straight here, so it must not go straight on in both of the next cells.
+  return bent || (straight && drawn.every((k) => at(step(n, i, k))[k]));
+}
+
 function propagators(p: Shape): Propagator[] {
   const n = p.size;
   const props: Propagator[] = [];

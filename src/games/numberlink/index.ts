@@ -4,7 +4,7 @@ import { t } from '../../core/i18n';
 import { trackStrokes } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, SIZES, VARIANTS, type NumberlinkPuzzle } from './logic';
+import { DEFAULT_VARIANT, isPath, SIZES, VARIANTS, type NumberlinkPuzzle } from './logic';
 import './style.css';
 
 export interface NumberlinkState {
@@ -41,17 +41,14 @@ export const numberlink: GameModule<NumberlinkPuzzle, NumberlinkState> = {
     ctx.fit(n, n);
     ctx.toolbar.append(el('p', 'hint', t('Drag from a number through the cells to draw its path. Tap a path cell to clear it.')));
 
-    const near = (i: number) => [i >= n ? i - n : -1, i + n < n * n ? i + n : -1, i % n ? i - 1 : -1, i % n < n - 1 ? i + 1 : -1].filter((x) => x >= 0);
-
     const render = () => {
       const s = ctx.state.cells;
+      const full = !s.includes(0);
       const linked = new Set<number>();
       for (let k = 1; k <= pairs; k++) {
-        const [a, b] = ends.flatMap((x, i) => (x === k ? [i] : []));
-        const seen = new Set([a]);
-        const stack = [a];
-        while (stack.length > 0) for (const j of near(stack.pop()!)) if (s[j] === k && !seen.has(j)) (seen.add(j), stack.push(j));
-        if (seen.has(b)) linked.add(k);
+        // Two ends side by side touch from the start, but often their path goes round: they count once all is filled.
+        const drawn = s.some((v, i) => v === k && !ends[i]);
+        if ((drawn || full) && isPath(ctx.puzzle, s, k)) linked.add(k);
       }
       cells.forEach((cell, i) => {
         const k = s[i];
