@@ -1,7 +1,7 @@
 import { cellName } from '../../core/board';
 import { svgEl, type SvgAttrs } from '../../core/svg';
 import { sizeAxes } from '../../core/difficulty';
-import { buildEdgeBoard } from '../../core/edgeboard';
+import { buildEdgeBoard, countsMet } from '../../core/edgeboard';
 import { t } from '../../core/i18n';
 import { cyclePaint } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
@@ -34,6 +34,7 @@ export const thermometers: GameModule<ThermometersPuzzle, ThermometersState> = {
   variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ cells: new Array(p.size * p.size).fill(EMPTY) }),
   isSolved: (p, s) => s.cells.every((v, i) => (v === FILLED) === p.solution[i]),
+  looksDone: (p, s) => countsMet(p.size, s.cells.map((v) => v === FILLED), p.rowCounts, p.colCounts),
   mistakes: (p, s) =>
     s.cells.flatMap((v, i) => ((v === FILLED && !p.solution[i]) || (v === MARKED && p.solution[i]) ? [i] : [])),
   hasProgress: (_, s) => s.cells.some((v) => v !== EMPTY),
@@ -117,8 +118,8 @@ export const thermometers: GameModule<ThermometersPuzzle, ThermometersState> = {
       board,
       canEdit: () => !ctx.finished,
       locked: () => false,
-      get: (i) => ctx.state.cells[i],
-      set: (i, v) => (ctx.state.cells[i] = v),
+      cells: () => ctx.state.cells,
+      empty: EMPTY,
       next: (v) => (v + 1) % 3,
       checkpoint: ctx.checkpoint,
       changed: render,

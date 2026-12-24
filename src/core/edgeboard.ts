@@ -62,3 +62,15 @@ export function buildEdgeBoard(board: HTMLElement, rows: number, cols: number, o
     rows: rows + (T ? 1 : 0) + (B ? 1 : 0),
   };
 }
+
+/** Whether every row and column of an n × n board has the number of marked cells its count asks for. */
+export function countsMet(n: number, marked: boolean[], rowCounts: number[], colCounts: number[]): boolean {
+  const rows = new Array<number>(n).fill(0);
+  const cols = new Array<number>(n).fill(0);
+  marked.forEach((on, i) => {
+    if (!on) return;
+    rows[Math.floor(i / n)]++;
+    cols[i % n]++;
+  });
+  return rows.every((v, k) => v === rowCounts[k]) && cols.every((v, k) => v === colCounts[k]);
+}

@@ -27,6 +27,7 @@ export const shikaku: GameModule<ShikakuPuzzle, ShikakuState> = {
   variantAxes: sizeAxes(sizes),
   newState: () => ({ rects: [] }),
   isSolved: (p, s) => s.rects.length === p.rects.length && p.rects.every((r) => s.rects.some((q) => same(q, r))),
+  looksDone: (p, s) => s.rects.reduce((sum, r) => sum + area(r), 0) === p.size * p.size,
   mistakes: (p, s) => s.rects.flatMap((r) => (p.rects.some((q) => same(q, r)) ? [] : cellsOf(r, p.size))),
   hasProgress: (_, s) => s.rects.length > 0,
   isValidSave: (p, s) =>

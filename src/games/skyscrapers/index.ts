@@ -1,7 +1,7 @@
 import { sizeAxes } from '../../core/difficulty';
 import { buildEdgeBoard } from '../../core/edgeboard';
 import { t } from '../../core/i18n';
-import { gridPeers, mountPad, newPadState, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
+import { gridPeers, mountPad, newPadState, padFull, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
 import type { GameModule } from '../../core/types';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, visible, type SkyscrapersPuzzle } from './logic';
 
@@ -15,6 +15,7 @@ export const skyscrapers: GameModule<SkyscrapersPuzzle, PadState> = {
   variantAxes: sizeAxes(SIZES),
   newState: (p) => newPadState(new Array(p.size * p.size).fill(0)),
   isSolved: (p, s) => padSolved(p.solution, s),
+  looksDone: (p, s) => padFull(p.solution, s),
   mistakes: (p, s) => padMistakes(new Array(p.size * p.size).fill(0), p.solution, s),
   hasProgress: (p, s) => padProgress(new Array(p.size * p.size).fill(0), s),
   isValidSave: (p, s) => padValidSave(p.size * p.size, s),

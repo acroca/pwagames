@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'One loop through every pearl: turn on black, go straight on white.', es: 'Un solo bucle por todas las perlas: gira en negra, recto en blanca.' },
   goal: {
     en: 'Draw a single closed loop that passes through every pearl.',
     es: 'Dibuja un único bucle cerrado que pase por todas las perlas.',
@@ -56,7 +57,7 @@ export const guide: RawGuide = {
       'Two black pearls side by side can’t be joined to each other: both send a line outward, away from the other.',
       'Three or more white pearls in a row can’t be threaded by one straight line: the loop crosses each of them the other way.',
       'Mark gaps you know are unused with ✕, and watch out for small closed loops that leave pearls outside.',
-      'Easy puzzles can be solved pearl by pearl, applying each one’s rule directly. Hard ones keep making you ask ‘what if the line went this way?’ and follow it until it breaks a rule.',
+      'Easy puzzles can be solved pearl by pearl, applying each one’s rule directly. Medium ones make you ask now and then, and Hard ones again and again, ‘what if the line went this way?’ and follow it until it breaks a rule.',
     ],
     es: [
       'Una perla negra en el borde o a una casilla de él debe enviar una línea alejándose del borde: necesita dos casillas de espacio en cada lado que usa.',
@@ -64,7 +65,7 @@ export const guide: RawGuide = {
       'Dos perlas negras juntas no pueden unirse entre sí: ambas envían una línea hacia fuera, alejándose de la otra.',
       'Tres o más perlas blancas seguidas no pueden ensartarse con una sola línea recta: el bucle cruza cada una en la otra dirección.',
       'Marca con ✕ los huecos que sabes que no se usan, y vigila los bucles pequeños cerrados que dejan perlas fuera.',
-      'Los puzzles fáciles se resuelven perla a perla, aplicando directamente la regla de cada una. Los difíciles te obligan una y otra vez a preguntarte «¿y si la línea fuera por aquí?» y seguirla hasta que rompa una regla.',
+      'Los puzzles fáciles se resuelven perla a perla, aplicando directamente la regla de cada una. Los medios te obligan alguna vez, y los difíciles una y otra vez, a preguntarte «¿y si la línea fuera por aquí?» y seguirla hasta que rompa una regla.',
     ],
   },
 };

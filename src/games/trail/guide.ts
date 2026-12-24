@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Join the numbers in order, going through every square.', es: 'Une los números en orden, pasando por todas las casillas.' },
   goal: {
     en: 'Draw a single path that visits every square once and passes the numbers in order.',
     es: 'Dibuja un único camino que pase una vez por cada casilla y recorra los números en orden.',
@@ -50,14 +51,14 @@ export const guide: RawGuide = {
       'The path stops only on 1 and on the highest number, so any other dead end is a mistake.',
       'Don’t cut the grid in two: the path could never come back for the squares left behind.',
       'The stretch between two numbers in a row, like 4 and 5, has no other number on it. Work out which squares only that stretch can pick up, and its route is often settled.',
-      'Easy puzzles have more numbers, so every stretch is short. Hard ones have few numbers and long stretches: try a step and take it back if it strands a square or closes a loop.',
+      'Easy puzzles have more numbers, so most stretches are short. Medium ones have fewer, and Hard ones few, with long stretches: when you get stuck, try a step and take it back if it strands a square or closes a loop.',
     ],
     es: [
       'Una casilla con solo dos entradas debe usar las dos. Las esquinas de la cuadrícula siempre son así, salvo que el camino empiece o termine en ellas.',
       'El camino solo se detiene en el 1 y en el número más alto, así que cualquier otro callejón sin salida es un error.',
       'No partas la cuadrícula en dos: el camino no podría volver a por las casillas que quedan atrás.',
       'El tramo entre dos números seguidos, como el 4 y el 5, no pasa por ningún otro número. Mira qué casillas solo puede recoger ese tramo, y su ruta suele quedar decidida.',
-      'Los fáciles tienen más números y por tanto tramos cortos. Los difíciles tienen pocos números y tramos largos: prueba un paso y deshazlo si deja una casilla aislada o cierra un bucle.',
+      'Los fáciles tienen más números y casi todos los tramos son cortos. Los medios tienen menos, y los difíciles pocos y con tramos largos: cuando te atasques, prueba un paso y deshazlo si deja una casilla aislada o cierra un bucle.',
     ],
   },
 };

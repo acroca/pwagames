@@ -42,11 +42,6 @@
   outline-offset: 1px;
 }
 
-.board-binairo .cell.wrong .bit {
-  outline: 3px solid var(--bad);
-  outline-offset: 1px;
-}
-
 .board.solved .bit {
   animation: pop 0.4s ease-out;
 }

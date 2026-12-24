@@ -22,6 +22,8 @@ export const dominosa: GameModule<DominosaPuzzle, DominosaState> = {
   variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ edges: new Array(p.edges.length).fill(0) }),
   isSolved: (p, s) => p.solution.every((on, e) => (s.edges[e] === 1) === on),
+  // A square can be in one domino only, so this many dominoes cover the board.
+  looksDone: (p, s) => s.edges.filter((v) => v === 1).length * 2 === p.numbers.length,
   mistakes: (p, s) => s.edges.flatMap((v, e) => (v === 1 && !p.solution[e] ? [e] : [])),
   hasProgress: (_, s) => s.edges.some((v) => v === 1),
   isValidSave: (p, s) => Array.isArray(s?.edges) && s.edges.length === p.edges.length,

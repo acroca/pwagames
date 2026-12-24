@@ -39,9 +39,6 @@
   outline: 3px solid var(--bad);
   outline-offset: 2px;
 }
-.board-balance .cell.wrong {
-  box-shadow: inset 0 0 0 3px var(--bad);
-}
 .board-balance .sign circle {
   fill: var(--surface);
   stroke: var(--line-strong);

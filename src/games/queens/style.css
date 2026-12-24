@@ -93,6 +93,3 @@
     color: #b91c1c;
   }
 }
-.board-queens .cell.wrong {
-  box-shadow: inset 0 0 0 3px var(--bad);
-}

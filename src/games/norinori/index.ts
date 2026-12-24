@@ -20,6 +20,12 @@ export const norinori: GameModule<NorinoriPuzzle, MarkState> = {
   defaultVariant: DEFAULT_VARIANT,
   variantAxes: sizeAxes(SIZES),
   ...markRules<NorinoriPuzzle>(),
+  // Two shaded squares in every region.
+  looksDone: (p, s) => {
+    const count = new Map(p.regions.map((g) => [g, 0]));
+    s.cells.forEach((v, i) => v === SHADED && count.set(p.regions[i], count.get(p.regions[i])! + 1));
+    return [...count.values()].every((c) => c === 2);
+  },
 
   mount(ctx) {
     const { board } = ctx;

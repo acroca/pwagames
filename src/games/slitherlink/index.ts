@@ -1,3 +1,4 @@
+import { loopsClosed } from '../../core/board';
 import { svgEl, type SvgAttrs } from '../../core/svg';
 import { sizeAxes } from '../../core/difficulty';
 import type { GameModule } from '../../core/types';
@@ -76,6 +77,10 @@ export const slitherlink: GameModule<SlitherlinkPuzzle, SlitherlinkState> = {
   variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ edges: new Array(edgeCount(p.size)).fill(EMPTY) }),
   isSolved: (p, s) => solutionEdges(p).every((on, i) => (s.edges[i] === LINE) === on),
+  looksDone: (p, s) => {
+    const dots = Array.from({ length: (p.size + 1) ** 2 }, (_, d) => dotEdges(p.size, d).filter((e) => s.edges[e] === LINE).length);
+    return loopsClosed(dots) && t('The loop is closed, but something doesn’t fit. Try Check.');
+  },
   mistakes: (p, s) => {
     const sol = solutionEdges(p);
     return s.edges.flatMap((v, i) => ((v === LINE && !sol[i]) || (v === CROSS && sol[i]) ? [i] : []));

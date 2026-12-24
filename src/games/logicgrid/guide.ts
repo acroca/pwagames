@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Work out what goes with each person.', es: 'Averigua qué corresponde a cada persona.' },
   goal: {
     en: 'Use the clues to work out which item of each group belongs to each person.',
     es: 'Usa las pistas para averiguar qué elemento de cada grupo corresponde a cada persona.',
@@ -24,15 +25,15 @@ export const guide: RawGuide = {
   },
   controls: {
     en: [
-      'Tap a square to cycle: ✕ (it isn’t theirs) → ✓ (it is) → empty. Drag to put ✕ on several squares; a drag that starts on a ✕ erases them instead.',
-      'When you place a ✓, the app adds a fainter ✕ to the rest of its row and of its column within the group. Settings can switch this off.',
+      'Tap a square to cycle: ✕ (it isn’t theirs) → ✓ (it is) → empty. Drag to put ✕ on several squares; a drag that starts on a ✕ of your own erases them instead.',
+      'When you place a ✓, the app adds a fainter ✕ to the rest of its row and of its column within the group. You can switch this off in New → Settings.',
       'Two ✓ in the same row, or in the same column of a group, turn red.',
       'Tap a clue to cross it off once you have used it up; tap it again to bring it back.',
       'The puzzle is solved when every ✓ is in place. You don’t need to fill in the ✕.',
     ],
     es: [
-      'Toca una casilla para alternar: ✕ (no es suyo) → ✓ (sí lo es) → vacía. Arrastra para poner ✕ en varias casillas; si empiezas sobre una ✕, las borra.',
-      'Al colocar un ✓, la app pone una ✕ más tenue en el resto de su fila y de su columna dentro del grupo. Puedes desactivarlo en Ajustes.',
+      'Toca una casilla para alternar: ✕ (no es suyo) → ✓ (sí lo es) → vacía. Arrastra para poner ✕ en varias casillas; si empiezas sobre una ✕ tuya, las borra.',
+      'Al colocar un ✓, la app pone una ✕ más tenue en el resto de su fila y de su columna dentro del grupo. Puedes desactivarlo en Nuevo → Ajustes.',
       'Dos ✓ en la misma fila, o en la misma columna de un grupo, se ponen en rojo.',
       'Toca una pista para tacharla cuando ya la hayas aprovechado del todo; tócala otra vez para recuperarla.',
       'El cuadro está resuelto cuando todos los ✓ están en su sitio. No hace falta rellenar las ✕.',
@@ -67,7 +68,7 @@ export const guide: RawGuide = {
       '“Whoever has a dog doesn’t play tennis” only helps once you know who has one of the two: then the other gets a ✕ for that person.',
       'With ages, look at the ends. Someone older than another person can’t be the youngest, and “one year older” rules out more: the two ages must be next to each other.',
       'When a row or a column of a group has a single empty square left, the ✓ goes there.',
-      'Easy puzzles come with two or three clues that simply say who has what, and a few passes over the clues solve them. Hard ones have none: they lean on what people don’t have, choices of two and ages, and you will go back over the clues many times.',
+      'Easy puzzles come with two or three clues that simply say who has what, and a few passes over the clues solve them. Medium ones have one at most. Hard ones have none: they lean on what people don’t have, choices of two and ages, and you will go back over the clues many times.',
     ],
     es: [
       'Empieza por las pistas que nombran a una persona: ponen un ✓ o alguna ✕ en el cuadro enseguida.',
@@ -75,7 +76,7 @@ export const guide: RawGuide = {
       '«Quien tiene un perro no juega al tenis» solo ayuda cuando sabes quién tiene una de las dos cosas: entonces la otra lleva una ✕ para esa persona.',
       'Con las edades, mira los extremos. Quien es mayor que otra persona no puede ser el más joven, y «un año más» descarta todavía más: las dos edades tienen que ser seguidas.',
       'Cuando en una fila o una columna de un grupo queda una sola casilla libre, ahí va el ✓.',
-      'Los fáciles traen dos o tres pistas que dicen sin más quién tiene qué, y se resuelven con pocas pasadas por las pistas. Los difíciles no traen ninguna: se apoyan en lo que alguien no tiene, en elecciones entre dos y en edades, y hay que volver sobre las pistas muchas veces.',
+      'Los fáciles traen dos o tres pistas que dicen sin más quién tiene qué, y se resuelven con pocas pasadas por las pistas. Los medios traen una como mucho. Los difíciles no traen ninguna: se apoyan en lo que alguien no tiene, en elecciones entre dos y en edades, y hay que volver sobre las pistas muchas veces.',
     ],
   },
 };

@@ -16,9 +16,6 @@
 .board-shikaku .cell.preview {
   box-shadow: inset 0 0 0 var(--cell) color-mix(in srgb, var(--accent) 30%, transparent);
 }
-.board-shikaku .cell.wrong {
-  box-shadow: inset 0 0 0 3px var(--bad);
-}
 .board-shikaku .size-badge {
   position: absolute;
   left: calc(var(--cell) * var(--x));

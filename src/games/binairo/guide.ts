@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'As many 0s as 1s in every line, never three together.', es: 'Tantos 0 como 1 en cada línea, nunca tres seguidos.' },
   goal: {
     en: 'Fill the grid with 0s and 1s following three simple rules.',
     es: 'Llena la cuadrícula con 0 y 1 siguiendo tres reglas sencillas.',
@@ -21,8 +22,8 @@ export const guide: RawGuide = {
     ],
   },
   controls: {
-    en: ['Tap a cell to cycle: empty → 0 → 1 → empty.', 'Drag across cells to copy the first cell’s new value along your path.'],
-    es: ['Toca una casilla para alternar: vacía → 0 → 1 → vacía.', 'Arrastra por las casillas para copiar el nuevo valor de la primera a lo largo del recorrido.'],
+    en: ['Tap a cell to cycle: empty → 0 → 1 → empty.', 'Drag to fill several squares: from an empty one it puts what a tap would, and from a marked one it copies its mark. A drag only fills empty squares, so what you have already put stays.'],
+    es: ['Toca una casilla para alternar: vacía → 0 → 1 → vacía.', 'Arrastra para rellenar varias casillas: desde una vacía pone lo mismo que un toque, y desde una marcada copia su marca. Al arrastrar solo cambian las casillas vacías, así que no se borra lo que ya has puesto.'],
   },
   examples: [
     ex(['0 0 *1 . . .'], 'Two 0s side by side: the next cell can’t be another 0, so it must be 1.', 'Dos 0 juntos: la siguiente casilla no puede ser otro 0, así que debe ser 1.'),
@@ -35,7 +36,17 @@ export const guide: RawGuide = {
     ),
   ],
   tips: {
-    en: ['Scan for pairs and for “x _ x” gaps first.', 'Count the 0s and 1s in each line: once half the line is one digit, all the other cells take the other digit.', 'Keep the “no identical lines” rule for the end, on lines that are nearly complete.', 'Easy puzzles need only the first two tips. Hard ones start with fewer digits and those tips keep running dry: then look for a line where only one way of placing the missing digits avoids three in a row, or use the last tip.'],
-    es: ['Busca primero parejas y huecos del tipo «x _ x».', 'Cuenta los 0 y 1 de cada línea: cuando media línea ya es de un dígito, las demás casillas llevan el otro.', 'Deja la regla de «sin líneas idénticas» para el final, con líneas casi completas.', 'Los puzzles fáciles solo necesitan los dos primeros consejos. Los difíciles empiezan con menos dígitos y esos consejos se agotan una y otra vez: busca entonces una línea donde solo una forma de colocar los dígitos que faltan evita tres seguidos, o usa el último consejo.'],
+    en: [
+      'Scan for pairs and for “x _ x” gaps first.',
+      'Count the 0s and 1s in each line: once half the line is one digit, all the other cells take the other digit.',
+      'Keep the “no identical lines” rule for the end, on lines that are nearly complete.',
+      'Easy puzzles need only the first two tips. On Medium and Hard they run dry: then find a line with few digits missing and go through the ways to complete it, ruling out any that leave three in a row or copy another line.',
+    ],
+    es: [
+      'Busca primero parejas y huecos del tipo «x _ x».',
+      'Cuenta los 0 y 1 de cada línea: cuando media línea ya es de un dígito, las demás casillas llevan el otro.',
+      'Deja la regla de «sin líneas idénticas» para el final, con líneas casi completas.',
+      'En los puzzles fáciles bastan los dos primeros consejos. En los medios y difíciles se agotan: busca entonces una línea a la que le falten pocos dígitos y prueba mentalmente las formas de completarla; descarta las que dejen tres seguidos o copien otra línea.',
+    ],
   },
 };

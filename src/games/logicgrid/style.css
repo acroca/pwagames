@@ -71,9 +71,6 @@
 .board-logicgrid .cell.clash .lg-yes {
   background: var(--bad);
 }
-.board-logicgrid .cell.wrong {
-  background: color-mix(in srgb, var(--bad) 30%, var(--surface));
-}
 
 .lg-clues {
   display: flex;

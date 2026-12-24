@@ -35,7 +35,10 @@ export interface GameModule<P extends BasePuzzle = any, S = any> {
   /** Inline SVG for the menu card. */
   icon: string;
   variants: Variant[];
+  /** What the daily challenge is played on, so changing it changes today's puzzle for everyone. */
   defaultVariant: string;
+  /** What a newcomer to the game starts on, when it isn't the easy level of `defaultVariant` (see `firstVariant`). */
+  firstVariant?: string;
   /**
    * Splits the variants into independent choices (e.g. size and difficulty), each shown as its own row when
    * starting a puzzle. A variant's id is the ids of its options joined together, one per axis in order.
@@ -55,6 +58,11 @@ export interface GameModule<P extends BasePuzzle = any, S = any> {
   /** Fresh player state for a puzzle. */
   newState(puzzle: P): S;
   isSolved(puzzle: P, state: S): boolean;
+  /**
+   * Whether an unsolved board looks finished to the player: nothing left to fill in, yet something is wrong. The
+   * shell then says so under the board, in the game's own words (already translated) when it returns some.
+   */
+  looksDone?(puzzle: P, state: S): boolean | string;
   /** Game over without winning (e.g. a mine went off). */
   isLost?(puzzle: P, state: S): boolean;
   /** State to replay the same puzzle after losing. */
@@ -87,6 +95,8 @@ export interface GameContext<P, S> {
   /** Tell the shell the board's size in cell units so it can size `--cell`. */
   fit(cols: number, rows: number): void;
   setting(id: string): boolean;
+  /** Shows a short message under the board for a moment, for a tap that can't do anything. */
+  tell(text: string): void;
   /** Replace the puzzle (e.g. Minesweeper generates its mines after the first tap). */
   replacePuzzle(puzzle: P, state: S): void;
   /** Runs a generator in the worker, with the loading indicator. */

@@ -19,6 +19,9 @@ export const padMistakes = (givens: number[], solution: number[], s: PadState): 
 
 export const padSolved = (solution: number[], s: PadState): boolean => s.values.every((v, i) => v === solution[i]);
 
+/** Every square has a number in it. `solution` has 0 where none goes. */
+export const padFull = (solution: number[], s: PadState): boolean => solution.every((v, i) => !v || s.values[i] > 0);
+
 export const padProgress = (givens: number[], s: PadState): boolean =>
   s.values.some((v, i) => v && !givens[i]) || s.notes.some((n) => n);
 
@@ -126,15 +129,21 @@ export function mountPad(opts: PadOptions): Pad {
 
   const editable = (i: number | null): i is number => i !== null && !ctx.finished && !opts.locked(i);
 
+  /** Says why a number can't go in, rather than leaving the pad looking broken. */
+  function refuse() {
+    if (ctx.finished) return;
+    ctx.tell(t(selected === null ? 'Tap a square first.' : 'That number is given and can’t change.'));
+  }
+
   function enter(d: number) {
-    if (!editable(selected)) return;
+    if (!editable(selected)) return refuse();
     const i = selected;
     const s = ctx.state;
     if (notesMode && !s.values[i]) {
       ctx.checkpoint();
       ctx.state.notes[i] ^= 1 << d;
     } else if (notesMode) {
-      return;
+      return ctx.tell(t('This square has a number. Erase it to add notes.'));
     } else {
       ctx.checkpoint();
       const next = ctx.state;
@@ -149,7 +158,7 @@ export function mountPad(opts: PadOptions): Pad {
   }
 
   function clear() {
-    if (!editable(selected)) return;
+    if (!editable(selected)) return refuse();
     const i = selected;
     if (!ctx.state.values[i] && !ctx.state.notes[i]) return;
     ctx.checkpoint();

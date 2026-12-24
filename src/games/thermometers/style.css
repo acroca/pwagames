@@ -69,6 +69,3 @@
 .board-thermometers .cell.clash {
   background: color-mix(in srgb, var(--bad) 25%, transparent);
 }
-.board-thermometers .cell.wrong {
-  box-shadow: inset 0 0 0 3px var(--bad);
-}

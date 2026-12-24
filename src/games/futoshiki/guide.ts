@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'No repeats in a row or column. Obey the signs.', es: 'Sin repetir en filas ni columnas. Respeta los signos.' },
   goal: {
     en: 'Fill the grid with the digits 1 to N, obeying the “greater than” signs between squares.',
     es: 'Llena la cuadrícula con los dígitos del 1 al N, respetando los signos «mayor que» entre casillas.',

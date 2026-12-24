@@ -26,6 +26,8 @@ export const nonogram: GameModule<Puzzle, NonogramState> = {
   variantAxes: sizeAxes(SIZES),
   newState: (puzzle) => ({ cells: new Array(puzzle.size * puzzle.size).fill(BLANK) }),
   isSolved: (puzzle, state) => isSolved({ puzzle, cells: state.cells }),
+  // As many squares painted as the clues ask for in all.
+  looksDone: (puzzle, state) => state.cells.filter((m) => m === FILL).length === puzzle.rows.flat().reduce((a, b) => a + b, 0),
   mistakes: (puzzle, state) => mistakes(puzzle, state.cells),
   hasProgress: (_, state) => state.cells.some((m) => m !== BLANK),
   isValidSave: (puzzle, state) => state.cells.length === puzzle.size * puzzle.size,

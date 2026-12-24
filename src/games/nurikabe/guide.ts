@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Each number is the size of its island. The rest is one sea.', es: 'Cada número es el tamaño de su isla. El resto, un solo mar.' },
   goal: {
     en: 'Decide which squares are sea and which are island. Each number is the size of its island.',
     es: 'Decide qué casillas son mar y cuáles isla. Cada número es el tamaño de su isla.',
@@ -23,8 +24,8 @@ export const guide: RawGuide = {
     ],
   },
   controls: {
-    en: ['Tap to cycle: empty → sea → dot (island) → empty.', 'Drag to apply the same mark to several squares.', 'A 2×2 block of sea turns red.'],
-    es: ['Toca para alternar: vacía → mar → punto (isla) → vacía.', 'Arrastra para aplicar la misma marca a varias casillas.', 'Un bloque de 2×2 de mar se pone rojo.'],
+    en: ['Tap to cycle: empty → sea → dot (island) → empty.', 'Drag to fill several squares: from an empty one it puts what a tap would, and from a marked one it copies its mark. A drag only fills empty squares, so what you have already put stays.', 'A 2×2 block of sea turns red.'],
+    es: ['Toca para alternar: vacía → mar → punto (isla) → vacía.', 'Arrastra para rellenar varias casillas: desde una vacía pone lo mismo que un toque, y desde una marcada copia su marca. Al arrastrar solo cambian las casillas vacías, así que no se borra lo que ya has puesto.', 'Un bloque de 2×2 de mar se pone rojo.'],
   },
   examples: [
     ex(
@@ -40,18 +41,22 @@ export const guide: RawGuide = {
   ],
   tips: {
     en: [
-      'The squares around a 1 are sea. A square that touches two different numbers is sea too.',
+      'The squares that share a side with a 1 are sea. So is a square with numbers on two of its sides, even if they are the same.',
       'When an island is complete, surround it with sea.',
       'If a 2×2 area has three sea squares, the fourth must be island.',
       'Every sea square needs a way out to the rest of the sea: a sea square with a single open neighbour continues through it.',
-      'Easy puzzles need only these tips. In Hard ones they get stuck again and again: look for a square an island can’t reach its size without, or one the sea needs to stay in one piece.',
+      'A square no number can reach is sea: a 3 only gets two steps away from its own square.',
+      'If an unfinished island has only one square left to grow into, that square is island.',
+      'These tips are nearly always enough for Easy puzzles. In Medium ones they run out now and then, and in Hard ones again and again: look for a square an island can’t reach its size without, or one without which the sea would be split.',
     ],
     es: [
-      'Las casillas alrededor de un 1 son mar. Una casilla que toca dos números distintos también es mar.',
+      'Las casillas que tocan un 1 por un lado son mar. También lo es una casilla con números en dos de sus lados, aunque sean iguales.',
       'Cuando una isla esté completa, rodéala de mar.',
       'Si un área de 2×2 tiene tres casillas de mar, la cuarta debe ser isla.',
       'Cada casilla de mar necesita una salida hacia el resto del mar: una casilla de mar con una sola vecina abierta continúa por ella.',
-      'Los puzzles fáciles solo necesitan estos consejos. En los difíciles se atascan una y otra vez: busca una casilla sin la cual una isla no alcanza su tamaño, o una que el mar necesita para seguir en una sola pieza.',
+      'Una casilla a la que ningún número puede llegar es mar: a un 3 solo le quedan dos pasos desde su casilla.',
+      'Si a una isla incompleta solo le queda una casilla por donde crecer, esa casilla es isla.',
+      'En los puzzles fáciles casi siempre basta con estos consejos. En los medios se quedan cortos alguna vez, y en los difíciles, muchas: busca entonces una casilla sin la que una isla no llega a su tamaño, o una sin la que el mar quedaría partido.',
     ],
   },
 };

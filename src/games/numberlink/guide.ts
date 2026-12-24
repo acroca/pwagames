@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Join each pair of numbers and fill every square.', es: 'Une cada pareja de números y llena todas las casillas.' },
   goal: {
     en: 'Connect every pair of equal numbers with a path, using every square of the grid.',
     es: 'Conecta cada pareja de números iguales con un camino, usando todas las casillas de la cuadrícula.',
@@ -42,13 +43,13 @@ export const guide: RawGuide = {
       'An empty square with only two open neighbours is a corridor: the path enters through one and leaves through the other. Empty corners of the grid are always like that.',
       'A number with a single open neighbour starts its path there.',
       'Don’t wall off an area with no numbers in it: no path could fill it.',
-      'Easy puzzles have more pairs, so shorter paths, and the tips above are enough. Hard ones have few pairs and long winding paths: try a step and take it back if it leaves a square that no path can reach.',
+      'Easy puzzles have more pairs, so shorter paths, and the tips above are enough. Medium ones have fewer pairs, and Hard ones fewer still, with long winding paths: when you get stuck, try a step and take it back if it leaves a square that no path can reach.',
     ],
     es: [
       'Una casilla vacía con solo dos vecinas abiertas es un pasillo: el camino entra por una y sale por la otra. Las esquinas vacías de la cuadrícula siempre son así.',
       'Un número con una sola vecina abierta empieza su camino por ella.',
       'No dejes encerrada una zona sin números: ningún camino podría llenarla.',
-      'Los fáciles tienen más parejas y por tanto caminos más cortos, y bastan los consejos anteriores. Los difíciles tienen pocas parejas y caminos largos y sinuosos: prueba un paso y deshazlo si deja alguna casilla a la que ningún camino puede llegar.',
+      'Los fáciles tienen más parejas y por tanto caminos más cortos, y bastan los consejos anteriores. Los medios tienen menos parejas y los difíciles aún menos, con caminos largos y sinuosos: cuando te atasques, prueba un paso y deshazlo si deja alguna casilla a la que ningún camino puede llegar.',
     ],
   },
 };

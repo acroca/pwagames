@@ -1,5 +1,5 @@
 import { svgEl } from '../../core/svg';
-import { gridPeers, mountPad, newPadState, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
+import { gridPeers, mountPad, newPadState, padFull, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { sudokuCells } from '../sudoku';
@@ -59,6 +59,7 @@ export const killer: GameModule<KillerPuzzle, PadState> = {
   defaultVariant: DEFAULT_VARIANT,
   newState: (p) => newPadState(p.givens),
   isSolved: (p, s) => padSolved(p.solution, s),
+  looksDone: (p, s) => padFull(p.solution, s),
   mistakes: (p, s) => padMistakes(p.givens, p.solution, s),
   hasProgress: (p, s) => padProgress(p.givens, s),
   isValidSave: (_, s) => padValidSave(81, s),

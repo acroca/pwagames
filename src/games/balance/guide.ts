@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'As many circles as diamonds in every row and column.', es: 'Tantos círculos como rombos en cada fila y columna.' },
   goal: {
     en: 'Fill the grid with circles and diamonds so that every row and column is half and half, following the signs.',
     es: 'Rellena la cuadrícula con círculos y rombos de modo que cada fila y columna quede mitad y mitad, respetando los signos.',
@@ -22,12 +23,12 @@ export const guide: RawGuide = {
   },
   controls: {
     en: [
-      'Tap a square to cycle: circle → diamond → empty. Drag to paint several squares.',
+      'Tap a square to cycle: circle → diamond → empty. Drag to fill several squares: from an empty one it puts what a tap would, and from a marked one it copies its mark. A drag only fills empty squares, so what you have already put stays.',
       'Squares on a grey background are given and can’t be changed.',
       'Shapes get a red outline when three are in a row or a line has too many of one kind. A sign turns red when its two squares break it.',
     ],
     es: [
-      'Toca una casilla para alternar: círculo → rombo → vacía. Arrastra para pintar varias casillas.',
+      'Toca una casilla para alternar: círculo → rombo → vacía. Arrastra para rellenar varias casillas: desde una vacía pone lo mismo que un toque, y desde una marcada copia su marca. Al arrastrar solo cambian las casillas vacías, así que no se borra lo que ya has puesto.',
       'Las casillas con fondo gris vienen dadas y no se pueden cambiar.',
       'Las formas se rodean de rojo cuando hay tres seguidas o una línea tiene demasiadas de un tipo. Un signo se pone rojo cuando sus dos casillas lo incumplen.',
     ],

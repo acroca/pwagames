@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Cut it into rectangles, each as big as its one number.', es: 'Divide en rectángulos, cada uno del tamaño de su número.' },
   goal: {
     en: 'Cut the grid into rectangles so that each one holds exactly one number, and that number is how many squares it covers.',
     es: 'Divide la cuadrícula en rectángulos de modo que cada uno contenga exactamente un número, y ese número sea la cantidad de casillas que ocupa.',

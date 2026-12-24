@@ -1,5 +1,5 @@
 import { sizeAxes } from '../../core/difficulty';
-import { gridPeers, mountPad, newPadState, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
+import { gridPeers, mountPad, newPadState, padFull, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { BOXES, DEFAULT_VARIANT, SIZES, sizeOf, VARIANTS, type SudokuPuzzle } from './logic';
@@ -36,6 +36,7 @@ export const sudoku: GameModule<SudokuPuzzle, PadState> = {
   variantAxes: sizeAxes(SIZES),
   newState: (p) => newPadState(p.givens),
   isSolved: (p, s) => padSolved(p.solution, s),
+  looksDone: (p, s) => padFull(p.solution, s),
   mistakes: (p, s) => padMistakes(p.givens, p.solution, s),
   hasProgress: (p, s) => padProgress(p.givens, s),
   isValidSave: (p, s) => !!BOXES[sizeOf(p)] && padValidSave(p.givens.length, s),

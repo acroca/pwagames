@@ -15,7 +15,8 @@
   font-weight: 700;
 }
 .board-lightup .cell.wall.done {
-  color: var(--done);
+  /* The usual grey is meant for light squares by day and dark ones by night; walls are the other way round. */
+  color: color-mix(in srgb, var(--surface) 60%, var(--fill));
 }
 .board-lightup .cell.wall.bad {
   background: var(--bad);
@@ -42,7 +43,4 @@
   height: 16%;
   border-radius: 50%;
   background: var(--muted);
-}
-.board-lightup .cell.wrong {
-  box-shadow: inset 0 0 0 3px var(--bad);
 }

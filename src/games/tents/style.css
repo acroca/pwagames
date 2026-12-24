@@ -35,6 +35,3 @@
 .board-tents .cell.is-tent.clash {
   background: color-mix(in srgb, var(--bad) 35%, var(--surface));
 }
-.board-tents .cell.wrong {
-  box-shadow: inset 0 0 0 3px var(--bad);
-}

@@ -105,6 +105,7 @@ export const alibi: GameModule<AlibiPuzzle, AlibiState> = {
   settings: [{ id: 'autoMark', label: 'Auto-✕ squares ruled out by people already placed', default: true }],
   newState: (p) => ({ pos: new Array(p.size).fill(-1), marks: Array.from({ length: p.size }, () => new Array(p.size * p.size).fill(0)) }),
   isSolved: (p, s) => p.solution.every((cell, who) => s.pos[who] === cell),
+  looksDone: (_, s) => s.pos.every((cell) => cell >= 0),
   // Coded as person × size² + cell, so the board can tell whose entry is wrong.
   mistakes: (p, s) =>
     p.solution.flatMap((cell, who) => {
@@ -190,7 +191,19 @@ export const alibi: GameModule<AlibiPuzzle, AlibiState> = {
       return shown;
     };
 
-    const render = () => {
+    /** What Check found, until the next change: whose ✕ are on the board depends on who is picked. */
+    let wrong: number[] = [];
+    const flagWrong = () => {
+      for (const code of wrong) {
+        const who = Math.floor(code / (n * n));
+        const cell = code % (n * n);
+        // A misplaced person is flagged on the board; a wrong ✕ shows on its square only while that person is picked.
+        if (ctx.state.pos[who] === cell || who === sel) cells[cell].classList.add('wrong');
+        rows[who].classList.add('wrong');
+      }
+    };
+
+    const draw = () => {
       const { pos, marks } = ctx.state;
       const shown = shownMarks();
       const clash = clashes(n, pos);
@@ -242,13 +255,19 @@ export const alibi: GameModule<AlibiPuzzle, AlibiState> = {
         : '';
     };
 
+    const render = () => {
+      wrong = [];
+      draw();
+    };
+
     const select = (who: number) => {
       sel = who;
-      render();
+      draw();
+      flagWrong();
       rows[who].scrollIntoView({ block: 'nearest' });
     };
 
-    // A tap cycles the square for the selected person; a drag paints ✕ (or erases ✕ when it starts on one).
+    // A tap cycles the square for the selected person; a drag paints ✕ (or erases ✕ when it starts on one of the player's own).
     let stroke: { start: number; erase: boolean; dirty: boolean } | null = null;
     const change = (apply: () => void) => {
       if (!stroke!.dirty) ctx.checkpoint();
@@ -272,7 +291,7 @@ export const alibi: GameModule<AlibiPuzzle, AlibiState> = {
           return false;
         }
         const marked = who < 0 && shownMarks().has(i);
-        stroke = { start: i, erase: marked, dirty: false };
+        stroke = { start: i, erase: !!ctx.state.marks[sel][i], dirty: false };
         if (who < 0 && !marked) paint(i);
         return true;
       },
@@ -301,14 +320,9 @@ export const alibi: GameModule<AlibiPuzzle, AlibiState> = {
 
     return {
       render,
-      showMistakes(wrong) {
-        for (const code of wrong) {
-          const who = Math.floor(code / (n * n));
-          const cell = code % (n * n);
-          // A misplaced person is flagged on the board; a wrong ✕ shows on its square only while that person is picked.
-          if (ctx.state.pos[who] === cell || who === sel) cells[cell].classList.add('wrong');
-          rows[who].classList.add('wrong');
-        }
+      showMistakes(found) {
+        wrong = found;
+        flagWrong();
       },
       destroy: stop,
     };

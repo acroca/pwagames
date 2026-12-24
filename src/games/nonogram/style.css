@@ -19,3 +19,14 @@
   align-items: center;
   padding-right: 0.3rem;
 }
+
+/* Red is left for what Check finds wrong. */
+.board-nonogram .cell {
+  --cross: var(--muted);
+}
+.board-nonogram .cell.wrong {
+  --cross: var(--bad);
+}
+.board-nonogram .cell.wrong.filled::after {
+  background: var(--bad);
+}

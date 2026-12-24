@@ -1,7 +1,7 @@
 import { cellName } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
-import { mountPad, newPadState, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
+import { mountPad, newPadState, padFull, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
 import { REGION_HUES, regionWalls, tintRegions } from '../../core/regions';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
@@ -18,6 +18,7 @@ export const jigsaw: GameModule<JigsawPuzzle, PadState> = {
   variantAxes: sizeAxes(SIZES),
   newState: (p) => newPadState(p.givens),
   isSolved: (p, s) => padSolved(p.solution, s),
+  looksDone: (p, s) => padFull(p.solution, s),
   mistakes: (p, s) => padMistakes(p.givens, p.solution, s),
   hasProgress: (p, s) => padProgress(p.givens, s),
   isValidSave: (p, s) => padValidSave(p.size * p.size, s),

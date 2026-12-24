@@ -2,6 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
+  aim: { en: 'Open every square without a mine.', es: 'Abre todas las casillas sin mina.' },
   goal: {
     en: 'Open every square that has no mine, using the numbers as clues.',
     es: 'Abre todas las casillas sin mina, usando los números como pistas.',
@@ -49,13 +50,13 @@ export const guide: RawGuide = {
       'If a number has as many unopened neighbours as mines left to find, they are all mines.',
       'If a number’s mines are all flagged, every other neighbour is safe.',
       'Compare two numbers side by side: the difference between them tells you about the squares that only one of them touches.',
-      'Easy boards have few mines and need only the first two tips. Hard ones pack in more mines and have spots where you must weigh several numbers together, or count the mines left.',
+      'Easy boards have few mines and need only the first two tips. Medium ones often do too, but may call for the third. Hard ones pack in more mines and have spots where you must weigh several numbers together, or count the mines left.',
     ],
     es: [
       'Si un número tiene tantas vecinas sin abrir como minas le faltan, todas son minas.',
       'Si todas las minas de un número están marcadas, las demás vecinas son seguras.',
       'Compara dos números contiguos: la diferencia entre ellos te informa sobre las casillas que solo toca uno de los dos.',
-      'Los tableros fáciles tienen pocas minas y solo necesitan los dos primeros consejos. Los difíciles llevan más minas y tienen puntos donde hay que combinar varios números a la vez o contar las minas que quedan.',
+      'Los tableros fáciles tienen pocas minas y solo necesitan los dos primeros consejos. Los medios muchas veces también, aunque pueden pedir el tercero. Los difíciles llevan más minas y tienen puntos donde hay que combinar varios números a la vez o contar las minas que quedan.',
     ],
   },
   // No Undo or Check buttons here, so the usual line about them is left out.
