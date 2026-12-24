@@ -3,31 +3,31 @@ import { ex, type RawGuide } from '../../core/guideKit';
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
   goal: {
-    en: 'Light up every white square with bulbs, without letting bulbs shine on each other.',
-    es: 'Ilumina todas las casillas blancas con bombillas, sin que las bombillas se iluminen entre sí.',
+    en: 'Light up every square that isn’t a wall with bulbs, without letting bulbs shine on each other.',
+    es: 'Ilumina con bombillas todas las casillas que no son muro, sin que las bombillas se iluminen entre sí.',
   },
   rules: {
     en: [
-      'A bulb lights its own square and every square in its row and column, in both directions, until a black wall.',
-      'Every white square must be lit.',
+      'A bulb lights its own square and every square in its row and column, in both directions, until a wall.',
+      'Every square that isn’t a wall must be lit, including the ones you mark with a dot. Walls, the squares with a number and the blank ones of the same colour, don’t need light.',
       'No bulb may be lit by another bulb.',
       'A number on a wall says exactly how many bulbs are in the squares touching its sides (diagonals don’t count). Walls without a number can have any amount.',
     ],
     es: [
-      'Una bombilla ilumina su casilla y todas las de su fila y columna, en ambos sentidos, hasta un muro negro.',
-      'Todas las casillas blancas deben quedar iluminadas.',
+      'Una bombilla ilumina su casilla y todas las de su fila y columna, en ambos sentidos, hasta un muro.',
+      'Todas las casillas que no son muro deben quedar iluminadas, también las que marques con un punto. Los muros, que son las casillas con número y las lisas del mismo color, no necesitan luz.',
       'Ninguna bombilla puede quedar iluminada por otra.',
       'Un número en un muro indica exactamente cuántas bombillas hay en las casillas que tocan sus lados (las diagonales no cuentan). Los muros sin número pueden tener cualquier cantidad.',
     ],
   },
   controls: {
     en: [
-      'Tap a white square to cycle: bulb → dot → empty. A dot is your own mark for a square you know has no bulb.',
+      'Tap a square to cycle: bulb → dot → empty. A dot is your own mark for a square you know has no bulb.',
       'Drag to apply the same mark to several squares.',
       'Lit squares turn yellow, and bulbs that light each other turn red. A wall number turns grey when it is met and red when it can’t be.',
     ],
     es: [
-      'Toca una casilla blanca para alternar: bombilla → punto → vacía. El punto es tu propia marca para una casilla que sabes que no tiene bombilla.',
+      'Toca una casilla para alternar: bombilla → punto → vacía. El punto es tu propia marca para una casilla que sabes que no tiene bombilla.',
       'Arrastra para aplicar la misma marca a varias casillas.',
       'Las casillas iluminadas se ponen amarillas, y las bombillas que se iluminan entre sí, rojas. El número de un muro se pone gris cuando se cumple y rojo cuando ya no puede cumplirse.',
     ],
