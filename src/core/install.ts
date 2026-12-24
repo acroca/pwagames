@@ -78,23 +78,3 @@ export function initInstall() {
     sheet.showModal();
   });
 }
-
-export function initShare() {
-  const btn = document.querySelector<HTMLButtonElement>('#share-btn')!;
-  const labelEl = document.querySelector<HTMLElement>('#share-label')!;
-  btn.addEventListener('click', async () => {
-    const data = { title: t('Logic Puzzles'), text: t('Play free logic puzzles with me!'), url: location.origin + location.pathname };
-    try {
-      if (navigator.share) {
-        await navigator.share(data);
-      } else {
-        await navigator.clipboard.writeText(data.url);
-        const label = labelEl.textContent;
-        labelEl.textContent = t('Link copied!');
-        setTimeout(() => (labelEl.textContent = label), 2000);
-      }
-    } catch {
-      // Share sheet dismissed or clipboard unavailable.
-    }
-  });
-}

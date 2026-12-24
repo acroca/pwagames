@@ -71,6 +71,9 @@ counts the times Check was used, and once solved offers a spoiler-free result to
 a page made by `scripts/pages.mjs` that gives the link its preview and sends whoever opens it straight on to
 today's puzzle.
 
+Sharing, from the menu or a daily challenge result, opens a sheet (`src/core/share.ts`) with the link as a QR code,
+for someone nearby, and a button for the phone's own share menu.
+
 The language follows the phone's by default, can be switched with the EN / ES selector on the
 menu, and `?lang=es` (or `?lang=en`) in a link opens the app in that language.
 

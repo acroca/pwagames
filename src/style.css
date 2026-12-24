@@ -1663,6 +1663,13 @@ button.primary {
   font-weight: 600;
 }
 
+.qr {
+  align-self: center;
+  flex: none;
+  width: min(100%, 16rem, 45dvh);
+  border-radius: 0.75rem;
+}
+
 /* A quiet link to the list of changes, with a dot while there is something unread. */
 .news-btn {
   align-self: center;
