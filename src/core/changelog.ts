@@ -14,6 +14,11 @@ export interface Change {
 export const CHANGES: Change[] = [
   {
     date: '2026-12-24',
+    en: 'Sharing the app or your daily challenge result now shows a QR code, for friends who are right beside you.',
+    es: 'Al compartir la app o el resultado del reto diario sale un código QR, para los amigos que tienes al lado.',
+  },
+  {
+    date: '2026-12-24',
     en: 'The big Minesweeper board is now 9×12 instead of 9×16, with squares that are easier to tap on a small phone.',
     es: 'El tablero grande de Buscaminas es ahora de 9×12 en vez de 9×16, con casillas más fáciles de tocar en un móvil pequeño.',
   },

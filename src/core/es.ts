@@ -175,6 +175,12 @@ const SHARED: Record<string, string> = {
   'More puzzles': 'Más puzzles',
   'Share result': 'Compartir resultado',
   'Copied!': '¡Copiado!',
+  'Copy': 'Copiar',
+  'Send…': 'Enviar…',
+  'QR code': 'Código QR',
+  'Scan the code with another phone’s camera to open the app.': 'Escanea el código con la cámara de otro móvil para abrir la app.',
+  'Scan the code with another phone’s camera to play today’s challenge.':
+    'Escanea el código con la cámara de otro móvil para jugar el reto de hoy.',
 };
 
 /** Every Spanish translation, keyed by the English source string. */

@@ -210,6 +210,9 @@ test('the daily challenge can be solved and its result shared', async ({ page, c
   await page.locator('.board-queens .cell').nth(last).click();
   await expect(page.locator('#status')).toContainText(/Solved in .*No hints/);
   await page.getByRole('button', { name: 'Share result' }).click();
+  await expect(page.locator('#share-sheet .qr')).toBeVisible();
+  await page.getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Copied!' })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^🧩 Daily challenge #1 · Queens\n⏱️ .* · no hints\nCan you beat me\? .*\/daily\/$/);
   // The link goes straight to today's challenge.
   await page.goto('./daily/');
@@ -220,6 +223,18 @@ test('the daily challenge can be solved and its result shared', async ({ page, c
   await page.goto('./#/queens');
   await expect(page.locator('.board-queens')).toBeVisible({ timeout: 30_000 });
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pwagames:game:queens')!).puzzle.seed)).not.toBe(seed);
+});
+
+test('sharing the app shows a QR code and sends the link', async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'share', { value: async (data: ShareData) => void ((window as any).shared = data) }),
+  );
+  await page.goto('./');
+  await page.locator('#share-btn').click();
+  await expect(page.locator('#share-sheet .qr')).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: 'Send…' }).click();
+  await expect(page.locator('#share-sheet')).toBeHidden();
+  expect(await page.evaluate(() => (window as any).shared.url)).toBe(page.url().replace(/#.*/, ''));
 });
 
 test('a game’s web page shows its rules and opens the game', async ({ page }) => {

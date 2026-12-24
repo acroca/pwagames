@@ -6,6 +6,7 @@ import { openGuide } from './guide';
 import { guideFor } from './guides';
 import { lang, t } from './i18n';
 import { randomSeed } from './rng';
+import { openShare } from './share';
 import { keepStorage, load, save } from './storage';
 import type { BasePuzzle, GameContext, GameModule, GameView } from './types';
 import { axisPicks, el, firstVariant, formatResult, formatTime, variantLabel } from './util';
@@ -385,21 +386,15 @@ export class GameScreen {
     // A page of its own rather than the app: it has a link preview, and goes straight on to today's puzzle.
     const url = `${location.origin}${location.pathname}${DAILY_DIR[lang()]}`;
     const text = shareText(game.title, session.day!, session.elapsed, checks, url);
-    this.addStatusAction(t('Share result'), () => void this.share(text), true);
-  }
-
-  private async share(text: string) {
-    try {
-      if (navigator.share) {
-        await navigator.share({ text });
-      } else {
-        await navigator.clipboard.writeText(text);
-        const btn = this.statusEl.querySelector('button.primary');
-        if (btn) btn.textContent = t('Copied!');
-      }
-    } catch {
-      // Share sheet dismissed or clipboard unavailable.
-    }
+    const share = () =>
+      openShare({
+        title: t('Share result'),
+        note: t('Scan the code with another phone’s camera to play today’s challenge.'),
+        url,
+        data: { text },
+        copy: text,
+      });
+    this.addStatusAction(t('Share result'), share, true);
   }
 
   private showLoss() {
