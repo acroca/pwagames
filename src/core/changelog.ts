@@ -14,6 +14,11 @@ export interface Change {
 export const CHANGES: Change[] = [
   {
     date: '2026-12-24',
+    en: 'The big Minesweeper board is now 9×12 instead of 9×16, with squares that are easier to tap on a small phone.',
+    es: 'El tablero grande de Buscaminas es ahora de 9×12 en vez de 9×16, con casillas más fáciles de tocar en un móvil pequeño.',
+  },
+  {
+    date: '2026-12-24',
     en: 'More broken rules turn red as you play, going back takes back a drag in more games, and the goals, rules and tips are clearer. Medium puzzles in Bridges, Fillomino, Kakuro and Kuromasu now sit better between Easy and Hard.',
     es: 'Más fallos se ponen rojos mientras juegas, volver atrás deshace el arrastre en más juegos, y los objetivos, normas y consejos son más claros. En Puentes, Fillomino, Kakuro y Kuromasu, Media queda mejor situada entre Fácil y Difícil.',
   },

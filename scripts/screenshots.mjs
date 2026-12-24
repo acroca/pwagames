@@ -87,7 +87,7 @@ async function preview(game, screenshot, out) {
             background: var(--bar); color: var(--bar-fg); font-family: Inter, system-ui, sans-serif;
           }
           .og .text { flex: 1; display: flex; flex-direction: column; gap: 22px; }
-          .og .tile { width: 128px; height: 128px; display: grid; place-items: center; background: var(--surface); border-radius: 30px; }
+          .og .tile { width: 128px; height: 128px; display: grid; place-items: center; background: var(--surface); color: var(--accent); border-radius: 30px; }
           .og .tile svg { width: 64%; height: 64%; }
           .og h1 { margin: 6px 0 0; font-size: 80px; line-height: 1; font-weight: 800; letter-spacing: -0.02em; }
           .og .aka { margin: -8px 0 0; font-size: 34px; color: #94a3b8; }

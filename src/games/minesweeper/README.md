@@ -15,14 +15,15 @@ The full rules shown to players, with examples, are in `guide.ts` (English and S
 
 ## Sizes
 
-9×9, 9×16, each in Easy, Medium and Hard. The variants are defined in `index.ts`.
+9×9, 9×12, each in Easy, Medium and Hard. The variants are defined in `logic.ts`. A 9×16 was dropped because its squares were too small to tap safely on a
+small phone, where one wrong tap ends the game.
 
 ## Puzzle generation
 
 Mines are placed after your first tap, outside its 3×3 area; while a simulated player using single/pair rules,
 frontier enumeration and the mine count gets stuck, a mine is moved off the stuck frontier (or the layout is
-redrawn). Easy has fewer mines (8 on 9×9, 18 on 9×16) and its simulated player knows only the single-number
-rules. Medium has 10 and 25 with the full player. Hard has 14 and 32, and a board is redrawn until it needs a
+redrawn). Easy has fewer mines (8 on 9×9, 14 on 9×12) and its simulated player knows only the single-number
+rules. Medium has 10 and 19 with the full player. Hard has 14 and 24, and a board is redrawn until it needs a
 whole frontier or the mine count worked out at least once, with enough stuck moments besides.
 
 ## Files

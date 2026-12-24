@@ -50,13 +50,13 @@ export const guide: RawGuide = {
       'If a number has as many unopened neighbours as mines left to find, they are all mines.',
       'If a number’s mines are all flagged, every other neighbour is safe.',
       'Compare two numbers side by side: the difference between them tells you about the squares that only one of them touches.',
-      'Easy boards have few mines and need only the first two tips. Medium ones often call for the third too, above all on 9×16, and now and then for weighing several numbers together or counting the mines left. Hard ones pack in more mines and always have a spot like that.',
+      'Easy boards have few mines and need only the first two tips. Medium ones often call for the third too, above all on 9×12, and now and then for weighing several numbers together or counting the mines left. Hard ones pack in more mines and always have a spot like that.',
     ],
     es: [
       'Si un número tiene tantas vecinas sin abrir como minas le faltan, todas son minas.',
       'Si todas las minas de un número están marcadas, las demás vecinas son seguras.',
       'Compara dos números contiguos: la diferencia entre ellos te informa sobre las casillas que solo toca uno de los dos.',
-      'Los tableros fáciles tienen pocas minas y solo necesitan los dos primeros consejos. Los medios suelen pedir también el tercero, sobre todo en 9×16, y alguna vez combinar varios números o contar las minas que quedan. Los difíciles llevan más minas y siempre tienen algún punto así.',
+      'Los tableros fáciles tienen pocas minas y solo necesitan los dos primeros consejos. Los medios suelen pedir también el tercero, sobre todo en 9×12, y alguna vez combinar varios números o contar las minas que quedan. Los difíciles llevan más minas y siempre tienen algún punto así.',
     ],
   },
   // No Undo or Check buttons here, so the usual line about them is left out.

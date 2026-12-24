@@ -20,10 +20,14 @@ export interface Variant {
   mines: number;
 }
 
-/** Board sizes, with the number of mines at each difficulty: more mines leave smaller openings and busier numbers. */
+/**
+ * Board sizes, with the number of mines at each difficulty: more mines leave smaller openings and busier numbers.
+ * The bigger one is no taller than this because one wrong tap ends the game: on a small phone, more rows make squares
+ * too small for a finger.
+ */
 export const SIZES: { id: string; label: string; width: number; height: number; mines: Record<Difficulty, number> }[] = [
   { id: '9x9', label: '9×9', width: 9, height: 9, mines: { e: 8, '': 10, h: 14 } },
-  { id: '9x16', label: '9×16', width: 9, height: 16, mines: { e: 18, '': 25, h: 32 } },
+  { id: '9x12', label: '9×12', width: 9, height: 12, mines: { e: 14, '': 19, h: 24 } },
 ];
 
 export const DEFAULT_VARIANT = '9x9';
@@ -473,7 +477,7 @@ export function validate(puzzle: MinesweeperPuzzle, flagged: boolean[]): boolean
 export const effort = (steps: Record<Technique, number>): number => steps.pair + 3 * (steps.enumerate + steps.global);
 
 /** Effort a Hard board of each size must reach. */
-export const HARD_EFFORT: Record<string, number> = { '9x9': 6, '9x16': 9 };
+export const HARD_EFFORT: Record<string, number> = { '9x9': 6, '9x12': 8 };
 
 interface Level {
   /** Hardest technique the simulated player may use. */
