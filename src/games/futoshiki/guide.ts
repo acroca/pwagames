@@ -10,13 +10,13 @@ export const guide: RawGuide = {
   rules: {
     en: [
       'Each row and column contains every digit from 1 to N exactly once (N is the grid size).',
-      'A sign between two squares compares them: its point aims at the smaller digit and its open side faces the larger one.',
+      'A sign between two squares, side by side or one above the other, compares them: its point aims at the smaller digit and its open side faces the larger one.',
       'Digits on a grey background are given.',
       'A sign turns red when the digits on both sides break it.',
     ],
     es: [
       'Cada fila y columna contiene todos los dígitos del 1 al N exactamente una vez (N es el tamaño de la cuadrícula).',
-      'Un signo entre dos casillas las compara: su punta señala al dígito menor y su lado abierto mira al mayor.',
+      'Un signo entre dos casillas, una al lado de otra o una encima de otra, las compara: su punta señala al dígito menor y su lado abierto mira al mayor.',
       'Los dígitos sobre fondo gris vienen dados.',
       'Un signo se pone rojo cuando los dígitos a ambos lados lo incumplen.',
     ],
@@ -27,6 +27,7 @@ export const guide: RawGuide = {
   },
   examples: [
     ex(['~1 < *3 > ~2'], 'In a row of 3, the middle square must be greater than the 1 and greater than the 2, so it is 3.', 'En una fila de 3, la casilla central debe ser mayor que el 1 y mayor que el 2, así que es 3.'),
+    ex(['~1', '∧', '*3'], 'Signs also go between a square and the one below. This one points up, so the upper square is the smaller one.', 'También hay signos entre una casilla y la de debajo. Este apunta hacia arriba, así que la casilla de arriba es la menor.'),
     ex(['*1 < *2 < *3 < *4'], 'Three “<” signs in a row of 4 leave a single order: 1 < 2 < 3 < 4.', 'Tres signos «<» en una fila de 4 dejan un único orden: 1 < 2 < 3 < 4.'),
     ex(['. > *? > .'], 'In any grid, a square that is smaller than one neighbour and greater than another can be neither 1 nor N.', 'En cualquier cuadrícula, una casilla menor que una vecina y mayor que otra no puede ser ni 1 ni N.'),
   ],

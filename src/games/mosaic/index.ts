@@ -43,7 +43,7 @@ export const mosaic: GameModule<MosaicPuzzle, MarkState> = {
           const shaded = cells3.filter((j) => s[j] === SHADED).length;
           const open = cells3.filter((j) => s[j] === EMPTY).length;
           cell.classList.toggle('bad', shaded > clues[i] || shaded + open < clues[i]);
-          cell.classList.toggle('done', open === 0 && shaded === clues[i]);
+          cell.classList.toggle('done', shaded === clues[i] && (open === 0 || ctx.finished));
         }
         const what = `${t(NAMES[v])}${clues[i] >= 0 ? `, ${t('number {n}', { n: clues[i] })}` : ''}`;
         cell.setAttribute('aria-label', `${cellName(n, i)}: ${what}`);

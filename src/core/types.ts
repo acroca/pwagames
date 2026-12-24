@@ -67,6 +67,8 @@ export interface GameModule<P extends BasePuzzle = any, S = any> {
   isLost?(puzzle: P, state: S): boolean;
   /** State to replay the same puzzle after losing. */
   retryState?(puzzle: P, state: S): S;
+  /** State just before the losing move, for games that let the player take it back and go on (without a best time). */
+  stepBackState?(puzzle: P, state: S): S;
   /** Whether the clock should run yet (e.g. Minesweeper starts on the first tap). */
   isStarted?(puzzle: P, state: S): boolean;
   /** Cells whose entries contradict the solution (for Check). */

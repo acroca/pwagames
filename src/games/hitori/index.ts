@@ -1,4 +1,4 @@
-import { cellName, gridCells } from '../../core/board';
+import { cellName, cutOff, gridCells } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { MARKED, RULED_OUT, markRules, mountMarks, type MarkState } from '../../core/marks';
 import type { GameModule } from '../../core/types';
@@ -18,6 +18,18 @@ function touching(n: number, cells: number[]): Set<number> {
     if (v !== SHADED) return;
     if (i % n < n - 1 && cells[i + 1] === SHADED) out.add(i).add(i + 1);
     if (i + n < cells.length && cells[i + n] === SHADED) out.add(i).add(i + n);
+  });
+  return out;
+}
+
+/** Circled cells whose number is circled again in their row or column. */
+function twice(n: number, numbers: number[], cells: number[]): Set<number> {
+  const out = new Set<number>();
+  cells.forEach((v, i) => {
+    if (v !== CIRCLED) return;
+    cells.forEach((w, j) => {
+      if (w === CIRCLED && j !== i && numbers[j] === numbers[i] && (i % n === j % n || Math.floor(i / n) === Math.floor(j / n))) out.add(i);
+    });
   });
   return out;
 }
@@ -53,11 +65,15 @@ export const hitori: GameModule<HitoriPuzzle, MarkState> = {
 
     const render = () => {
       const clash = touching(n, ctx.state.cells);
+      const repeated = twice(n, numbers, ctx.state.cells);
+      const cut = cutOff(n, ctx.state.cells.map((v) => v !== SHADED));
       cells.forEach((cell, i) => {
         const v = ctx.state.cells[i];
         cell.classList.toggle('shaded', v === SHADED);
         cell.classList.toggle('circled', v === CIRCLED);
         cell.classList.toggle('clash', clash.has(i));
+        cell.classList.toggle('twice', repeated.has(i));
+        cell.classList.toggle('cut', cut[i]);
         cell.classList.remove('wrong');
         cell.setAttribute('aria-label', `${cellName(n, i)}: ${numbers[i]}, ${t(NAMES[v])}`);
       });

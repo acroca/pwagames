@@ -10,10 +10,13 @@ import './style.css';
 const EMPTY = 0;
 const SEA = 1;
 const SHIP = 2;
-const NAMES = ['empty', 'water', 'ship'];
+/** Water the app filled in round a ship, which goes away with the ship. For everything else it is water. */
+const AUTO_SEA = 3;
+const NAMES = ['empty', 'water', 'ship', 'water'];
+const isSea = (v: number) => v === SEA || v === AUTO_SEA;
 
 export interface BattleshipsState {
-  /** Per cell: EMPTY, SEA (water) or SHIP. Revealed cells start filled in and stay locked. */
+  /** Per cell: EMPTY, SEA (water), AUTO_SEA (water the app filled in) or SHIP. Revealed cells start filled in and stay locked. */
   cells: number[];
 }
 
@@ -29,7 +32,7 @@ const OPPOSITE = [1, 0, 3, 2];
  */
 function finished(n: number, cells: number[], givens: number[]): number[] {
   const out: number[] = [];
-  const closed = (r: number, c: number) => r < 0 || r >= n || c < 0 || c >= n || cells[r * n + c] === SEA;
+  const closed = (r: number, c: number) => r < 0 || r >= n || c < 0 || c >= n || isSea(cells[r * n + c]);
   const ship = (r: number, c: number) => r >= 0 && r < n && c >= 0 && c < n && cells[r * n + c] === SHIP;
   const ships = cells.map((v) => v === SHIP);
   const add = (from: number, step: number, len: number) => {
@@ -56,6 +59,32 @@ function finished(n: number, cells: number[], givens: number[]): number[] {
   return out;
 }
 
+/** Whether the ships drawn, taking every other square for water, are those of the fleet. */
+function fleetMatches({ size: n, fleet, givens }: BattleshipsPuzzle, cells: number[]): boolean {
+  const ships = finished(n, cells.map((v) => (v === SHIP ? SHIP : SEA)), givens);
+  return ships.length === fleet.reduce((a, b) => a + b, 0) && fleet.every((want, k) => ships.filter((len) => len === k + 1).length === want);
+}
+
+/** Cells of the straight runs of ship squares longer than `longest`. */
+function tooLong(n: number, cells: number[], longest: number): Set<number> {
+  const out = new Set<number>();
+  for (const [line, step] of [[n, 1], [1, n]]) {
+    for (let k = 0; k < n; k++) {
+      let run: number[] = [];
+      for (let q = 0; q <= n; q++) {
+        const i = k * line + q * step;
+        if (q < n && cells[i] === SHIP) {
+          run.push(i);
+          continue;
+        }
+        if (run.length > longest) run.forEach((j) => out.add(j));
+        run = [];
+      }
+    }
+  }
+  return out;
+}
+
 export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
   id: 'battleships',
   title: 'Battleships',
@@ -67,10 +96,12 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
   settings: [{ id: 'autowater', label: 'Auto-fill water diagonal to ships', default: true }],
   newState: (p) => ({ cells: initial(p) }),
   isSolved: (p, s) => s.cells.every((v, i) => (v === SHIP) === p.solution[i]),
-  looksDone: (p, s) => countsMet(p.size, s.cells.map((v) => v === SHIP), p.rowCounts, p.colCounts),
+  looksDone: (p, s) =>
+    countsMet(p.size, s.cells.map((v) => v === SHIP), p.rowCounts, p.colCounts) &&
+    (fleetMatches(p, s.cells) || t('The numbers fit but the fleet doesn’t: compare your ships with the list.')),
   mistakes: (p, s) =>
     s.cells.flatMap((v, i) =>
-      p.givens[i] === UNKNOWN && ((v === SHIP && !p.solution[i]) || (v === SEA && p.solution[i])) ? [i] : [],
+      p.givens[i] === UNKNOWN && ((v === SHIP && !p.solution[i]) || (isSea(v) && p.solution[i])) ? [i] : [],
     ),
   hasProgress: (p, s) => s.cells.some((v, i) => p.givens[i] === UNKNOWN && v !== EMPTY),
   isValidSave: (p, s) => Array.isArray(s?.cells) && s.cells.length === p.size * p.size,
@@ -106,11 +137,12 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
       const shipAt = (r: number, c: number) => r >= 0 && r < n && c >= 0 && c < n && s[r * n + c] === SHIP;
       const rows = new Array(n).fill(0);
       const cols = new Array(n).fill(0);
+      const long = tooLong(n, s, fleet.length);
       eb.cells.forEach((cell, i) => {
         const r = Math.floor(i / n);
         const c = i % n;
         const v = s[i];
-        cell.classList.toggle('is-water', v === SEA);
+        cell.classList.toggle('is-water', isSea(v));
         cell.classList.toggle('is-ship', v === SHIP);
         cell.classList.toggle('given', givens[i] !== UNKNOWN);
         cell.classList.remove('wrong');
@@ -136,6 +168,7 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
           clash =
             givens[i] === UNKNOWN &&
             (refused ||
+              long.has(i) ||
               shipAt(r - 1, c - 1) || shipAt(r - 1, c + 1) || shipAt(r + 1, c - 1) || shipAt(r + 1, c + 1) ||
               ((shipAt(r, c - 1) || shipAt(r, c + 1)) && (shipAt(r - 1, c) || shipAt(r + 1, c))));
         }
@@ -151,9 +184,20 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
       const have = new Array(fleet.length + 1).fill(0);
       for (const len of finished(n, s, givens)) if (len <= fleet.length) have[len]++;
       const solved = battleships.isSolved(ctx.puzzle, ctx.state);
-      for (const { len, nth, node } of fleetShips) node.classList.toggle('found', solved || nth < have[len]);
+      for (const { len, nth, node } of fleetShips) {
+        node.classList.toggle('found', solved || nth < have[len]);
+        // More of a size closed off than the fleet has.
+        node.classList.toggle('over', !solved && have[len] > fleet[len - 1]);
+      }
     };
 
+    const diagonals = (i: number): number[] => {
+      const [r, c] = [Math.floor(i / n), i % n];
+      return [[-1, -1], [-1, 1], [1, -1], [1, 1]].flatMap(([dr, dc]) => {
+        const [rr, cc] = [r + dr, c + dc];
+        return rr >= 0 && rr < n && cc >= 0 && cc < n ? [rr * n + cc] : [];
+      });
+    };
     const stop = cyclePaint({
       board,
       canEdit: () => !ctx.finished,
@@ -162,17 +206,17 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
       empty: EMPTY,
       put: (i, v) => {
         const cells = ctx.state.cells;
-        cells[i] = v;
+        const had = cells[i] === SHIP;
+        // A drag that sets off from the app's water paints the player's own.
+        cells[i] = v === AUTO_SEA ? SEA : v;
         // Ships never touch diagonally, so those squares are always water.
         if (v === SHIP && ctx.setting('autowater')) {
-          const [r, c] = [Math.floor(i / n), i % n];
-          for (const [dr, dc] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
-            const [rr, cc] = [r + dr, c + dc];
-            if (rr >= 0 && rr < n && cc >= 0 && cc < n && cells[rr * n + cc] === EMPTY) cells[rr * n + cc] = SEA;
-          }
+          for (const j of diagonals(i)) if (cells[j] === EMPTY) cells[j] = AUTO_SEA;
+        } else if (had) {
+          for (const j of diagonals(i)) if (cells[j] === AUTO_SEA && !diagonals(j).some((k) => cells[k] === SHIP)) cells[j] = EMPTY;
         }
       },
-      next: (v) => (v + 1) % 3,
+      next: (v) => (isSea(v) ? SHIP : (v + 1) % 3),
       checkpoint: ctx.checkpoint,
       changed: render,
       commit: ctx.commit,

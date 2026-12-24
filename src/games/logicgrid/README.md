@@ -31,9 +31,10 @@ until one fits its level. Easy picks plain "Ana has a dog" clues more readily, o
 puzzle is still solved in two to four rounds (by size), and always keeps two or three plain clues. Medium
 keeps one plain clue at most and takes more rounds than Easy allows but fewer than Hard asks. Hard never uses
 plain clues, uses fewer "whoever has a dog plays tennis" links in favour of negatives, choices of two and
-ages, and takes at least 8 to 11 rounds. The one-group size is the exception: all its clues name a person, so
-it can never take more than three rounds. There Medium and Hard both take three, and Medium is the one that
-keeps a plain clue (one or two).
+ages, and takes at least 8 to 11 rounds. The one-group size is the exception: without ages all its clues name a
+person, so it can never take more than three rounds. There Medium takes three and keeps one or two plain clues,
+and Hard is always about ages and takes five or more. It also never says more than two things about what the same
+person doesn't have, which would come close to naming the answer.
 
 ## Files
 

@@ -165,11 +165,11 @@ function cutPath(n: number, path: number[], cuts: number[], variant: string, see
   return { size: n, pairs: cuts.length + 1, ends, solution, links, variant, seed };
 }
 
-/** Steps after which `isPath` gives up: only a large blob of one colour, which is no path yet, takes that many. */
+/** Steps after which `pathOf` gives up: only a large blob of one colour, which is no path yet, takes that many. */
 const PATH_STEPS = 20_000;
 
-/** Whether the cells painted with colour `k` make one path between its two ends, passing through all of them. */
-export function isPath({ size: n, ends }: Shape, cells: number[], k: number): boolean {
+/** A path between the two ends of `k` through every cell painted with that colour, or null when there is none. */
+export function pathOf({ size: n, ends }: Shape, cells: number[], k: number): number[] | null {
   const total = cells.filter((v) => v === k).length;
   const from = ends.indexOf(k);
   const to = ends.lastIndexOf(k);
@@ -180,11 +180,11 @@ export function isPath({ size: n, ends }: Shape, cells: number[], k: number): bo
     if (i === to) return seen.size === total - 1;
     seen.add(i);
     const c = i % n;
-    const found = walk(i - n) || walk(i + n) || (c > 0 && walk(i - 1)) || (c < n - 1 && walk(i + 1));
+    if (walk(i - n) || walk(i + n) || (c > 0 && walk(i - 1)) || (c < n - 1 && walk(i + 1))) return true;
     seen.delete(i);
-    return found;
+    return false;
   };
-  return walk(from);
+  return walk(from) ? [...seen, to] : null;
 }
 
 /** Whether `cuts` leaves at least three pairs, and pieces of at least two cells. */
@@ -271,4 +271,54 @@ export function generate(variant: string, seed: number): NumberlinkPuzzle {
       if (++layouts >= LAST_RESORT) return nearest.p;
     }
   }
+}
+
+/** A line between two neighbouring cells, as one number: twice the first of them, plus one when the other is below. */
+export const joinOf = (a: number, b: number): number => Math.min(a, b) * 2 + (Math.abs(a - b) === 1 ? 0 : 1);
+/** The two cells a join is between. */
+export const joinCells = (n: number, join: number): [number, number] => [join >> 1, (join >> 1) + (join & 1 ? n : 1)];
+/** Whether two cells share a side. */
+export const adjacent = (n: number, a: number, b: number): boolean =>
+  Math.abs(a - b) === n || (Math.abs(a - b) === 1 && Math.floor(a / n) === Math.floor(b / n));
+
+/** What the player has painted: a colour per cell, and the lines (see `joinOf`) that show the way each path goes. */
+export interface Drawing {
+  cells: number[];
+  joins: number[];
+}
+
+/** Paints a cell (never one of the numbers), taking away the lines that no longer join two cells of one colour. */
+export function paintCell({ size: n, ends }: Shape, d: Drawing, i: number, colour: number): Drawing {
+  if (ends[i] || d.cells[i] === colour) return d;
+  const cells = d.cells.map((v, j) => (j === i ? colour : v));
+  return { cells, joins: d.joins.filter((e) => !joinCells(n, e).includes(i)) };
+}
+
+/**
+ * Joins two neighbouring cells of one colour. A number has room for one line and any other cell for two; where
+ * there is no room, the new line takes the place of one that doesn't lead back to a number, or else of the oldest.
+ */
+export function joinTo({ size: n, ends }: Shape, d: Drawing, a: number, b: number): Drawing {
+  const join = joinOf(a, b);
+  if (!adjacent(n, a, b) || !d.cells[a] || d.cells[a] !== d.cells[b] || d.joins.includes(join)) return d;
+  let { joins } = d;
+  const at = (i: number) => joins.filter((e) => joinCells(n, e).includes(i));
+  const leadsToNumber = (i: number, first: number): boolean => {
+    let [cell, via] = [i, first];
+    for (let step = 0; step <= joins.length; step++) {
+      cell = joinCells(n, via).find((c) => c !== cell)!;
+      if (ends[cell]) return true;
+      const next = at(cell).find((e) => e !== via);
+      if (next === undefined) return false;
+      via = next;
+    }
+    return false;
+  };
+  for (const i of [a, b]) {
+    const mine = at(i);
+    if (mine.length < (ends[i] ? 1 : 2)) continue;
+    const drop = mine.find((e) => !leadsToNumber(i, e)) ?? mine[0];
+    joins = joins.filter((e) => e !== drop);
+  }
+  return { cells: d.cells, joins: [...joins, join] };
 }

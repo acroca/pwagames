@@ -24,3 +24,26 @@ export const cellName = (n: number, i: number): string => t('Row {r}, column {c}
 
 /** Whether lines form closed loops and nothing else, given how many meet at each point: two everywhere or none. */
 export const loopsClosed = (degrees: number[]): boolean => degrees.every((d) => d === 0 || d === 2) && degrees.includes(2);
+
+/** Whether each square is in a group of open squares that the closed ones cut off from the largest group. */
+export function cutOff(n: number, open: boolean[]): boolean[] {
+  const seen = new Set<number>();
+  const groups: number[][] = [];
+  open.forEach((free, start) => {
+    if (!free || seen.has(start)) return;
+    seen.add(start);
+    const group = [start];
+    for (const i of group) {
+      for (const j of [i - n, i + n, i % n ? i - 1 : -1, i % n < n - 1 ? i + 1 : -1]) {
+        if (!open[j] || seen.has(j)) continue;
+        seen.add(j);
+        group.push(j);
+      }
+    }
+    groups.push(group);
+  });
+  const largest = groups.reduce((best, g) => (g.length > best.length ? g : best), [] as number[]);
+  const cut = open.map(() => false);
+  for (const g of groups) if (g !== largest) for (const i of g) cut[i] = true;
+  return cut;
+}

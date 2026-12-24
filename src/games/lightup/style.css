@@ -2,24 +2,32 @@
 .board-lightup {
   --lit: #fde68a;
   --bulb: #f59e0b;
+  --wall: var(--fill);
+  --floor: var(--surface);
 }
+/* Walls stay darker than the squares by night too, and the light has to stand out from both. */
 @media (prefers-color-scheme: dark) {
   .board-lightup {
-    --lit: #78601a;
+    --lit: #a47c14;
+    --bulb: #fcd34d;
+    --wall: #020617;
+    --floor: #475569;
   }
 }
+.board-lightup .cell {
+  background: var(--floor);
+}
 .board-lightup .cell.wall {
-  background: var(--fill);
-  color: var(--surface);
+  background: var(--wall);
+  color: #f8fafc;
   font-size: calc(var(--cell) * 0.55);
   font-weight: 700;
 }
 .board-lightup .cell.wall.done {
-  /* The usual grey is meant for light squares by day and dark ones by night; walls are the other way round. */
-  color: color-mix(in srgb, var(--surface) 60%, var(--fill));
+  color: color-mix(in srgb, #f8fafc 55%, var(--wall));
 }
 .board-lightup .cell.wall.bad {
-  background: var(--bad);
+  background: #dc2626;
   color: #fff;
 }
 .board-lightup .cell.lit {
@@ -42,5 +50,5 @@
   width: 16%;
   height: 16%;
   border-radius: 50%;
-  background: var(--muted);
+  background: color-mix(in srgb, var(--fg) 60%, var(--floor));
 }

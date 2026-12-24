@@ -145,6 +145,9 @@ export const taketen: GameModule<TakeTenPuzzle, TakeTenState> = {
     /** Tries the pair; when it is not allowed, shakes both squares and selects the second. */
     const attempt = (a: number, b: number) => {
       if (canPair(ctx.state.cells, a, b)) return pair(a, b);
+      const [x, y] = [ctx.state.cells[a], ctx.state.cells[b]];
+      const match = x === y || x + y === 10;
+      ctx.tell(t(match ? 'Another number is in the way, or they are not in line.' : 'They are not equal and do not add up to 10.'));
       selected = b;
       setFlash({ cells: [a, b], cls: 'nope' });
       render();

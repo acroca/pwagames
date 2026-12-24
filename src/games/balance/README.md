@@ -23,7 +23,8 @@ The full rules shown to players, with examples, are in `guide.ts` (English and S
 Starting from a full random grid with signs on some of its edges, shapes and signs are taken away in random
 order (signs later than shapes) as long as the solver, with the techniques of the difficulty, still finishes.
 Easy never needs more than signs, no three in a row and counting, and gets back a few clues it could do
-without; Medium may need to reason about a whole line; Hard has to, again and again.
+without; Medium has to reason about a whole line now and then (one to three times on 6×6); Hard has to, again and
+again.
 
 ## Files
 

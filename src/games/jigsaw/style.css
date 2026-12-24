@@ -3,7 +3,7 @@
   background: var(--tint);
 }
 .board-jigsaw .cell.rel {
-  background: color-mix(in srgb, var(--highlight) 55%, var(--tint));
+  background: color-mix(in srgb, var(--fg) 14%, var(--tint));
 }
 .board-jigsaw .cell.same {
   background: color-mix(in srgb, var(--accent) 24%, var(--tint));

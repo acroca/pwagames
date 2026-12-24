@@ -23,6 +23,7 @@ export const nonogram: GameModule<Puzzle, NonogramState> = {
   icon: `<svg viewBox="0 0 5 5"><path d="M0 1h1v1H0zM1 0h1v3H1zM3 0h1v3H3zM4 1h1v1H4zM2 2h1v3H2zM0 3h1v1H0zM4 3h1v1H4z" fill="currentColor"/></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  firstVariant: '5e',
   variantAxes: sizeAxes(SIZES),
   newState: (puzzle) => ({ cells: new Array(puzzle.size * puzzle.size).fill(BLANK) }),
   isSolved: (puzzle, state) => isSolved({ puzzle, cells: state.cells }),

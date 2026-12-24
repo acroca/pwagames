@@ -108,8 +108,11 @@ export const trail: GameModule<TrailPuzzle, TrailState> = {
       });
     };
 
-    /** The stroke in progress: where the finger is, whether it draws or erases, and the lines it has drawn. */
-    let stroke: { at: number; paint: number | null; drawn: number[]; dirty: boolean; down: [number, number] } | null = null;
+    /**
+     * The stroke in progress: where the finger is, whether it set off from the end of a line, whether it draws or
+     * erases, and the lines it has drawn.
+     */
+    let stroke: { at: number; tip: boolean; paint: number | null; drawn: number[]; dirty: boolean; down: [number, number] } | null = null;
     /** Where the finger last was, in cells from the board's corner. */
     let finger: [number, number] = [0, 0];
     const set = (e: number, v: number) => {
@@ -135,7 +138,8 @@ export const trail: GameModule<TrailPuzzle, TrailState> = {
       {
         start(i) {
           if (ctx.finished) return false;
-          stroke = { at: i, paint: null, drawn: [], dirty: false, down: finger };
+          const tip = around[i].filter((e) => ctx.state.links[e]).length === 1;
+          stroke = { at: i, tip, paint: null, drawn: [], dirty: false, down: finger };
           return true;
         },
         enter(i) {
@@ -149,7 +153,10 @@ export const trail: GameModule<TrailPuzzle, TrailState> = {
             stroke.drawn.pop();
             set(e, 0);
           } else {
-            stroke.paint ??= ctx.state.links[e] ? 0 : 1;
+            const on = ctx.state.links[e] === 1;
+            // From the end of a line the player can back up along it and turn off: it erases, and then draws again.
+            if (stroke.tip && !stroke.drawn.length) stroke.paint = on ? 0 : 1;
+            stroke.paint ??= on ? 0 : 1;
             if (stroke.paint === 1 && !ctx.state.links[e]) stroke.drawn.push(e);
             set(e, stroke.paint);
           }

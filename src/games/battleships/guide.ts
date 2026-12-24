@@ -4,8 +4,8 @@ import { ex, type RawGuide } from '../../core/guideKit';
 export const guide: RawGuide = {
   aim: { en: 'Find the whole fleet. Ships never touch.', es: 'Encuentra la flota entera. Los barcos no se tocan.' },
   goal: {
-    en: 'Find where every ship of the fleet is hiding.',
-    es: 'Encuentra dónde se esconde cada barco de la flota.',
+    en: 'Work out where every ship of the fleet is. There is no shooting: you mark the water and the ships yourself.',
+    es: 'Deduce dónde está cada barco de la flota. Aquí no se dispara: tú marcas el agua y los barcos.',
   },
   rules: {
     en: [
@@ -25,12 +25,14 @@ export const guide: RawGuide = {
     en: [
       'Tap a square to cycle: water → ship → empty. Drag to fill several squares: from an empty one it puts what a tap would, and from a marked one it copies its mark. A drag only fills empty squares, so what you have already put stays.',
       'When you mark a ship square, the app fills in water on its four diagonals. You can switch this off in New → Settings (“Auto-fill water diagonal to ships”).',
-      'A ship in the fleet list fades once you have drawn it and closed it in with water. Ships that touch or bend turn red, and so does a square that doesn’t fit a revealed piece.',
+      'When you remove a ship square, the water the app put for it goes too.',
+      'A ship in the fleet list fades once you have drawn it and closed it in with water. Ships that touch or bend turn red, and so does a square that doesn’t fit a revealed piece, a ship longer than any in the fleet, and a size in the list that you have closed off too many times.',
     ],
     es: [
       'Toca una casilla para alternar: agua → barco → vacía. Arrastra para rellenar varias casillas: desde una vacía pone lo mismo que un toque, y desde una marcada copia su marca. Al arrastrar solo cambian las casillas vacías, así que no se borra lo que ya has puesto.',
       'Cuando marcas una casilla de barco, la app pone agua en sus cuatro diagonales. Puedes desactivarlo en Nuevo → Ajustes («Poner agua automáticamente en las diagonales de los barcos»).',
-      'Un barco de la lista de la flota se atenúa cuando lo has dibujado y rodeado de agua. Los barcos que se tocan o se doblan se ponen rojos, igual que una casilla que no encaja con una pieza revelada.',
+      'Al quitar una casilla de barco se va también el agua que la app puso por ella.',
+      'Un barco de la lista de la flota se atenúa cuando lo has dibujado y rodeado de agua. Los barcos que se tocan o se doblan se ponen rojos, igual que una casilla que no encaja con una pieza revelada, un barco más largo que cualquiera de la flota y un tamaño de la lista que has cerrado demasiadas veces.',
     ],
   },
   examples: [

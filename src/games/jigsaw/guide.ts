@@ -10,13 +10,13 @@ export const guide: RawGuide = {
   rules: {
     en: [
       'Each row and each column holds the digits 1 to N exactly once (N is the grid size).',
-      'Instead of square boxes, the grid is split into N irregular regions of N squares, marked by thick lines and soft colors. Each region also holds every digit exactly once.',
-      'The digits in black are given and can’t be changed.',
+      'Instead of square boxes, the grid is split into N irregular regions of N squares, marked by thick lines and soft colors. Colors repeat: the thick lines are what separate one region from another. Each region also holds every digit exactly once.',
+      'The digits in bold are given and can’t be changed.',
     ],
     es: [
       'Cada fila y cada columna contiene los dígitos de 1 a N exactamente una vez (N es el tamaño de la cuadrícula).',
-      'En lugar de cajas cuadradas, la cuadrícula se divide en N regiones irregulares de N casillas, marcadas con líneas gruesas y colores suaves. Cada región también contiene cada dígito exactamente una vez.',
-      'Los dígitos en negro vienen dados y no se pueden cambiar.',
+      'En lugar de cajas cuadradas, la cuadrícula se divide en N regiones irregulares de N casillas, marcadas con líneas gruesas y colores suaves. Los colores se repiten: lo que separa una región de otra son las líneas gruesas. Cada región también contiene cada dígito exactamente una vez.',
+      'Los dígitos en negrita vienen dados y no se pueden cambiar.',
     ],
   },
   controls: {

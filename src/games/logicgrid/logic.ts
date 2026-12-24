@@ -322,12 +322,12 @@ export type Sort = keyof typeof WEIGHT;
 
 /**
  * Rounds an Easy puzzle of each size may take at most, and a Hard one at least; a Medium one takes more than the
- * first and fewer than the second. A single group is the exception. All its clues name a person, so one reading
- * marks them all and what is left is squares that stand alone in a row or column: five people are settled in three
- * rounds at most, whatever the clues. Medium and Hard both take the three there and differ in their plain clues.
+ * first and fewer than the second. A single group without ages is settled in three rounds at most: all its clues
+ * name a person, so one reading marks them all and what is left is squares that stand alone in a row or column. Hard
+ * puzzles of a single group are always about ages, which take longer.
  */
 export const EASY_ROUNDS: Record<string, number> = { '5x1': 2, '4x2': 3, '5x2': 4, '4x3': 4 };
-export const HARD_ROUNDS: Record<string, number> = { '5x1': 3, '4x2': 8, '5x2': 10, '4x3': 11 };
+export const HARD_ROUNDS: Record<string, number> = { '5x1': 5, '4x2': 8, '5x2': 10, '4x3': 11 };
 /**
  * Puzzles built for one request before giving up and using the one that came closest to its level. Only there so
  * the loop is sure to end: the rarest level (Hard with three groups) fits one time in ten, so 400 misses in a row
@@ -434,6 +434,15 @@ function spoils(either: Clue, other: Clue): boolean {
   return other.kind === 'diff' && !isPerson(other.b) && other.b.cat === either.cat && either.items.includes(other.b.item);
 }
 
+/** "Doesn't have" clues about one person that a puzzle of a single group may have: a third would almost name the item. */
+const MOST_NOTS = 2;
+
+/** Whether a single-group puzzle already says enough about what this clue's person doesn't have. */
+function crowds(p: Shape, clues: Clue[], clue: Clue): boolean {
+  if (p.cats.length > 1 || sortOf(clue) !== 'not') return false;
+  return clues.filter((c) => c.kind === 'diff' && sortOf(c) === 'not' && key(c.a) === key((clue as typeof c).a)).length >= MOST_NOTS;
+}
+
 /**
  * Picks clues: walks the true clues in a weighted random order, keeping each one that settles more squares, until
  * the solver finishes; then drops every clue the solver can do without, as long as it doesn't take it more than
@@ -461,7 +470,7 @@ function chooseClues(
   for (let pass = 0; pass < 3 && !res.solved; pass++) {
     for (const clue of order) {
       if (clues.includes(clue)) continue;
-      if (clues.some((c) => spoils(c, clue) || spoils(clue, c))) continue;
+      if (crowds(p, clues, clue) || clues.some((c) => spoils(c, clue) || spoils(clue, c))) continue;
       const next = solveLogic({ ...p, clues: [...clues, clue] });
       if (next.open >= res.open) continue;
       clues.push(clue);
@@ -501,8 +510,9 @@ export function generate(variant: string, seed: number): LogicGridPuzzle {
   let bestMiss = Infinity;
   for (let attempt = 1; ; ) {
     const plain = shuffle(rng, range(CATEGORIES.length).filter((type) => type !== AGES));
-    // Ages come with three categories, and more often than not with two.
-    const withAges = K === 3 || (K === 2 && rng() < 0.65);
+    // Ages come with three categories, and more often than not with two. On their own they make the Hard puzzles of
+    // a single group, where who is older than whom leaves something to work out and other clues would name the answer.
+    const withAges = K === 3 || (K === 1 && difficulty === 'h') || (K === 2 && rng() < 0.65);
     const types = withAges ? [...plain.slice(0, K - 1), AGES] : plain.slice(0, K);
     const firstAge = 5 + randInt(rng, 5);
     const cats: GridCategory[] = types.map((type) => ({

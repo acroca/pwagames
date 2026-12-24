@@ -23,12 +23,12 @@ export const guide: RawGuide = {
     en: [
       'Tap to cycle: plain → shaded → circled → plain. A circle is your own reminder that a square stays unshaded.',
       'Drag to circle several squares. Only empty squares change, so what you have already shaded stays.',
-      'Shaded squares that touch turn red.',
+      'Shaded squares that touch turn red, and so do equal numbers circled in the same row or column. If shaded squares cut a group off, that group is tinted red.',
     ],
     es: [
       'Toca para alternar: normal → sombreada → rodeada → normal. El círculo es tu propio recordatorio de que una casilla no se sombrea.',
       'Arrastra para rodear varias casillas. Solo cambian las vacías, así que no se borra lo que ya has sombreado.',
-      'Las casillas sombreadas que se tocan se ponen rojas.',
+      'Las casillas sombreadas que se tocan se ponen rojas, igual que los números iguales rodeados en la misma fila o columna. Si las sombreadas aíslan un grupo de casillas, ese grupo se tiñe de rojo.',
     ],
   },
   examples: [

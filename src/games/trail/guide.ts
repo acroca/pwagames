@@ -24,12 +24,12 @@ export const guide: RawGuide = {
   controls: {
     en: [
       'Drag from square to square to draw. You can start anywhere, not only on 1, and draw the pieces you are sure of in any order.',
-      'Drag back the way you came to take a line away. A drag that starts along a line erases it, and a tap on a square clears its lines.',
+      'Drag back the way you came to take a line away. A drag that starts in the middle of a line erases it; one that starts at the end of a line and goes back can turn off and draw again. A tap on a square clears its lines.',
       'The part of the path joined to 1 is drawn stronger. A square turns red when it has too many lines or its number comes out of order.',
     ],
     es: [
       'Arrastra de casilla en casilla para dibujar. Puedes empezar en cualquier sitio, no solo en el 1, y dibujar en cualquier orden los tramos de los que estés seguro.',
-      'Arrastra hacia atrás por donde has venido para quitar una línea. Si empiezas a arrastrar sobre una línea, la borras, y un toque en una casilla quita sus líneas.',
+      'Arrastra hacia atrás por donde has venido para quitar una línea. Si empiezas a arrastrar en medio de una línea, la borras; si empiezas en su punta y retrocedes, puedes girar y seguir dibujando. Un toque en una casilla quita sus líneas.',
       'El tramo unido al 1 se dibuja más fuerte. Una casilla se pone roja cuando tiene demasiadas líneas o su número llega fuera de orden.',
     ],
   },

@@ -15,15 +15,16 @@ The full rules shown to players, with examples, are in `guide.ts` (English and S
 
 ## Sizes
 
-10×10, each in Easy, Medium and Hard. The variants are defined in `index.ts`.
+5×5 and 10×10, each in Easy, Medium and Hard. 10×10 Medium is the default and what the daily challenge uses; a
+newcomer starts on 5×5 Easy. The variants are defined in `logic.ts`.
 
 ## Puzzle generation
 
 Random pictures are kept only if a line solver fully solves them. The difficulty follows how that solve goes
 when every line is worked in rounds: Easy pictures are fuller and their clues alone settle at least half the
-grid, with at most four rounds in all; Medium takes any picture the solver finishes; Hard pictures are
+grid, with at most four rounds in all (three on 5×5); Medium takes any picture the solver finishes; Hard pictures are
 sparser, give away a fifth of the grid at most on the first round and need twelve rounds or more of playing
-rows off against columns.
+rows off against columns (on 5×5, two fifths at most and five rounds or more).
 
 ## Files
 

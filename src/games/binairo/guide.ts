@@ -22,13 +22,18 @@ export const guide: RawGuide = {
     ],
   },
   controls: {
-    en: ['Tap a cell to cycle: empty → 0 → 1 → empty.', 'Drag to fill several squares: from an empty one it puts what a tap would, and from a marked one it copies its mark. A drag only fills empty squares, so what you have already put stays.'],
-    es: ['Toca una casilla para alternar: vacía → 0 → 1 → vacía.', 'Arrastra para rellenar varias casillas: desde una vacía pone lo mismo que un toque, y desde una marcada copia su marca. Al arrastrar solo cambian las casillas vacías, así que no se borra lo que ya has puesto.'],
+    en: ['Tap a cell to cycle: empty → 0 → 1 → empty.', 'Drag to fill several squares: from an empty one it puts what a tap would, and from a marked one it copies its mark. A drag only fills empty squares, so what you have already put stays.', 'A dashed red outline marks a broken rule: three in a row, too many of one digit in a line, or two identical lines.'],
+    es: ['Toca una casilla para alternar: vacía → 0 → 1 → vacía.', 'Arrastra para rellenar varias casillas: desde una vacía pone lo mismo que un toque, y desde una marcada copia su marca. Al arrastrar solo cambian las casillas vacías, así que no se borra lo que ya has puesto.', 'Un contorno rojo discontinuo señala una regla rota: tres seguidos, demasiados dígitos iguales en una línea o dos líneas idénticas.'],
   },
   examples: [
     ex(['0 0 *1 . . .'], 'Two 0s side by side: the next cell can’t be another 0, so it must be 1.', 'Dos 0 juntos: la siguiente casilla no puede ser otro 0, así que debe ser 1.'),
     ex(['1 *0 1 . . .'], 'A gap between two equal digits must hold the other digit, otherwise there would be three in a row.', 'Un hueco entre dos dígitos iguales debe llevar el otro dígito; si no, habría tres seguidos.'),
     ex(['1 0 1 1 *0 *0'], 'A row of 6 holds three 1s and three 0s. Once the three 1s are placed, every remaining cell is a 0 (and vice versa).', 'Una fila de 6 tiene tres 1 y tres 0. Cuando ya están los tres 1, todas las casillas restantes son 0 (y viceversa).'),
+    ex(
+      ['0 0 1 . . *1'],
+      'One 0 and two 1s are missing. With the 0 at the end there would be three 1s in a row, so the last cell is a 1.',
+      'Faltan un 0 y dos 1. Si el 0 fuera al final, quedarían tres 1 seguidos, así que la última casilla es 1.',
+    ),
     ex(
       ['0 1 1 0 0 1', '0 1 1 0 *1 *0'],
       'The bottom row still needs one 0 and one 1. Ending in “0 1” would copy the row above, so it has to end in “1 0”.',

@@ -42,6 +42,8 @@ export interface PadOptions {
   related?(i: number): number[];
   /** How many times each digit appears in a solved grid; its pad button dims once placed that often. */
   digitTotal?: number;
+  /** The largest digit this cell can hold, when that is less than `max`: its pad dims the rest and notes refuse them. */
+  limit?(i: number): number;
   /** Called after selection or content changes (e.g. to update a helper panel). */
   onChange?(selected: number | null): void;
 }
@@ -139,7 +141,9 @@ export function mountPad(opts: PadOptions): Pad {
     if (!editable(selected)) return refuse();
     const i = selected;
     const s = ctx.state;
+    const limit = opts.limit?.(i) ?? max;
     if (notesMode && !s.values[i]) {
+      if (d > limit) return ctx.tell(t('This square only goes up to {n}.', { n: limit }));
       ctx.checkpoint();
       ctx.state.notes[i] ^= 1 << d;
     } else if (notesMode) {
@@ -171,6 +175,8 @@ export function mountPad(opts: PadOptions): Pad {
   function renderPad() {
     notesBtn.setAttribute('aria-pressed', String(notesMode));
     pad.classList.toggle('notes-on', notesMode);
+    const limit = selected === null ? max : (opts.limit?.(selected) ?? max);
+    digitBtns.forEach((b, k) => b.classList.toggle('over', k + 1 > limit));
     if (opts.digitTotal) {
       const counts = new Array(max + 1).fill(0);
       for (const v of ctx.state.values) counts[v]++;

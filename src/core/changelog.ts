@@ -14,6 +14,11 @@ export interface Change {
 export const CHANGES: Change[] = [
   {
     date: '2026-12-24',
+    en: 'Easier to play: a 5×5 Nonogram to start with, combinations in Killer Sudoku, bridges and dominoes by tapping, paths drawn as lines in Numberlink, and a step back in Minesweeper. The rules have more examples too.',
+    es: 'Más cómodo de jugar: Nonograma de 5×5 para empezar, combinaciones en Sudoku Killer, puentes y dominós tocando, caminos dibujados con línea en Numberlink y volver un paso atrás en Buscaminas. Las normas traen además más ejemplos.',
+  },
+  {
+    date: '2026-12-24',
     en: 'Clearer warnings: cages that don’t add up, broken Masyu pearls and squares that don’t fit a revealed ship turn red. Hint in Take Ten no longer leads you to a dead end when it can find a way out.',
     es: 'Avisos más claros: se ponen rojas las jaulas que no cuadran, las perlas de Masyu mal resueltas y las casillas que no encajan con un barco revelado. En Suma 10, Pista ya no te lleva a un atasco si encuentra salida.',
   },

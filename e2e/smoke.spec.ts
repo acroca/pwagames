@@ -342,3 +342,95 @@ test('following Hint clears a Take Ten sheet, also after leaving the stored way'
   }
   await expect(page.locator('#board-wrap .cell:not(.gone):not(.blank)')).toHaveCount(0);
 });
+
+test('two taps place a bridge, a domino or a note that none goes there', async ({ page }) => {
+  await open(page, 'bridges');
+  const { puzzle: b } = await saved(page, 'bridges');
+  const [one, other] = b.edges[0];
+  await page.locator('.board-bridges .island').nth(one).click();
+  await expect(page.locator('.board-bridges .island').nth(one)).toHaveClass(/picked/);
+  await page.locator('.board-bridges .island').nth(other).click();
+  expect((await saved(page, 'bridges')).state.bridges[0]).toBe(1);
+
+  await open(page, 'dominosa');
+  const cells = page.locator('.board-dominosa .cell');
+  const { puzzle: d } = await saved(page, 'dominosa');
+  const edge = (x: number, y: number) => d.edges.findIndex(([a, c]: [number, number]) => a === x && c === y);
+  await cells.nth(0).click();
+  await cells.nth(1).click();
+  await expect(cells.nth(1)).toHaveClass(/placed/);
+  const box = (await cells.nth(3).boundingBox())!;
+  await page.mouse.click(box.x + box.width - 2, box.y + box.height / 2);
+  const { edges } = (await saved(page, 'dominosa')).state;
+  expect([edges[edge(0, 1)], edges[edge(3, 4)]]).toEqual([1, 2]);
+});
+
+test('a Numberlink path is drawn as a line, taken back by going back, and cleared from its number', async ({ page }) => {
+  await open(page, 'numberlink');
+  const { puzzle } = await saved(page, 'numberlink');
+  const n: number = puzzle.size;
+  const { ends } = puzzle;
+  const at = async (i: number): Promise<[number, number]> => {
+    const box = (await page.locator('.board-numberlink .cell').nth(i).boundingBox())!;
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  };
+  // A number with two free squares after it, across or down.
+  const start = (i: number, step: number) => ends[i] && [1, 2].every((k) => ends[i + k * step] === 0 && (step > 1 || (i % n) + k < n));
+  const step = [1, n].find((by) => ends.some((_: number, i: number) => start(i, by)))!;
+  const i: number = ends.findIndex((_: number, j: number) => start(j, step));
+  const lines = page.locator('.board-numberlink .paths line');
+  await page.mouse.move(...(await at(i)));
+  await page.mouse.down();
+  await page.mouse.move(...(await at(i + 2 * step)), { steps: 8 });
+  await expect(lines).toHaveCount(2);
+  await page.mouse.move(...(await at(i + step)), { steps: 4 });
+  await expect(lines).toHaveCount(1);
+  await page.mouse.up();
+  expect((await saved(page, 'numberlink')).state.cells[i + step]).toBe(ends[i]);
+  await page.mouse.click(...(await at(i)));
+  await expect(lines).toHaveCount(0);
+  expect((await saved(page, 'numberlink')).state.cells).toEqual(ends);
+});
+
+test('a lost Minesweeper game can go one step back, without a best time', async ({ page }) => {
+  await open(page, 'minesweeper');
+  const cells = page.locator('.board-minesweeper .cell');
+  await page.getByRole('button', { name: 'Flag' }).click();
+  // The first tap opens, whichever tool is chosen.
+  await cells.nth(40).click();
+  await expect(cells.nth(40)).toHaveClass(/open/);
+  await page.getByRole('button', { name: 'Open' }).click();
+  const { puzzle } = await saved(page, 'minesweeper');
+  const mines: boolean[] = puzzle.mines;
+  await cells.nth(mines.indexOf(true)).click();
+  await expect(page.locator('.board-minesweeper')).toHaveClass(/lost/);
+  await page.getByRole('button', { name: 'Step back' }).click();
+  await expect(page.locator('.board-minesweeper')).not.toHaveClass(/lost/);
+  for (const [i, mine] of mines.entries()) if (!mine && !(await cells.nth(i).getAttribute('class'))!.includes('open')) await cells.nth(i).click();
+  await expect(page.locator('#board-wrap .board')).toHaveClass(/solved/);
+  expect(await page.evaluate(() => localStorage.getItem('pwagames:best'))).toBeNull();
+});
+
+test('the water the app puts round a ship goes away with it', async ({ page }) => {
+  await open(page, 'battleships');
+  const { puzzle, state } = await saved(page, 'battleships');
+  const n: number = puzzle.size;
+  // A square inside the board with nothing revealed around it.
+  const i = state.cells.findIndex((_: number, k: number) =>
+    k % n > 0 && k % n < n - 1 && k >= n && k < n * (n - 1) && [0, -n - 1, -n + 1, n - 1, n + 1].every((by) => state.cells[k + by] === 0));
+  const cell = page.locator(`#board-wrap [data-i="${i}"]`);
+  await cell.click();
+  await cell.click();
+  await expect(cell).toHaveClass(/is-ship/);
+  await expect(page.locator(`#board-wrap [data-i="${i - n - 1}"]`)).toHaveClass(/is-water/);
+  await cell.click();
+  const { cells } = (await saved(page, 'battleships')).state;
+  expect(cells[i]).toBe(0);
+  // Only what a revealed ship keeps wet stays.
+  const ship = (r: number, c: number) => r >= 0 && r < n && c >= 0 && c < n && state.cells[r * n + c] === 2;
+  for (const by of [-n - 1, -n + 1, n - 1, n + 1]) {
+    const [r, c] = [Math.floor((i + by) / n), (i + by) % n];
+    const kept = [[-1, -1], [-1, 1], [1, -1], [1, 1]].some(([dr, dc]) => ship(r + dr, c + dc));
+    expect(cells[i + by] === 0).toBe(!kept);
+  }
+});

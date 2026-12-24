@@ -28,7 +28,7 @@ export const shikaku: GameModule<ShikakuPuzzle, ShikakuState> = {
   newState: () => ({ rects: [] }),
   isSolved: (p, s) => s.rects.length === p.rects.length && p.rects.every((r) => s.rects.some((q) => same(q, r))),
   looksDone: (p, s) => s.rects.reduce((sum, r) => sum + area(r), 0) === p.size * p.size,
-  mistakes: (p, s) => s.rects.flatMap((r) => (p.rects.some((q) => same(q, r)) ? [] : cellsOf(r, p.size))),
+  mistakes: (p, s) => s.rects.flatMap((r, k) => (p.rects.some((q) => same(q, r)) ? [] : [k])),
   hasProgress: (_, s) => s.rects.length > 0,
   isValidSave: (p, s) =>
     Array.isArray(s?.rects) &&
@@ -74,14 +74,13 @@ export const shikaku: GameModule<ShikakuPuzzle, ShikakuState> = {
         cell.classList.toggle('ok', k >= 0 && ok[k]);
         cell.classList.toggle('bad', k >= 0 && !ok[k]);
         cell.classList.toggle('preview', inPreview.has(i));
-        cell.classList.remove('wrong');
         // Any hue but the reds, which mean a mistake.
         if (rect) cell.style.setProperty('--h', String(70 + (((rect[0] * n + rect[1]) * 137) % 260)));
         const what = clues[i] ? String(clues[i]) : t('empty');
         const where = rect ? t('in a rectangle of {n}', { n: area(rect) }) : t('not in a rectangle');
         cell.setAttribute('aria-label', `${cellName(n, i)}: ${what}, ${where}`);
       });
-      board.querySelector('.walls')?.remove();
+      board.querySelectorAll('.walls, .wrong-rect').forEach((node) => node.remove());
       board.append(regionWalls(n, owner));
       badge.hidden = !preview;
       if (preview) {
@@ -123,7 +122,15 @@ export const shikaku: GameModule<ShikakuPuzzle, ShikakuState> = {
 
     return {
       render,
-      showMistakes: (wrong) => wrong.forEach((i) => cells[i].classList.add('wrong')),
+      showMistakes: (wrong) =>
+        wrong.forEach((k) => {
+          const [top, left, bottom, right] = ctx.state.rects[k];
+          const outline = el('span', 'wrong-rect');
+          Object.entries({ top, left, height: bottom - top + 1, width: right - left + 1 }).forEach(([side, v]) => {
+            outline.style.setProperty(side, `calc(var(--cell) * ${v})`);
+          });
+          board.append(outline);
+        }),
       destroy: stop,
     };
   },

@@ -23,11 +23,13 @@ export const guide: RawGuide = {
     en: [
       'Tap a square, then a number on the pad. Tap the same number again (or ⌫) to clear it.',
       'Turn on Notes to pencil in candidates.',
+      'The numbers too big for the selected square’s region are dimmed on the pad.',
       'A number turns red when it repeats in its region, touches an equal one, or is too big for its region.',
     ],
     es: [
       'Toca una casilla y luego un número del teclado. Toca el mismo número otra vez (o ⌫) para borrarlo.',
       'Activa Notas para anotar candidatos.',
+      'En el teclado se atenúan los números que no caben en la región de la casilla elegida.',
       'Un número se pone rojo cuando se repite en su región, toca a otro igual o es demasiado grande para su región.',
     ],
   },
@@ -38,9 +40,9 @@ export const guide: RawGuide = {
       'Un 3×3 resuelto. La región de cuatro contiene del 1 al 4, la de dos el 1 y el 2, y la fila de abajo del 1 al 3. No hay dos números iguales que se toquen, ni por una esquina.',
     ),
     ex(
-      { grid: ['!3 .', '. !3'], regions: ['a b', 'a b'], mark: 'bad' },
-      'Not allowed: two 3s touch at a corner. Diagonal neighbours count, even across regions.',
-      'No permitido: dos 3 se tocan por una esquina. Las vecinas en diagonal cuentan, aunque sean de regiones distintas.',
+      { grid: ['!2 .', '. !2'], regions: ['a b', 'a b'], mark: 'bad' },
+      'Not allowed: two 2s touch at a corner. Diagonal neighbours count, even across regions.',
+      'No permitido: dos 2 se tocan por una esquina. Las vecinas en diagonal cuentan, aunque sean de regiones distintas.',
     ),
     ex(
       { grid: ['1 !4 2'], regions: ['a a a'], mark: 'bad' },

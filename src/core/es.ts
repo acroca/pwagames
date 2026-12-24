@@ -5,10 +5,11 @@ const GAMES = import.meta.glob<Record<string, string>>('../games/*/es.ts', { eag
 const SHARED: Record<string, string> = {
   // App shell
   'Logic Puzzles': 'Puzzles de lógica',
-  'Endless puzzles, each with one solution you can reach by logic alone.':
-    'Puzzles infinitos, cada uno con una única solución que se alcanza solo con lógica.',
-  'Logic puzzle games. Every puzzle has a unique solution you can reach without guessing.':
-    'Juegos de puzzles de lógica. Cada puzzle tiene una solución única que se alcanza sin adivinar.',
+  'Endless puzzles, and every one of them can be solved.': 'Puzzles infinitos, y todos tienen solución.',
+  'Logic puzzle games. Every puzzle can be solved without guessing.':
+    'Juegos de puzzles de lógica. Todos se pueden resolver sin adivinar.',
+  '{sum} in {n}': '{sum} en {n}',
+  'This square only goes up to {n}.': 'Esta casilla solo llega hasta el {n}.',
   'Install app': 'Instalar app',
   'Share with friends': 'Comparte con amigos',
   'What’s new': 'Novedades',
@@ -104,6 +105,7 @@ const SHARED: Record<string, string> = {
   ' · Best {time}': ' · Mejor {time}',
   'Next puzzle': 'Siguiente puzzle',
   '💥 Boom!': '💥 ¡Boom!',
+  'Step back': 'Volver un paso atrás',
   'Retry board': 'Reintentar tablero',
   'New puzzle': 'Nuevo puzzle',
   'Restart this puzzle': 'Reiniciar este puzzle',

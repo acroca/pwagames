@@ -11,25 +11,25 @@ export const guide: RawGuide = {
     en: [
       'A number tells how many of the squares around it (up to 8, diagonals included) hide a mine. An open square with no number has none.',
       'The first square you open is always safe and opens an area. From there, every board can be solved by logic alone: you never have to guess.',
-      'Opening a mine ends the game, but you can retry the same board.',
+      'Opening a mine ends the game. You can take back that last tap and go on, or retry the same board from the area your first tap opened. After taking a tap back, the time doesn’t count as a best time.',
       'You win when all the safe squares are open. Flags are optional.',
     ],
     es: [
       'Un número indica cuántas de las casillas que lo rodean (hasta 8, diagonales incluidas) esconden una mina. Una casilla abierta sin número no tiene ninguna.',
       'La primera casilla que abres siempre es segura y abre una zona. A partir de ahí, todo tablero se resuelve solo con lógica: nunca hay que adivinar.',
-      'Abrir una mina termina la partida, pero puedes reintentar el mismo tablero.',
+      'Abrir una mina termina la partida. Puedes deshacer ese último toque y seguir, o reintentar el mismo tablero desde la zona que abrió tu primer toque. Si deshaces, el tiempo no cuenta como récord.',
       'Ganas cuando todas las casillas seguras están abiertas. Las banderas son opcionales.',
     ],
   },
   controls: {
     en: [
       'Pick Open or Flag at the bottom, then tap a square. A long-press uses the other tool, and so does the right mouse button, so you rarely need to switch.',
-      'Tap a number whose mines are all flagged to open the rest of its neighbours at once.',
+      'When a number has as many flags around it as it says, tap it to open its other neighbours at once. Careful: if a flag is wrong, you may open a mine.',
       'The counter under the board shows how many mines are not flagged yet.',
     ],
     es: [
       'Elige Abrir o Bandera abajo y toca una casilla. Una pulsación larga usa la otra herramienta, igual que el botón derecho del ratón, así que casi nunca hace falta cambiar.',
-      'Toca un número cuyas minas ya están todas marcadas para abrir de golpe el resto de sus vecinas.',
+      'Cuando un número ya tiene a su alrededor tantas banderas como indica, tócalo para abrir de golpe las demás vecinas. Ojo: si alguna bandera está mal puesta, puedes abrir una mina.',
       'El contador bajo el tablero muestra cuántas minas quedan por marcar.',
     ],
   },

@@ -757,7 +757,8 @@ button.primary {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.pad-btn.done {
+.pad-btn.done,
+.pad-btn.over {
   opacity: 0.35;
 }
 .numpad.notes-on .pad-btn:not(.pad-erase) {
@@ -1063,6 +1064,64 @@ button.primary {
   color: var(--bad);
 }
 
+/* The digit sets of the selected sums, under the board (Kakuro, Killer Sudoku) */
+.combos {
+  margin-bottom: 0.4rem;
+  font-size: 0.95rem;
+  /* The panel keeps its height with nothing selected, so the board doesn't change size at the first tap. */
+  min-height: calc(var(--combo-rows, 1) * 1.8rem);
+}
+.combo-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  white-space: nowrap;
+  line-height: 1.8rem;
+}
+.combo-head {
+  flex: none;
+  font-weight: 700;
+}
+.combo-list {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  font-variant-numeric: tabular-nums;
+  --fade-left: 0px;
+  --fade-right: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
+}
+.combo-list.more-left {
+  --fade-left: 2.5rem;
+}
+.combo-list.more-right {
+  --fade-right: 2.5rem;
+}
+.combo.out {
+  color: var(--muted);
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+@media (max-height: 640px) {
+  .combos {
+    margin-bottom: 0.25rem;
+    font-size: 0.9rem;
+    min-height: calc(var(--combo-rows, 1) * 1.45rem);
+  }
+  .combo-row {
+    line-height: 1.45rem;
+  }
+}
+
+/* A group of squares that the shaded ones have cut off (Hitori, Kuromasu). */
+.grid-board > .cell.cut {
+  background: color-mix(in srgb, var(--bad) 18%, var(--surface));
+}
+
 /* Language selector */
 .lang-select {
   display: inline-flex;
@@ -1214,7 +1273,7 @@ button.primary {
 }
 @media (prefers-color-scheme: dark) {
   .ex-svg {
-    --lit: #78601a;
+    --lit: #a47c14;
     --bore: #0f172a;
   }
 }
@@ -1241,6 +1300,19 @@ button.primary {
 
 .ex-back.ex-dark {
   fill: var(--fill);
+}
+
+/* A wall: darker than the squares around it by night too, unlike a shaded square. */
+.ex-back.ex-block {
+  fill: #1e293b;
+}
+@media (prefers-color-scheme: dark) {
+  .ex-back.ex-block {
+    fill: #020617;
+  }
+}
+.ex-on-block .ex-text {
+  fill: #f8fafc;
 }
 
 .ex-back.ex-bad {

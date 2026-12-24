@@ -52,6 +52,7 @@ export const suguru: GameModule<SuguruPuzzle, PadState> = {
       max: Math.max(...groups.map((g) => g.length)),
       locked: (i) => p.givens[i] !== 0,
       peers: peersOf(n, p.regions),
+      limit: (i) => groups[p.regions[i]].length,
       // A number too big for its region is as wrong as a repeated one.
       onChange: () => {
         ctx.state.values.forEach((v, i) => v > groups[p.regions[i]].length && cells[i].classList.add('clash'));

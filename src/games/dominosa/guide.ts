@@ -22,12 +22,16 @@ export const guide: RawGuide = {
   controls: {
     en: [
       'Drag from a square onto a neighbouring one to place a domino. A domino that was in the way is removed.',
-      'Tap a domino to remove it.',
+      'Or tap a square and then its neighbour. Tap a domino to remove it.',
+      'Tap the line between two squares to mark that they are not a domino. Tap it again to take the mark away.',
+      'Tap a pair in the list to see every place where its numbers touch.',
       'Dominoes are colored by their number pair. A pair used twice gets a red outline, and used pairs fade in the list.',
     ],
     es: [
       'Arrastra de una casilla a una vecina para colocar un dominó. Si había un dominó en medio, se quita.',
-      'Toca un dominó para quitarlo.',
+      'O toca una casilla y luego su vecina. Toca un dominó para quitarlo.',
+      'Toca la línea entre dos casillas para marcar que no forman dominó. Tócala otra vez para quitar la marca.',
+      'Toca una pareja de la lista para ver todos los sitios donde se tocan sus números.',
       'Los dominós se colorean según su pareja de números. Una pareja usada dos veces se rodea de rojo, y las usadas se atenúan en la lista.',
     ],
   },

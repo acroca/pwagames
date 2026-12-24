@@ -27,12 +27,12 @@ export const guide: RawGuide = {
     en: [
       'Tap a square, then a number on the pad. Tap the same number again (or ⌫) to clear it.',
       'Turn on Notes to pencil in candidates.',
-      'The lines between equal neighbours disappear, so groups show up as shapes. A complete group turns green; one that is too big turns red.',
+      'Equal neighbours join up, and a thick line separates different numbers, so groups show up as shapes. A complete group turns green; one that is too big turns red.',
     ],
     es: [
       'Toca una casilla y luego un número del teclado. Toca el mismo número otra vez (o ⌫) para borrarlo.',
       'Activa Notas para anotar candidatos.',
-      'Las líneas entre vecinas iguales desaparecen, así que los grupos se ven como formas. Un grupo completo se pone verde; uno demasiado grande, rojo.',
+      'Las vecinas iguales se unen y una línea gruesa separa los números distintos, así que los grupos se ven como formas. Un grupo completo se pone verde; uno demasiado grande, rojo.',
     ],
   },
   examples: [

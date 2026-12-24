@@ -8,5 +8,7 @@ export const es: Record<string, string> = {
   'Double 4': 'Doble 4',
   'Double 5': 'Doble 5',
   'Double 6': 'Doble 6',
-  'Drag from one cell to its neighbour to place a domino; tap a domino to remove it.': 'Arrastra de una casilla a su vecina para colocar un dominó; toca un dominó para quitarlo.',
+  'Drag from one cell to its neighbour, or tap both, to place a domino. Tap a domino to remove it.':
+    'Arrastra de una casilla a su vecina, o toca las dos, para colocar un dominó. Toca un dominó para quitarlo.',
+  'Pair {a} and {b}: show where it fits': 'Pareja {a} y {b}: mostrar dónde encaja',
 };

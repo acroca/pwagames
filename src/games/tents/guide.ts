@@ -10,13 +10,13 @@ export const guide: RawGuide = {
   rules: {
     en: [
       'Every tree has its own tent in a square next to it: above, below, left or right, not diagonal.',
-      'There are exactly as many tents as trees, and each tent belongs to one tree only.',
+      'There are exactly as many tents as trees, and each tent belongs to one tree only. A tree may also have another tree’s tent beside it.',
       'Tents never touch each other, not even diagonally.',
       'The numbers outside the grid tell how many tents are in each row and column.',
     ],
     es: [
       'Cada árbol tiene su propia tienda en una casilla contigua: arriba, abajo, a la izquierda o a la derecha, no en diagonal.',
-      'Hay exactamente tantas tiendas como árboles, y cada tienda pertenece a un solo árbol.',
+      'Hay exactamente tantas tiendas como árboles, y cada tienda pertenece a un solo árbol. Un árbol puede tener al lado también la tienda de otro.',
       'Las tiendas nunca se tocan, ni siquiera en diagonal.',
       'Los números fuera de la cuadrícula indican cuántas tiendas hay en cada fila y columna.',
     ],
@@ -40,6 +40,11 @@ export const guide: RawGuide = {
       { grid: ['^ ^1 ^0 ^1', '^1 ⛺ 🌲 :dot', '^0 :dot :dot :dot', '^1 :dot 🌲 ⛺'], mark: 'ok' },
       'A solved 3×3. Each tree has a tent beside it, the two tents don’t touch, and every number matches the tents in its row or column.',
       'Un 3×3 resuelto. Cada árbol tiene una tienda al lado, las dos tiendas no se tocan, y cada número coincide con las tiendas de su fila o columna.',
+    ),
+    ex(
+      { grid: ['⛺ 🌲 ⛺ 🌲'], mark: 'ok' },
+      'Allowed: the first tree has two tents beside it, but each tent belongs to a different tree.',
+      'Permitido: el primer árbol tiene dos tiendas al lado, pero cada tienda es de un árbol distinto.',
     ),
     ex(
       { grid: ['🌲 !⛺ .', '. 🌲 !⛺'], mark: 'bad' },

@@ -53,3 +53,9 @@
   opacity: 0.3;
   text-decoration: line-through;
 }
+.fleet-ship.over {
+  opacity: 1;
+}
+.fleet-ship.over i {
+  background: var(--bad);
+}

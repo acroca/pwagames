@@ -25,12 +25,12 @@ export const guide: RawGuide = {
     en: [
       'Tap to cycle: shaded → dot → empty. A dot is your own mark for a square you know is not shaded.',
       'Drag to fill several squares: from an empty one it puts what a tap would, and from a marked one it copies its mark. A drag only fills empty squares, so what you have already put stays.',
-      'A number turns grey when its block is fully decided and correct, and red when it can no longer be met.',
+      'A number turns grey when it is right and every square in its block is shaded or dotted. It turns red when it can no longer be met.',
     ],
     es: [
       'Toca para alternar: sombreada → punto → vacía. El punto es tu propia marca para una casilla que sabes que no se sombrea.',
       'Arrastra para rellenar varias casillas: desde una vacía pone lo mismo que un toque, y desde una marcada copia su marca. Al arrastrar solo cambian las casillas vacías, así que no se borra lo que ya has puesto.',
-      'Un número se pone gris cuando su bloque está decidido y es correcto, y rojo cuando ya no puede cumplirse.',
+      'Un número se pone gris cuando es correcto y todas las casillas de su bloque están sombreadas o tienen punto. Se pone rojo cuando ya no puede cumplirse.',
     ],
   },
   examples: [

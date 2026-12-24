@@ -27,6 +27,8 @@ export interface Saved<P = BasePuzzle, S = unknown> {
   at?: number;
   /** A daily challenge's number (see `daily.ts`); other puzzles have none. */
   day?: number;
+  /** A losing move was taken back, so its time is no best time. */
+  steppedBack?: boolean;
   /** How many times Check was used, for the daily challenge's result. */
   checks?: number;
 }
@@ -352,6 +354,7 @@ export class GameScreen {
     const { game, session } = this;
     if (!game || !session) return;
     this.syncTimer();
+    if (session.steppedBack) return keepStorage();
     const best = bestTimes();
     const key = `${game.id}:${session.variant}`;
     if (!(key in best) || session.elapsed < best[key]) {
@@ -366,7 +369,7 @@ export class GameScreen {
     if (!game || !session) return;
     const best = bestTimes()[`${game.id}:${session.variant}`];
     const suffix =
-      best !== undefined && best >= session.elapsed ? t(' · New best!') : best ? t(' · Best {time}', { time: formatResult(best) }) : '';
+      best !== undefined && best >= session.elapsed && !session.steppedBack ? t(' · New best!') : best ? t(' · Best {time}', { time: formatResult(best) }) : '';
     if (session.day) return this.showDailyWin(game, session);
     this.setStatus(t('Solved in {time} 🎉', { time: formatResult(session.elapsed) }) + suffix, 'win');
     this.addStatusAction(t('Next puzzle'), () => void this.newPuzzle(session.variant), true);
@@ -403,11 +406,23 @@ export class GameScreen {
     const { game, session } = this;
     if (!game || !session) return;
     this.setStatus(t('💥 Boom!'), 'bad');
+    if (game.stepBackState) {
+      this.addStatusAction(t('Step back'), () => {
+        if (!this.session || !game.stepBackState) return;
+        this.session.state = game.stepBackState(this.session.puzzle, this.session.state);
+        this.session.lost = false;
+        this.session.steppedBack = true;
+        // In a daily challenge it counts as a hint.
+        if (this.daily) this.session.checks = (this.session.checks ?? 0) + 1;
+        this.commit();
+      });
+    }
     if (game.retryState) {
       this.addStatusAction(t('Retry board'), () => {
         if (!this.session || !game.retryState) return;
         this.session.state = game.retryState(this.session.puzzle, this.session.state);
         this.session.lost = false;
+        delete this.session.steppedBack;
         this.setClock(0);
         this.history = [];
         this.commit();
@@ -543,6 +558,7 @@ export class GameScreen {
       s.state = game.retryState ? game.retryState(s.puzzle, s.state) : game.newState(s.puzzle);
       s.solved = false;
       s.lost = false;
+      delete s.steppedBack;
       this.setClock(0);
       this.commit();
     });

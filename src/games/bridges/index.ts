@@ -12,6 +12,8 @@ const RADIUS = 0.36;
 const ISLAND_HIT = 0.5;
 /** A tap within this distance of a possible bridge picks it. */
 const EDGE_HIT = 0.3;
+/** Bridges whose distances to a tap differ by less than this are as near, and the shortest is taken. */
+const EDGE_TIE = 0.12;
 /** Spacing of the two lines of a double bridge. */
 const SPLIT = 0.075;
 
@@ -72,10 +74,16 @@ export const bridges: GameModule<BridgesPuzzle, BridgesState> = {
     });
     const crossing = edges.map((e, i) => edges.flatMap((f, j) => (j !== i && crosses(n, cells, e, f) ? [j] : [])));
     ctx.fit(n, n);
-    ctx.toolbar.append(el('p', 'hint', t('Tap a bridge to add one, two or none. Drag between islands.')));
+    ctx.toolbar.append(el('p', 'hint', t('Tap the line between two islands: one bridge → two → none. Or tap both islands, or drag.')));
+
+    const edgeBetween = (a: number, b: number): number => edges.findIndex(([p, q]) => (p === a && q === b) || (p === b && q === a));
+
+    /** The island picked by a tap, waiting for a tap on a neighbour; -1 for none. */
+    let picked = -1;
 
     const render = () => {
       const s = ctx.state.bridges;
+      if (ctx.finished) picked = -1;
       const degree = new Array<number>(cells.length).fill(0);
       edges.forEach(([a, b], e) => {
         degree[a] += s[e];
@@ -90,7 +98,8 @@ export const bridges: GameModule<BridgesPuzzle, BridgesState> = {
       });
       islandEls.forEach((g, k) => {
         const cls = degree[k] > numbers[k] ? ' bad' : degree[k] === numbers[k] ? ' done' : '';
-        g.setAttribute('class', `island${cls}`);
+        const pick = k === picked ? ' picked' : picked >= 0 && edgeBetween(picked, k) >= 0 ? ' near' : '';
+        g.setAttribute('class', `island${cls}${pick}`);
       });
     };
 
@@ -109,18 +118,17 @@ export const bridges: GameModule<BridgesPuzzle, BridgesState> = {
       return best;
     };
     const edgeNear = (x: number, y: number): number => {
-      let best = -1;
-      let bestD = EDGE_HIT;
+      const hits: { e: number; d: number; length: number }[] = [];
       edges.forEach(([a, b], e) => {
         const [pa, pb] = [pos[a], pos[b]];
         const px = Math.max(Math.min(pa.x, pb.x), Math.min(Math.max(pa.x, pb.x), x));
         const py = Math.max(Math.min(pa.y, pb.y), Math.min(Math.max(pa.y, pb.y), y));
         const d = Math.hypot(px - x, py - y);
-        if (d < bestD) [best, bestD] = [e, d];
+        if (d < EDGE_HIT) hits.push({ e, d, length: Math.abs(pa.x - pb.x) + Math.abs(pa.y - pb.y) });
       });
-      return best;
+      const nearest = Math.min(...hits.map((h) => h.d));
+      return hits.filter((h) => h.d - nearest < EDGE_TIE).sort((a, b) => a.length - b.length || a.d - b.d)[0]?.e ?? -1;
     };
-    const edgeBetween = (a: number, b: number): number => edges.findIndex(([p, q]) => (p === a && q === b) || (p === b && q === a));
 
     let gesture: { id: number; island: number; edge: number; x: number; y: number; moved: boolean; dirty: boolean } | null = null;
     const bump = (e: number) => {
@@ -155,7 +163,15 @@ export const bridges: GameModule<BridgesPuzzle, BridgesState> = {
       if (!gesture || e.pointerId !== gesture.id) return;
       const g = gesture;
       // A touch the system took away (pointercancel) is not a tap.
-      if (g.edge >= 0 && !g.moved && e.type === 'pointerup') bump(g.edge);
+      if (!g.moved && !g.dirty && e.type === 'pointerup') {
+        if (g.edge >= 0) bump(g.edge);
+        else {
+          const edge = picked < 0 ? -1 : edgeBetween(picked, g.island);
+          picked = edge >= 0 || g.island === picked ? -1 : g.island;
+          if (edge >= 0) bump(edge);
+          else render();
+        }
+      }
       const dirty = gesture.dirty;
       gesture = null;
       if (dirty) ctx.commit();

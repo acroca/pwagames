@@ -3,10 +3,11 @@
   background: var(--tint);
 }
 .board-norinori .cell.shaded {
-  background: var(--fill);
+  /* Inset, so the region's colour shows around it. */
+  background: linear-gradient(var(--stone, var(--fill)), var(--stone, var(--fill))) center / 82% 82% no-repeat, var(--tint);
 }
 .board-norinori .cell.shaded.clash {
-  background: var(--bad);
+  --stone: var(--bad);
 }
 .board-norinori .cell.dot::after {
   content: '';

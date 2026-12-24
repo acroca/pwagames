@@ -31,14 +31,15 @@ export function tintRegions(n: number, regions: number[]): number[] {
 /**
  * Overlay drawing the walls between the regions of a square grid as one stroked path, so corners and junctions
  * join cleanly (per-cell borders leave notches where a wall turns). Append it to a `.grid-board` after the cells.
+ * `drawn` can leave out the walls between some neighbours of different regions.
  */
-export function regionWalls(n: number, regions: ArrayLike<number>): SVGElement {
+export function regionWalls(n: number, regions: ArrayLike<number>, drawn: (i: number, j: number) => boolean = () => true): SVGElement {
   let d = '';
   for (let i = 0; i < n * n; i++) {
     const r = Math.floor(i / n);
     const c = i % n;
-    if (c < n - 1 && regions[i + 1] !== regions[i]) d += `M${c + 1} ${r}v1`;
-    if (r < n - 1 && regions[i + n] !== regions[i]) d += `M${c} ${r + 1}h1`;
+    if (c < n - 1 && regions[i + 1] !== regions[i] && drawn(i, i + 1)) d += `M${c + 1} ${r}v1`;
+    if (r < n - 1 && regions[i + n] !== regions[i] && drawn(i, i + n)) d += `M${c} ${r + 1}h1`;
   }
   const svg = svgEl('svg', { class: 'walls', viewBox: `0 0 ${n} ${n}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
   svgEl('path', { d }, svg);

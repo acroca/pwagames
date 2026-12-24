@@ -72,6 +72,7 @@ describe('generate', () => {
         // Easy never has to think about a whole line; Medium and Hard do.
         if (id.endsWith('e')) expect(solveLogic(p, COUNT).solved).toBe(true);
         else expect(res.steps[LINES]).toBeGreaterThan(0);
+        if (id === '6') expect(res.steps[LINES]).toBeLessThanOrEqual(3);
       }
     }, 120_000);
   }

@@ -4,18 +4,18 @@ import { ex, type RawGuide } from '../../core/guideKit';
 export const guide: RawGuide = {
   aim: { en: 'Each clue counts the buildings seen from there.', es: 'Cada pista cuenta los edificios que se ven desde ahí.' },
   goal: {
-    en: 'Place a building of height 1 to N in every square so that each clue counts the buildings visible from its edge.',
-    es: 'Coloca un edificio de altura 1 a N en cada casilla para que cada pista cuente los edificios visibles desde su borde.',
+    en: 'Put a building in every square, shown by its height, so that from each edge you see as many buildings as its clue says.',
+    es: 'Pon en cada casilla un edificio, indicado por su altura, de modo que desde cada borde se vean tantos edificios como dice su pista.',
   },
   rules: {
     en: [
-      'Each row and each column holds the heights 1 to N exactly once.',
+      'Each row and each column holds every height once, from 1 up to the size of the grid (N): 1 to 4 on a 4×4, 1 to 5 on a 5×5.',
       'A number outside the grid tells how many buildings you can see when you look along that row or column from that side.',
       'A taller building hides every shorter one behind it.',
       'An edge with no number tells you nothing about that view.',
     ],
     es: [
-      'Cada fila y cada columna contiene las alturas de 1 a N exactamente una vez.',
+      'Cada fila y cada columna contiene una vez cada altura, desde 1 hasta el tamaño del tablero (N): de 1 a 4 en un 4×4, de 1 a 5 en un 5×5.',
       'Un número fuera de la cuadrícula indica cuántos edificios se ven al mirar a lo largo de esa fila o columna desde ese lado.',
       'Un edificio más alto oculta a todos los más bajos que tiene detrás.',
       'Un borde sin número no dice nada sobre esa vista.',
