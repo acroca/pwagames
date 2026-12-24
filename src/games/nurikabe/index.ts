@@ -1,6 +1,6 @@
 import { cellName, gridCells } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
-import { MARKED, RULED_OUT, markRules, mountMarks, type MarkState } from '../../core/marks';
+import { EMPTY, MARKED, RULED_OUT, markRules, mountMarks, type MarkState } from '../../core/marks';
 import type { GameModule } from '../../core/types';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, type NurikabePuzzle } from './logic';
 import { t } from '../../core/i18n';
@@ -22,6 +22,24 @@ function pools(n: number, cells: number[]): Set<number> {
   return out;
 }
 
+/** The numbers whose island, dots included, is too big or has another number in it. */
+function crowded(n: number, clues: number[], cells: number[]): Set<number> {
+  const out = new Set<number>();
+  const land = (i: number) => clues[i] > 0 || cells[i] === DOT;
+  const seen = new Set<number>();
+  clues.forEach((_, start) => {
+    if (!land(start) || seen.has(start)) return;
+    const island = new Set([start]);
+    for (const i of island) {
+      for (const j of [i - n, i + n, i % n ? i - 1 : -1, i % n < n - 1 ? i + 1 : -1]) if (j >= 0 && j < n * n && land(j)) island.add(j);
+    }
+    island.forEach((i) => seen.add(i));
+    const numbers = [...island].filter((i) => clues[i] > 0);
+    if (numbers.length > 1 || numbers.some((i) => island.size > clues[i])) numbers.forEach((i) => out.add(i));
+  });
+  return out;
+}
+
 export const nurikabe: GameModule<NurikabePuzzle, MarkState> = {
   id: 'nurikabe',
   title: 'Nurikabe',
@@ -31,8 +49,10 @@ export const nurikabe: GameModule<NurikabePuzzle, MarkState> = {
   defaultVariant: DEFAULT_VARIANT,
   variantAxes: sizeAxes(SIZES),
   ...markRules<NurikabePuzzle>(),
-  // As much sea as the islands leave.
-  looksDone: (p, s) => s.cells.filter((v) => v === SEA).length === p.clues.length - p.clues.reduce((a, b) => a + b, 0),
+  // No square left empty or, for those who don't dot the islands, as much sea as they leave.
+  looksDone: (p, s) =>
+    s.cells.every((v, i) => v !== EMPTY || p.clues[i] > 0) ||
+    s.cells.filter((v) => v === SEA).length === p.clues.length - p.clues.reduce((a, b) => a + b, 0),
 
   mount(ctx) {
     const { board } = ctx;
@@ -47,17 +67,25 @@ export const nurikabe: GameModule<NurikabePuzzle, MarkState> = {
 
     const render = () => {
       const pool = pools(n, ctx.state.cells);
+      const tooMuch = crowded(n, clues, ctx.state.cells);
       cells.forEach((cell, i) => {
         const v = ctx.state.cells[i];
         cell.classList.toggle('sea', v === SEA);
         cell.classList.toggle('dot', v === DOT);
-        cell.classList.toggle('clash', pool.has(i));
+        cell.classList.toggle('clash', pool.has(i) || tooMuch.has(i));
         cell.classList.remove('wrong');
         const what = clues[i] ? t('number {n}', { n: clues[i] }) : t(NAMES[v]);
         cell.setAttribute('aria-label', `${cellName(n, i)}: ${what}`);
       });
     };
 
-    return mountMarks(ctx, { cells, hint: t('Tap: sea → island → empty. Drag to paint.'), render, locked: (i) => clues[i] > 0 });
+    return mountMarks(ctx, {
+      cells,
+      hint: t('Tap: sea → island → empty. Drag to paint.'),
+      render,
+      locked: (i) => clues[i] > 0,
+      // From a number, a drag marks out its island.
+      lockedDragValue: DOT,
+    });
   },
 };

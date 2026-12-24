@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { edgeCells, edgeCount } from '../masyu/logic';
-import { countSolutions, DEFAULT_VARIANT, generate, HARD, pathOf, SIZES, solveLogic, type TrailPuzzle, validate, VARIANTS } from './logic';
+import { countSolutions, DEFAULT_VARIANT, generate, HARD, pathOf, pieceErrors, SIZES, solveLogic, type TrailPuzzle, validate, VARIANTS } from './logic';
 
 /** Links drawn along a path of cells. */
 const linksFrom = (n: number, path: number[]): boolean[] => {
@@ -131,5 +131,24 @@ describe('solveLogic and countSolutions', () => {
     // A path over the nine cells of a 3×3 that starts on a corner can't end next to it.
     expect(countSolutions(puzzle(3, { 0: 1, 1: 2 }))).toBe(0);
     expect(solveLogic(puzzle(3, { 0: 1, 1: 2 })).solved).toBe(false);
+  });
+});
+
+describe('pieceErrors', () => {
+  const p = puzzle(4, { 0: 1, 4: 5, 5: 4, 7: 3, 9: 6, 15: 7 });
+  const errors = (...paths: number[][]) => {
+    const links = new Array<number>(edgeCount(4)).fill(0);
+    for (const path of paths) linksFrom(4, path).forEach((on, e) => on && (links[e] = 1));
+    return [...pieceErrors(p, links)].sort((a, b) => a - b);
+  };
+  it('accepts a loose piece whose numbers follow on, either way round', () => {
+    expect(errors([4, 5, 6, 7])).toEqual([]);
+    expect(errors([7, 6, 5, 4])).toEqual([]);
+  });
+  it('finds numbers that meet without following on', () => {
+    expect(errors([4, 5, 9])).toEqual([5, 9]);
+  });
+  it('finds a closed loop, and leaves the piece joined to 1 alone', () => {
+    expect(errors([10, 11, 15, 14, 10], [0, 1, 2, 3, 7])).toEqual([10, 11, 14, 15]);
   });
 });

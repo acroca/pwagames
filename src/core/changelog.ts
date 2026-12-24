@@ -14,6 +14,11 @@ export interface Change {
 export const CHANGES: Change[] = [
   {
     date: '2026-12-24',
+    en: 'More broken rules turn red as you play, going back takes back a drag in more games, and the goals, rules and tips are clearer. Medium puzzles in Bridges, Fillomino, Kakuro and Kuromasu now sit better between Easy and Hard.',
+    es: 'Más fallos se ponen rojos mientras juegas, volver atrás deshace el arrastre en más juegos, y los objetivos, normas y consejos son más claros. En Puentes, Fillomino, Kakuro y Kuromasu, Media queda mejor situada entre Fácil y Difícil.',
+  },
+  {
+    date: '2026-12-24',
     en: 'Easier to play: a 5×5 Nonogram to start with, combinations in Killer Sudoku, bridges and dominoes by tapping, paths drawn as lines in Numberlink, and a step back in Minesweeper. The rules have more examples too.',
     es: 'Más cómodo de jugar: Nonograma de 5×5 para empezar, combinaciones en Sudoku Killer, puentes y dominós tocando, caminos dibujados con línea en Numberlink y volver un paso atrás en Buscaminas. Las normas traen además más ejemplos.',
   },

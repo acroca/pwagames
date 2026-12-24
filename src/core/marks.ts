@@ -33,11 +33,12 @@ export function markRules<P extends MarkPuzzle>(): Rules<P> {
 
 /**
  * Tap-to-cycle and drag-to-paint input over the board's cells, with the hint under the board. `render` redraws
- * the board from the state; `locked` cells take no input; `dragValue` is what a drag paints (see `cyclePaint`).
+ * the board from the state; `locked` cells take no input; `dragValue` is what a drag paints and
+ * `lockedDragValue` what it does from a locked cell (see `cyclePaint`).
  */
 export function mountMarks(
   ctx: GameContext<unknown, MarkState>,
-  opts: { cells: HTMLElement[]; hint: string; render(): void; locked?(i: number): boolean; dragValue?: number },
+  opts: { cells: HTMLElement[]; hint: string; render(): void; locked?(i: number): boolean; dragValue?: number; lockedDragValue?: number },
 ): GameView {
   ctx.toolbar.append(el('p', 'hint', opts.hint));
   const stop = cyclePaint({
@@ -48,6 +49,7 @@ export function mountMarks(
     empty: EMPTY,
     next: (v) => (v + 1) % 3,
     dragValue: opts.dragValue,
+    lockedDragValue: opts.lockedDragValue,
     checkpoint: ctx.checkpoint,
     changed: opts.render,
     commit: ctx.commit,

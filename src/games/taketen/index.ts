@@ -31,7 +31,7 @@ export interface TakeTenState {
   adds: number;
 }
 
-/** How long (ms) a hint or a refused pair stays marked. */
+/** How long (ms) a refused pair stays marked. A hint stays until the next touch. */
 const FLASH = 900;
 /** How long (ms) a hint may look for a way to clear the sheet once the player has left the stored one. */
 const HINT_BUDGET = 1200;
@@ -85,14 +85,14 @@ export const taketen: GameModule<TakeTenPuzzle, TakeTenState> = {
     remember(ctx.puzzle.cells, ctx.puzzle.solution);
 
     let selected = -1;
-    /** Squares marked for a moment: a hinted pair, or a pair that was refused. */
+    /** Squares marked for a while: a hinted pair, or a pair that was refused. */
     let flash: { cells: number[]; cls: string } | null = null;
     let flashTimer = 0;
 
     const setFlash = (next: typeof flash) => {
       clearTimeout(flashTimer);
       flash = next;
-      if (next) {
+      if (next?.cls === 'nope') {
         flashTimer = window.setTimeout(() => {
           flash = null;
           render();
@@ -124,11 +124,13 @@ export const taketen: GameModule<TakeTenPuzzle, TakeTenState> = {
       const left = remaining(sheet);
       const stuck = isStuck(sheet);
       info.textContent = stuck
-        ? t('No pairs left. Add the remaining numbers again, or undo.')
+        ? t('No pairs left. Undo and try another order, or add a copy of the remaining numbers at the end.')
         : t('{n} numbers left', { n: left });
       info.classList.toggle('alert', stuck);
-      addBtn.classList.toggle('suggest', stuck);
-      hintBtn.disabled = ctx.finished || left === 0;
+      // Cleared, the sheet is only its border.
+      board.classList.toggle('empty', left === 0);
+      info.hidden = left === 0;
+      hintBtn.disabled = ctx.finished || left === 0 || stuck;
       // Adding while pairs remain only makes the sheet grow until its squares are too small to play.
       addBtn.disabled = ctx.finished || !stuck;
     };
@@ -157,14 +159,24 @@ export const taketen: GameModule<TakeTenPuzzle, TakeTenState> = {
     let last = -1;
     const stop = trackStrokes(board, {
       start(i) {
+        if (flash?.cls === 'hinted') {
+          setFlash(null);
+          render();
+        }
         if (ctx.finished || !isLive(ctx.state.cells, i)) return false;
         from = last = i;
         return true;
       },
       enter(i) {
         last = i;
+        // The finger hides the square, so both ends of the drag are marked.
+        [...board.children].forEach((cell, j) => {
+          cell.classList.toggle('sel', j === from);
+          cell.classList.toggle('over', j === i && j !== from && isLive(ctx.state.cells, j));
+        });
       },
       end(moved, cancelled) {
+        if (moved) render();
         if (cancelled) return;
         const sheet = ctx.state.cells;
         // A drag from one number to another pairs them directly; a tap selects, then pairs with the next tap.
@@ -197,7 +209,7 @@ export const taketen: GameModule<TakeTenPuzzle, TakeTenState> = {
       if (!found) {
         remember(sheet, clearingMoves(sheet, HINT_BUDGET) ?? []);
         found = plan.get(sheet.join()) ?? findPair(sheet) ?? undefined;
-        if (found && !plan.has(sheet.join())) ctx.tell(t('This pair can go, but no way to clear the whole sheet was found from here. You can undo some moves.'));
+        if (found && !plan.has(sheet.join())) ctx.tell(t('A valid pair, but I see no way to clear the sheet from here. Try undoing.'));
       }
       selected = -1;
       setFlash(found ? { cells: found, cls: 'hinted' } : null);

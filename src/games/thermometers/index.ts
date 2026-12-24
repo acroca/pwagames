@@ -34,7 +34,10 @@ export const thermometers: GameModule<ThermometersPuzzle, ThermometersState> = {
   variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ cells: new Array(p.size * p.size).fill(EMPTY) }),
   isSolved: (p, s) => s.cells.every((v, i) => (v === FILLED) === p.solution[i]),
-  looksDone: (p, s) => countsMet(p.size, s.cells.map((v) => v === FILLED), p.rowCounts, p.colCounts),
+  // Only one filling fits the numbers with every piece of mercury joined to its bulb: any other has a gap.
+  looksDone: (p, s) =>
+    countsMet(p.size, s.cells.map((v) => v === FILLED), p.rowCounts, p.colCounts) &&
+    t('The numbers fit, but some mercury isn’t connected to its bulb.'),
   mistakes: (p, s) =>
     s.cells.flatMap((v, i) => ((v === FILLED && !p.solution[i]) || (v === MARKED && p.solution[i]) ? [i] : [])),
   hasProgress: (_, s) => s.cells.some((v) => v !== EMPTY),
@@ -93,16 +96,20 @@ export const thermometers: GameModule<ThermometersPuzzle, ThermometersState> = {
       const s = ctx.state.cells;
       const rows = new Array(n).fill(0);
       const cols = new Array(n).fill(0);
+      // Mercury can't get past a ✕.
+      const cut = new Set(paths.flatMap((cells) => {
+        const at = cells.findIndex((i) => s[i] === MARKED);
+        return at < 0 ? [] : cells.slice(at).filter((i) => s[i] === FILLED);
+      }));
       eb.cells.forEach((cell, i) => {
         const v = s[i];
         if (v === FILLED) {
           rows[Math.floor(i / n)]++;
           cols[i % n]++;
         }
-        // Mercury can't float above an empty section.
         mercury[i].classList.toggle('on', v === FILLED);
         cell.classList.toggle('mark', v === MARKED);
-        cell.classList.toggle('clash', v === FILLED && before[i] >= 0 && s[before[i]] === MARKED);
+        cell.classList.toggle('clash', cut.has(i));
         cell.classList.remove('wrong');
         cell.setAttribute('aria-label', `${cellName(n, i)}: ${t(NAMES[v])}${before[i] < 0 ? `, ${t('bulb')}` : ''}`);
       });

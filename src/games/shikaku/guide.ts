@@ -52,14 +52,14 @@ export const guide: RawGuide = {
     en: [
       'Start with the numbers that fit only one way, boxed in by their neighbours or by the edge. Big numbers, and 5s and 7s, which can only be a straight strip, often have few options.',
       'Look for squares that only one number can reach. They belong to that number’s rectangle, and that often settles its shape.',
-      'When every way left to draw a number’s rectangle covers the same squares, those squares are taken: no other rectangle can use them.',
-      'Easy puzzles need only the first two tips, and Medium ones the third as well. Hard ones get stuck even then: try a shape for a number and, if it leaves a square that no rectangle can reach, rule that shape out.',
+      'Look at every shape a number can still have. If they all include the same square, that square is already taken: no other rectangle can use it.',
+      'Easy puzzles need only the first two tips, and Medium ones the third as well. Hard ones get stuck even then: try a shape for a number and, if it leaves a square that no rectangle can reach or another number with no room, rule that shape out.',
     ],
     es: [
       'Empieza por los números que solo caben de una forma, encajonados entre sus vecinos o el borde. Los grandes, y los 5 y los 7, que solo pueden ser una tira recta, suelen tener pocas opciones.',
       'Busca casillas a las que solo puede llegar un número. Pertenecen al rectángulo de ese número, y eso a menudo decide su forma.',
-      'Cuando todas las formas que le quedan al rectángulo de un número cubren las mismas casillas, esas casillas están ocupadas: ningún otro rectángulo puede usarlas.',
-      'Los fáciles solo piden los dos primeros consejos, y los medios también el tercero. Los difíciles se atascan incluso así: prueba una forma para un número y, si deja alguna casilla a la que ningún rectángulo llega, descártala.',
+      'Mira todas las formas que aún caben para un número. Si todas pasan por una misma casilla, esa casilla ya es suya: ningún otro rectángulo puede usarla.',
+      'Los fáciles solo piden los dos primeros consejos, y los medios también el tercero. Los difíciles se atascan incluso así: prueba una forma para un número y, si deja una casilla a la que nadie llega o a otro número sin sitio, descártala.',
     ],
   },
 };

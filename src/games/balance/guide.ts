@@ -2,7 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
-  aim: { en: 'As many circles as diamonds in every row and column.', es: 'Tantos círculos como rombos en cada fila y columna.' },
+  aim: { en: 'As many circles as diamonds per line, never three together.', es: 'Tantos círculos como rombos por línea, nunca tres seguidos.' },
   goal: {
     en: 'Fill the grid with circles and diamonds so that every row and column is half and half, following the signs.',
     es: 'Rellena la cuadrícula con círculos y rombos de modo que cada fila y columna quede mitad y mitad, respetando los signos.',
@@ -11,12 +11,14 @@ export const guide: RawGuide = {
     en: [
       'Every row and every column holds as many circles as diamonds.',
       'Never three equal shapes in a row, across or down.',
+      'Two rows, or two columns, may be identical.',
       'An = between two squares means they hold the same shape.',
       'A × between two squares means they hold different shapes.',
     ],
     es: [
       'Cada fila y cada columna contiene tantos círculos como rombos.',
       'Nunca tres formas iguales seguidas, ni en horizontal ni en vertical.',
+      'Dos filas o dos columnas sí pueden ser iguales.',
       'Un = entre dos casillas significa que llevan la misma forma.',
       'Un × entre dos casillas significa que llevan formas distintas.',
     ],

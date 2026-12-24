@@ -2,7 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
-  aim: { en: 'Each number counts the shaded squares around it and its own.', es: 'Cada número cuenta las sombreadas a su alrededor y la suya.' },
+  aim: { en: 'Each number counts the shaded squares in its 3×3 block, its own included if shaded.', es: 'Cada número cuenta las sombreadas de su bloque de 3×3, y la suya si lo está.' },
   goal: {
     en: 'Shade squares so that every number matches the shaded squares around it.',
     es: 'Sombrea casillas para que cada número coincida con las casillas sombreadas a su alrededor.',
@@ -41,8 +41,8 @@ export const guide: RawGuide = {
     ),
     ex(
       ['#4 # .', '# # .', '. . .'],
-      'A 4 in a corner fills its whole block, and so does a 6 on an edge or a 9 anywhere. A 0 does the opposite: dot every square around it.',
-      'Un 4 en una esquina llena todo su bloque, igual que un 6 en un borde o un 9 en cualquier sitio. Un 0 hace lo contrario: pon punto en todas las casillas a su alrededor.',
+      'A 4 in a corner fills its whole block, and so does a 6 on an edge or a 9 anywhere. A 0 does the opposite: dot its whole block, its own square included.',
+      'Un 4 en una esquina llena todo su bloque, igual que un 6 en un borde o un 9 en cualquier sitio. Un 0 hace lo contrario: pon punto en todo su bloque, incluida su propia casilla.',
     ),
   ],
   tips: {

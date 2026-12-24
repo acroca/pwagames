@@ -32,6 +32,7 @@
 
 .board-binairo .v0 .bit {
   background: var(--zero);
+  color: #1f2937;
 }
 .board-binairo .v1 .bit {
   background: var(--one);

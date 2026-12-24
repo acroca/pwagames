@@ -25,3 +25,8 @@
 .board-calcudoku .cage-sum {
   background: none;
 }
+/* Red on the selection's blue is hard to read, so a broken cage's clue gets its background back there. */
+.board-calcudoku .cell.sel.bad-sum .cage-sum {
+  background: var(--surface);
+  padding: 1px 2px;
+}

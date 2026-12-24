@@ -27,7 +27,7 @@ export interface Saved<P = BasePuzzle, S = unknown> {
   at?: number;
   /** A daily challenge's number (see `daily.ts`); other puzzles have none. */
   day?: number;
-  /** A losing move was taken back, so its time is no best time. */
+  /** The board was lost once, which shows its mines, so its time is no best time. */
   steppedBack?: boolean;
   /** How many times Check was used, for the daily challenge's result. */
   checks?: number;
@@ -422,7 +422,8 @@ export class GameScreen {
         if (!this.session || !game.retryState) return;
         this.session.state = game.retryState(this.session.puzzle, this.session.state);
         this.session.lost = false;
-        delete this.session.steppedBack;
+        // The mines have been shown: this no longer counts for the best time.
+        this.session.steppedBack = true;
         this.setClock(0);
         this.history = [];
         this.commit();
@@ -558,7 +559,6 @@ export class GameScreen {
       s.state = game.retryState ? game.retryState(s.puzzle, s.state) : game.newState(s.puzzle);
       s.solved = false;
       s.lost = false;
-      delete s.steppedBack;
       this.setClock(0);
       this.commit();
     });

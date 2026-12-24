@@ -11,7 +11,7 @@ const PLACED = 1;
 /** The player's note that no domino goes there. */
 const SPLIT = 2;
 /** A tap this close (in cells) to the line between two squares is on the line. */
-const LINE_HIT = 0.2;
+const LINE_HIT = 0.13;
 
 export interface DominosaState {
   /** Per possible domino (see `puzzle.edges`): 0, PLACED or SPLIT. */
@@ -84,7 +84,7 @@ export const dominosa: GameModule<DominosaPuzzle, DominosaState> = {
       }
     }
     ctx.fit(cols, rows);
-    ctx.toolbar.append(chart, el('p', 'hint', t('Drag from one cell to its neighbour, or tap both, to place a domino. Tap a domino to remove it.')));
+    ctx.toolbar.append(chart, el('p', 'hint', t('Drag from one cell to its neighbour, or tap both, to place a domino; tap it to remove it. Tap the line between two cells to keep them apart.')));
 
     const render = () => {
       const s = ctx.state.edges;
@@ -104,6 +104,7 @@ export const dominosa: GameModule<DominosaPuzzle, DominosaState> = {
       };
       const here = new Set(edges.flatMap((ends, e) => (sought >= 0 && pairOf(e) === sought && free(e) && s[e] !== SPLIT ? ends : [])));
       if (ctx.finished || owner[picked] >= 0) picked = -1;
+      board.classList.remove('checked');
       cells.forEach((cell, i) => {
         const e = owner[i];
         cell.classList.toggle('picked', i === picked);
@@ -130,9 +131,10 @@ export const dominosa: GameModule<DominosaPuzzle, DominosaState> = {
       }
     };
 
-    // Dragging from a cell onto a neighbour places (or lifts) the domino between them; a tap lifts the
-    // domino on that cell, picks a free one, or places the domino between the picked one and its neighbour.
-    let prev = -1;
+    // Dragging from a cell onto a neighbour places (or lifts) the domino between them, and that is all a drag does,
+    // so that going a square too far doesn't move it. A tap lifts the domino on that cell, picks a free one, or places
+    // the domino between the picked one and its neighbour.
+    let from = -1;
     let dirty = false;
     const mutate = (fn: (s: number[]) => void) => {
       if (!dirty) ctx.checkpoint();
@@ -157,7 +159,7 @@ export const dominosa: GameModule<DominosaPuzzle, DominosaState> = {
     let down: [number, number] = [0.5, 0.5];
     const hit = (_: HTMLElement, x: number, y: number): number | null => {
       const i = cellAt(board, x, y);
-      if (i !== null && prev < 0) {
+      if (i !== null && from < 0) {
         const box = cells[i].getBoundingClientRect();
         down = [(x - box.left) / box.width, (y - box.top) / box.height];
       }
@@ -181,19 +183,18 @@ export const dominosa: GameModule<DominosaPuzzle, DominosaState> = {
     const stop = trackStrokes(board, {
       start(cell) {
         if (ctx.finished) return false;
-        prev = cell;
+        from = cell;
         dirty = false;
         return true;
       },
       enter(cell) {
-        const e = edgeAt.get(`${prev}:${cell}`);
+        const e = edgeAt.get(`${from}:${cell}`);
         picked = -1;
-        if (e !== undefined) toggle(e);
-        prev = cell;
+        if (e !== undefined && !dirty) toggle(e);
       },
       end(moved) {
-        if (!moved) tap(prev);
-        prev = -1;
+        if (!moved) tap(from);
+        from = -1;
         if (dirty) {
           picked = -1;
           if (edges.some((_, e) => ctx.state.edges[e] === PLACED && pairOf(e) === sought)) sought = -1;
@@ -204,8 +205,11 @@ export const dominosa: GameModule<DominosaPuzzle, DominosaState> = {
 
     return {
       render,
-      showMistakes: (wrong) =>
-        wrong.forEach((e) => edges[e].forEach((c) => cells[c].classList.add('wrong'))),
+      showMistakes(wrong) {
+        // While Check's findings are on show, they are the only red: a pair used twice may well be right in one place.
+        board.classList.add('checked');
+        wrong.forEach((e) => edges[e].forEach((c) => cells[c].classList.add('wrong')));
+      },
       destroy: stop,
     };
   },

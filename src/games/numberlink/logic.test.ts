@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { edgeCells, edgeCount } from '../masyu/logic';
 import {
+  clearReplaced,
   coloursOf, countSolutions, DEFAULT_VARIANT, generate, hardLookaheads, type NumberlinkPuzzle, SIZES, solveLogic,
   validate, VARIANTS,
   joinCells,
@@ -145,6 +146,17 @@ describe('pathOf', () => {
       const q = generate(id, 7);
       for (let k = 1; k <= q.pairs; k++) expect(pathOf(q, q.solution, k)).not.toBeNull();
     }
+  });
+});
+
+describe('clearReplaced', () => {
+  it('clears what is left of the path a new one replaces, and nothing else', () => {
+    // 1 on the top corners; the first try goes down from the left one, the second goes right.
+    const p = { size: 3, pairs: 1, ends: [1, 0, 1, 0, 0, 0, 0, 0, 0] };
+    const tried = { cells: [1, 0, 1, 1, 1, 0, 0, 0, 1], joins: [joinOf(0, 3), joinOf(3, 4)] };
+    const next = joinTo(p, paintCell(p, tried, 1, 1), 0, 1);
+    expect(next.joins).toEqual([joinOf(3, 4), joinOf(0, 1)]);
+    expect(clearReplaced(p, tried, next, 1).cells).toEqual([1, 1, 1, 0, 0, 0, 0, 0, 1]);
   });
 });
 

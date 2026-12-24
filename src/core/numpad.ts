@@ -51,6 +51,8 @@ export interface PadOptions {
 export interface Pad {
   render(): void;
   showMistakes(cells: number[]): void;
+  /** Leaves no cell selected. */
+  deselect(): void;
   destroy(): void;
 }
 
@@ -66,6 +68,8 @@ export function mountPad(opts: PadOptions): Pad {
   const related = opts.related ?? opts.peers;
   let selected: number | null = null;
   let notesMode = false;
+  /** What Check found, by cell, with the number it found there: the mark stays until that number changes. */
+  let wrong = new Map<number, number>();
 
   // What a screen reader says for each cell: where it is (as the game put it, or its row and column), and then
   // what it holds, which `render` keeps up to date.
@@ -137,13 +141,15 @@ export function mountPad(opts: PadOptions): Pad {
     ctx.tell(t(selected === null ? 'Tap a square first.' : 'That number is given and can’t change.'));
   }
 
+  const tooBig = (limit: number) => t('This square only goes up to {n}.', { n: limit });
+
   function enter(d: number) {
     if (!editable(selected)) return refuse();
     const i = selected;
     const s = ctx.state;
     const limit = opts.limit?.(i) ?? max;
     if (notesMode && !s.values[i]) {
-      if (d > limit) return ctx.tell(t('This square only goes up to {n}.', { n: limit }));
+      if (d > limit) return ctx.tell(tooBig(limit));
       ctx.checkpoint();
       ctx.state.notes[i] ^= 1 << d;
     } else if (notesMode) {
@@ -159,6 +165,8 @@ export function mountPad(opts: PadOptions): Pad {
       }
     }
     ctx.commit();
+    // The pad dims the numbers too big for the square but still takes them: say why it came out red.
+    if (d > limit && ctx.state.values[i] === d) ctx.tell(tooBig(limit));
   }
 
   function clear() {
@@ -180,12 +188,16 @@ export function mountPad(opts: PadOptions): Pad {
     if (opts.digitTotal) {
       const counts = new Array(max + 1).fill(0);
       for (const v of ctx.state.values) counts[v]++;
-      digitBtns.forEach((b, k) => b.classList.toggle('done', counts[k + 1] >= opts.digitTotal!));
+      // On a full board that isn't right yet every number is needed again to swap some round.
+      const full = cells.every((cell, i) => !cell || ctx.state.values[i] > 0);
+      digitBtns.forEach((b, k) => b.classList.toggle('done', !full && counts[k + 1] >= opts.digitTotal!));
     }
   }
 
   function render() {
     const { values, notes } = ctx.state;
+    if (ctx.finished) wrong.clear();
+    for (const [i, v] of wrong) if (values[i] !== v) wrong.delete(i);
     const sel = selected;
     const rel = new Set(sel === null ? [] : related(sel));
     const selValue = sel === null ? 0 : values[sel];
@@ -206,7 +218,7 @@ export function mountPad(opts: PadOptions): Pad {
       cell.classList.toggle('rel', rel.has(i) && i !== sel);
       cell.classList.toggle('same', !!selValue && v === selValue && i !== sel);
       cell.classList.toggle('clash', clash);
-      cell.classList.remove('wrong');
+      cell.classList.toggle('wrong', wrong.has(i));
       cell.setAttribute('aria-selected', String(i === sel));
       cell.setAttribute('aria-label', describe(i));
     });
@@ -274,7 +286,14 @@ export function mountPad(opts: PadOptions): Pad {
 
   return {
     render,
-    showMistakes: (wrong) => wrong.forEach((i) => cells[i]?.classList.add('wrong')),
+    showMistakes(found) {
+      wrong = new Map(found.map((i) => [i, ctx.state.values[i]]));
+      render();
+    },
+    deselect() {
+      selected = null;
+      render();
+    },
     destroy() {
       stop();
       document.removeEventListener('keydown', onKey);

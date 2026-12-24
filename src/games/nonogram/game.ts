@@ -42,12 +42,15 @@ export function lineSatisfied(marks: Mark[], clue: Clue): boolean {
  * A stroke is one press-drag-release gesture. Its effect is decided by the
  * first cell: pressing a cell that already has the tool's mark clears it,
  * otherwise it applies the mark. While dragging, only cells that were in the
- * same state as the first cell are changed, so existing work isn't clobbered.
+ * same state as the first cell are changed, so existing work isn't clobbered,
+ * and dragging back restores the ones the pointer has left behind.
  */
 export class Stroke {
   readonly from: Mark;
   readonly to: Mark;
   private axis: 'row' | 'col' | null = null;
+  /** The cells this stroke has changed. */
+  private readonly mine = new Set<number>();
 
   constructor(
     private readonly size: number,
@@ -78,12 +81,20 @@ export class Stroke {
     return out;
   }
 
-  /** Applies the stroke to the cells under (row, col); returns changed indices. */
+  /** Applies the stroke up to (row, col); returns changed indices. */
   apply(cells: Mark[], row: number, col: number): number[] {
     const changed: number[] = [];
-    for (const i of this.cellsTo(row, col)) {
+    const covered = this.cellsTo(row, col);
+    for (const i of this.mine) {
+      if (covered.includes(i)) continue;
+      cells[i] = this.from;
+      this.mine.delete(i);
+      changed.push(i);
+    }
+    for (const i of covered) {
       if (cells[i] === this.from && cells[i] !== this.to) {
         cells[i] = this.to;
+        this.mine.add(i);
         changed.push(i);
       }
     }

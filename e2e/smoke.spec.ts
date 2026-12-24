@@ -288,7 +288,7 @@ test('a drag fills empty squares only, and a drag of bulbs leaves dots', async (
 test('the goal stands under the board, and a full board that is wrong says so', async ({ page }) => {
   await open(page, 'binairo');
   const status = page.locator('#status');
-  await expect(status).toHaveText('As many 0s as 1s in every line, never three together.');
+  await expect(status).toHaveText(/^As many 0s as 1s in every line, never three together/);
   await page.locator('#back').click();
   await page.evaluate(() => {
     const key = 'pwagames:game:binairo';
@@ -374,8 +374,11 @@ test('a Numberlink path is drawn as a line, taken back by going back, and cleare
     const box = (await page.locator('.board-numberlink .cell').nth(i).boundingBox())!;
     return [box.x + box.width / 2, box.y + box.height / 2];
   };
-  // A number with two free squares after it, across or down.
-  const start = (i: number, step: number) => ends[i] && [1, 2].every((k) => ends[i + k * step] === 0 && (step > 1 || (i % n) + k < n));
+  // A number with two free squares after it, across or down, neither of them beside its other number: a finished path
+  // gets its whole line.
+  const far = (i: number, j: number) => ends.every((v: number, e: number) => e === i || v !== ends[i] || Math.abs(Math.floor(e / n) - Math.floor(j / n)) + Math.abs((e % n) - (j % n)) > 1);
+  const start = (i: number, step: number) =>
+    ends[i] && [1, 2].every((k) => ends[i + k * step] === 0 && (step > 1 || (i % n) + k < n) && far(i, i + k * step));
   const step = [1, n].find((by) => ends.some((_: number, i: number) => start(i, by)))!;
   const i: number = ends.findIndex((_: number, j: number) => start(j, step));
   const lines = page.locator('.board-numberlink .paths line');
@@ -392,7 +395,7 @@ test('a Numberlink path is drawn as a line, taken back by going back, and cleare
   expect((await saved(page, 'numberlink')).state.cells).toEqual(ends);
 });
 
-test('a lost Minesweeper game can go one step back, without a best time', async ({ page }) => {
+test('a lost Minesweeper game can go one step back or start over, without a best time', async ({ page }) => {
   await open(page, 'minesweeper');
   const cells = page.locator('.board-minesweeper .cell');
   await page.getByRole('button', { name: 'Flag' }).click();
@@ -406,6 +409,9 @@ test('a lost Minesweeper game can go one step back, without a best time', async 
   await expect(page.locator('.board-minesweeper')).toHaveClass(/lost/);
   await page.getByRole('button', { name: 'Step back' }).click();
   await expect(page.locator('.board-minesweeper')).not.toHaveClass(/lost/);
+  // Nor does starting the same board over make for one, now that its mines have been seen.
+  await cells.nth(mines.indexOf(true)).click();
+  await page.getByRole('button', { name: 'Retry board' }).click();
   for (const [i, mine] of mines.entries()) if (!mine && !(await cells.nth(i).getAttribute('class'))!.includes('open')) await cells.nth(i).click();
   await expect(page.locator('#board-wrap .board')).toHaveClass(/solved/);
   expect(await page.evaluate(() => localStorage.getItem('pwagames:best'))).toBeNull();
@@ -433,4 +439,69 @@ test('the water the app puts round a ship goes away with it', async ({ page }) =
     const kept = [[-1, -1], [-1, 1], [1, -1], [1, 1]].some(([dr, dc]) => ship(r + dr, c + dc));
     expect(cells[i + by] === 0).toBe(!kept);
   }
+});
+
+/** Reopens a game with other things on its board. */
+const reopen = async (page: Page, game: string, state: object) => {
+  await page.locator('#back').click();
+  await page.evaluate(([id, next]) => {
+    const key = `pwagames:game:${id}`;
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), state: next }));
+  }, [game, state] as const);
+  await open(page, game);
+};
+
+test('a square that breaks a rule on its own turns red without asking', async ({ page }) => {
+  await open(page, 'tents');
+  const { puzzle: camp } = await saved(page, 'tents');
+  const beside = (n: number, i: number) => [i - n, i + n, i % n ? i - 1 : -1, i % n < n - 1 ? i + 1 : -1].filter((j) => j >= 0 && j < n * n);
+  const astray = camp.trees.findIndex((tree: boolean, i: number) => !tree && !beside(camp.size, i).some((j) => camp.trees[j]));
+  await reopen(page, 'tents', { cells: camp.trees.map((_: boolean, i: number) => (i === astray ? 1 : 0)) });
+  await expect(page.locator('.board-tents .cell.clash')).toHaveCount(1);
+  await page.goto('./');
+
+  await open(page, 'norinori');
+  const { puzzle: tiles } = await saved(page, 'norinori');
+  const cells = new Array(tiles.size ** 2).fill(0);
+  [cells[0], cells[1], cells[tiles.size]] = [1, 2, 2];
+  await reopen(page, 'norinori', { cells });
+  await expect(page.locator('.board-norinori .cell.clash')).toHaveCount(1);
+  await page.goto('./');
+
+  await open(page, 'nurikabe');
+  const { puzzle: isles } = await saved(page, 'nurikabe');
+  await reopen(page, 'nurikabe', { cells: isles.clues.map((v: number) => (v ? 0 : 2)) });
+  await expect(page.locator('.board-nurikabe .cell.clue:not(.clash)')).toHaveCount(0);
+  await expect(page.locator('#status')).toHaveText('It’s complete, but something doesn’t fit. Try Check.');
+});
+
+test('a board that can’t be finished says why', async ({ page }) => {
+  await open(page, 'queens');
+  const { puzzle } = await saved(page, 'queens');
+  await reopen(page, 'queens', { cells: new Array(puzzle.size ** 2).fill(1) });
+  await expect(page.locator('#status')).toHaveText('There’s no room left for every queen. Try Check.');
+  await page.goto('./');
+
+  await open(page, 'slitherlink');
+  const { puzzle: field, state } = await saved(page, 'slitherlink');
+  const n: number = field.size;
+  const h = n * (n + 1);
+  const edges = state.edges.map(() => 0);
+  // Round the first and the last square.
+  for (const [r, c] of [[0, 0], [n - 1, n - 1]]) {
+    for (const e of [r * n + c, (r + 1) * n + c, h + r * (n + 1) + c, h + r * (n + 1) + c + 1]) edges[e] = 1;
+  }
+  await reopen(page, 'slitherlink', { edges });
+  await expect(page.locator('#status')).toHaveText('There is more than one loop, and there must be just one.');
+});
+
+test('tapping a Kakuro clue shows its run and what fits it', async ({ page }) => {
+  await open(page, 'kakuro');
+  const { puzzle } = await saved(page, 'kakuro');
+  const clue = puzzle.across.findIndex((v: number, i: number) => v > 0 && !puzzle.down[i]);
+  await page.locator('.board-kakuro .cell').nth(clue).click();
+  await expect(page.locator('.combos')).toContainText('→');
+  await expect(page.locator('.board-kakuro .cell.rel')).not.toHaveCount(0);
+  await page.locator('.board-kakuro .cell').nth(clue + 1).click();
+  await expect(page.locator('.board-kakuro .cell.sel')).toHaveCount(1);
 });

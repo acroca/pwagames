@@ -1,7 +1,14 @@
 /* Tents */
 .board-tents {
   --tree: #15803d;
+  --trunk: #92400e;
   --tent: #d97706;
+}
+@media (prefers-color-scheme: dark) {
+  .board-tents {
+    --tree: #22c55e;
+    --trunk: #b45309;
+  }
 }
 .board-tents .tree,
 .board-tents .tent {
@@ -32,6 +39,6 @@
 .board-tents .auto .grass-dot {
   opacity: 0.4;
 }
-.board-tents .cell.is-tent.clash {
+.board-tents .cell.clash {
   background: color-mix(in srgb, var(--bad) 35%, var(--surface));
 }

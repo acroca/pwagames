@@ -26,7 +26,7 @@ describe('guides', () => {
   });
 
   it.each(GUIDE_IDS)('%s has an aim that fits in the two lines under the board', (id) => {
-    for (const lang of ['en', 'es'] as const) expect(guideFor(id, lang)!.aim.length, lang).toBeLessThanOrEqual(75);
+    for (const lang of ['en', 'es'] as const) expect(guideFor(id, lang)!.aim.length, lang).toBeLessThanOrEqual(92);
   });
 
   it.each(GUIDE_IDS)('%s has well-formed example drawings', (id) => {

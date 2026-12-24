@@ -4,5 +4,6 @@ export const es: Record<string, string> = {
   'Fill the thermometers from the bulb to match the row and column counts.': 'Llena los termómetros desde el bulbo para cumplir los números de filas y columnas.',
   'Thermometers board': 'Tablero de Termómetros',
   'Tap: fill → ✕ → clear. Drag to paint.': 'Toca: llenar → ✕ → borrar. Arrastra para pintar.',
+  'The numbers fit, but some mercury isn’t connected to its bulb.': 'Los números cuadran, pero hay mercurio que no llega desde el bulbo.',
   'marked empty': 'marcada vacía',
 };

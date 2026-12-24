@@ -14,6 +14,8 @@ const PAD = 0.5;
 /** A finger within this distance (in cells) of a cell centre counts as being on it while dragging. */
 const NODE_RADIUS = 0.34;
 const DRAG_START = 0.25;
+/** A tap this close (in cells) to the middle of a square doesn't say which side it is for. */
+const CENTRE = 0.2;
 
 export interface MasyuState {
   /** Per edge (see logic.ts): EMPTY, LINE or CROSS. */
@@ -59,6 +61,8 @@ export const masyu: GameModule<MasyuPuzzle, MasyuState> = {
       make('path', { d: `M${mx - d} ${my - d}L${mx + d} ${my + d}M${mx + d} ${my - d}L${mx - d} ${my + d}`, class: 'x' }, g);
       return g;
     });
+    // Shown only where a square has more than two lines.
+    const forkEls = pearls.map((_, i) => make('circle', { cx: xy(i)[0], cy: xy(i)[1], r: 0.13, class: 'fork' }));
     const pearlEls = pearls.map((kind, i) =>
       kind === NONE ? null : make('circle', { cx: xy(i)[0], cy: xy(i)[1], r: 0.3, class: kind === BLACK ? 'pearl black' : 'pearl white' }),
     );
@@ -68,6 +72,10 @@ export const masyu: GameModule<MasyuPuzzle, MasyuState> = {
     const render = () => {
       const s = ctx.state.edges;
       edgeEls.forEach((g, e) => g.setAttribute('class', `edge${s[e] === LINE ? ' on' : s[e] === CROSS ? ' off' : ''}`));
+      forkEls.forEach((node, i) => {
+        const lines = cellEdges(n, i).filter((e) => e >= 0 && s[e] === LINE).length;
+        node.setAttribute('class', `fork${lines > 2 ? ' bad' : ''}`);
+      });
       pearlEls.forEach((node, i) => {
         if (!node) return;
         const bad = pearlBroken(ctx.puzzle, s.map((v) => v === LINE), i);
@@ -90,6 +98,7 @@ export const masyu: GameModule<MasyuPuzzle, MasyuState> = {
       return null;
     };
     const nearestEdge = (x: number, y: number): number | null => {
+      if (nodeNear(x, y, CENTRE) !== null) return null;
       let best: number | null = null;
       let bestD = 0.45;
       for (let e = 0; e < total; e++) {
@@ -101,7 +110,7 @@ export const masyu: GameModule<MasyuPuzzle, MasyuState> = {
       return best;
     };
 
-    let g: { id: number; x0: number; y0: number; x: number; y: number; node: number | null; moved: boolean; paint: number | null; dirty: boolean } | null = null;
+    let g: { id: number; x0: number; y0: number; x: number; y: number; node: number | null; moved: boolean; paint: number | null; drawn: { e: number; was: number }[]; dirty: boolean } | null = null;
     const set = (e: number, v: number) => {
       if (ctx.state.edges[e] === v) return;
       if (!g!.dirty) ctx.checkpoint();
@@ -116,7 +125,16 @@ export const masyu: GameModule<MasyuPuzzle, MasyuState> = {
         const e = g!.node === null ? null : edgeBetween(g!.node, node);
         g!.node = node;
         if (e === null) continue;
-        g!.paint ??= ctx.state.edges[e] === LINE ? EMPTY : LINE;
+        const last = g!.drawn[g!.drawn.length - 1];
+        if (last?.e === e) {
+          // Back over the line just drawn: it goes away again.
+          g!.drawn.pop();
+          set(e, last.was);
+          continue;
+        }
+        const was = ctx.state.edges[e];
+        g!.paint ??= was === LINE ? EMPTY : LINE;
+        if (g!.paint === LINE && was !== LINE) g!.drawn.push({ e, was });
         set(e, g!.paint);
       }
       g!.x = x;
@@ -126,7 +144,7 @@ export const masyu: GameModule<MasyuPuzzle, MasyuState> = {
       if (g || !e.isPrimary || e.button !== 0 || ctx.finished) return;
       e.preventDefault();
       const [x, y] = local(e);
-      g = { id: e.pointerId, x0: x, y0: y, x, y, node: nodeNear(x, y, 0.5), moved: false, paint: null, dirty: false };
+      g = { id: e.pointerId, x0: x, y0: y, x, y, node: nodeNear(x, y, 0.5), moved: false, paint: null, drawn: [], dirty: false };
     };
     const move = (e: PointerEvent) => {
       if (!g || e.pointerId !== g.id) return;

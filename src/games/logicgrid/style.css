@@ -73,7 +73,17 @@
   background: var(--bad);
 }
 
+.lg-total {
+  margin: 0 0 0.2rem 0.2rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.1rem;
+}
+/* The edges fade while there are more clues past them. */
 .lg-clues {
+  --above: 0px;
+  --below: 0px;
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--above), #000 calc(100% - var(--below)), transparent);
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
@@ -82,6 +92,12 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   margin-bottom: 0.4rem;
+}
+.lg-clues.more-above {
+  --above: 2rem;
+}
+.lg-clues.more-below {
+  --below: 2rem;
 }
 .lg-clue {
   display: flex;
@@ -122,7 +138,7 @@
 .screen:has(.board-logicgrid) {
   --board-full: calc(min((100vw - 12px) / var(--fit-cols), 72px) * var(--fit-rows) + 8px);
   --board-tight: calc(min((100vw - 12px) / var(--fit-cols), 34px) * var(--fit-rows) + 8px);
-  --board-least: max(8rem, min(var(--board-tight), 100dvh - 21rem - var(--safe-top) - var(--safe-bottom)));
+  --board-least: max(8rem, min(var(--board-tight), 100dvh - 22.3rem - var(--safe-top) - var(--safe-bottom)));
 }
 .screen:has(.board-logicgrid) .play {
   flex: 1 1000 auto;
@@ -149,7 +165,8 @@
 
 /*
  * On a short screen the statements get closer together, and messages show in place of the hint at the bottom
- * instead of on a line of their own, so that the board and the list share that height. The goal is in the rules.
+ * instead of on a line of their own, so that the board and the list share that height. So does the goal, until the
+ * first move.
  */
 @media (max-height: 700px) {
   .screen:has(.board-logicgrid) {
@@ -167,6 +184,15 @@
     background: var(--bg);
   }
   .screen:has(.board-logicgrid:not(.solved)) .status:is(.aim, :empty) {
+    display: none;
+  }
+  .screen:has(.board-logicgrid.untouched) .status.aim {
+    display: flex;
+  }
+  .screen:has(.board-logicgrid.untouched) .toolbar .hint {
+    visibility: hidden;
+  }
+  .lg-total {
     display: none;
   }
   .lg-clues {

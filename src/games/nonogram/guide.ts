@@ -2,7 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
-  aim: { en: 'Fill in the runs the numbers give, in order.', es: 'Rellena los tramos que dan los números, en orden.' },
+  aim: { en: 'Each number is a group of filled squares in a row, with at least one gap between groups.', es: 'Cada número es un grupo de casillas rellenas seguidas. Entre dos grupos, al menos un hueco.' },
   goal: {
     en: 'Work out which squares are filled and which are empty, so that every row and column matches its numbers. The result is a random pattern, not a drawing.',
     es: 'Decide qué casillas se rellenan y cuáles quedan vacías para que cada fila y cada columna cumpla sus números. El resultado es un patrón al azar, no un dibujo.',
@@ -21,14 +21,14 @@ export const guide: RawGuide = {
   },
   controls: {
     en: [
-      'Pick Fill or Block at the bottom. Fill paints a square; Block puts a ✕ on a square you know is empty.',
-      'Tap a square to mark it, or drag to mark several at once. A drag stays on the row or column where it started.',
+      'Pick Fill or Block at the bottom. Fill paints a square; Block puts a ✕ on a square you know is empty. The ✕ marks are optional: you only need to fill the right squares.',
+      'Tap a square to mark it, or drag to mark several at once. A drag stays on the row or column where it started; go back to undo the last squares.',
       'Tap a square that already has the selected mark to clear it.',
       'Dragging only changes squares in the same state as the first one you touched, so it never overwrites your other marks.',
     ],
     es: [
-      'Elige Rellenar o Bloquear abajo. Rellenar pinta una casilla; Bloquear pone una ✕ en una casilla que sabes que está vacía.',
-      'Toca una casilla para marcarla, o arrastra para marcar varias a la vez. El arrastre se queda en la fila o columna donde empezó.',
+      'Elige Rellenar o Bloquear abajo. Rellenar pinta una casilla; Bloquear pone una ✕ en una casilla que sabes que está vacía. Las ✕ son opcionales: basta con rellenar las casillas correctas.',
+      'Toca una casilla para marcarla, o arrastra para marcar varias a la vez. El arrastre se queda en la fila o columna donde empezó; si te pasas, vuelve atrás.',
       'Toca una casilla que ya tiene la marca seleccionada para borrarla.',
       'Al arrastrar solo cambian las casillas que están en el mismo estado que la primera que tocaste, así que nunca pisa tus otras marcas.',
     ],
@@ -45,7 +45,7 @@ export const guide: RawGuide = {
       'Un tramo de 7 en una fila de 10 puede ir desde el extremo izquierdo hasta el derecho, pero las cuatro casillas centrales quedan rellenas en todos los casos. Rellénalas enseguida.',
     ),
     ex(
-      ['^4_5 # # # # :x # # # # #'],
+      ['^4_5 # # # # :blocked # # # # #'],
       '“4 5” needs 4 + 1 + 5 = 10 squares, so in a row of 10 there is only one way to place it.',
       '«4 5» necesita 4 + 1 + 5 = 10 casillas, así que en una fila de 10 solo hay una forma de colocarla.',
     ),

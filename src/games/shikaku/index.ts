@@ -75,7 +75,7 @@ export const shikaku: GameModule<ShikakuPuzzle, ShikakuState> = {
         cell.classList.toggle('bad', k >= 0 && !ok[k]);
         cell.classList.toggle('preview', inPreview.has(i));
         // Any hue but the reds, which mean a mistake.
-        if (rect) cell.style.setProperty('--h', String(70 + (((rect[0] * n + rect[1]) * 137) % 260)));
+        if (rect) cell.style.setProperty('--h', String(70 + (((rect[0] * n + rect[1]) * 137) % 230)));
         const what = clues[i] ? String(clues[i]) : t('empty');
         const where = rect ? t('in a rectangle of {n}', { n: area(rect) }) : t('not in a rectangle');
         cell.setAttribute('aria-label', `${cellName(n, i)}: ${what}, ${where}`);

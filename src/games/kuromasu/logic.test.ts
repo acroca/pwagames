@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countSolutions, DEFAULT_VARIANT, generate, type KuromasuPuzzle, SIZES, solveLogic, validate, VARIANTS } from './logic';
+import { countSolutions, DEFAULT_VARIANT, generate, type KuromasuPuzzle, MEDIUM, SIZES, solveLogic, validate, VARIANTS } from './logic';
 
 const grid = (n: number, cells: number[]): boolean[] => {
   const g = new Array<boolean>(n * n).fill(false);
@@ -69,9 +69,11 @@ describe('generate', () => {
         expect(countSolutions(p)).toBe(1);
         expect(validate(p, p.solution)).toBe(true);
         expect(solveLogic(p)).toMatchObject({ solved: true, shaded: p.solution });
-        // Easy never needs lookahead; Hard can't do without it.
+        // Easy never needs lookahead; the others can't do without it.
         if (id.endsWith('e')) expect(solveLogic(p, false).solved).toBe(true);
-        if (id.endsWith('h')) expect(solveLogic(p, false).solved).toBe(false);
+        else expect(solveLogic(p, false).solved).toBe(false);
+        // Medium needs it a few times at most.
+        if (id in MEDIUM) expect(solveLogic(p).lookaheads).toBeLessThanOrEqual(MEDIUM[id]);
       }
     }, 60_000);
   }

@@ -11,7 +11,7 @@ const TENT = MARKED;
 const GRASS = RULED_OUT;
 const NAMES = ['empty', 'tent', 'grass'];
 
-const TREE_SVG = `<svg class="tree" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l6 8h-3l5 7H4l5-7H6z" fill="currentColor"/><rect x="10.5" y="17" width="3" height="5" fill="#92400e"/></svg>`;
+const TREE_SVG = `<svg class="tree" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l6 8h-3l5 7H4l5-7H6z" fill="currentColor"/><rect x="10.5" y="17" width="3" height="5" style="fill:var(--trunk)"/></svg>`;
 const TENT_SVG = `<svg class="tent" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2.5 20h19z" fill="currentColor"/><path d="M12 10l-3.2 10h6.4z" style="fill:var(--surface)"/></svg>`;
 
 /** Tents that touch another tent, even diagonally. */
@@ -27,6 +27,16 @@ function touching(n: number, cells: number[]): Set<number> {
       if (rr < n && cc >= 0 && cc < n && cells[rr * n + cc] === TENT) out.add(i).add(rr * n + cc);
     }
   }
+  return out;
+}
+
+/** Tents with no tree beside them, and trees with no room left beside them for one. */
+function unmatched(n: number, trees: boolean[], cells: number[]): Set<number> {
+  const out = new Set<number>();
+  cells.forEach((v, i) => {
+    const beside = [i - n, i + n, i % n ? i - 1 : -1, i % n < n - 1 ? i + 1 : -1].filter((j) => j >= 0 && j < n * n);
+    if (trees[i] ? beside.every((j) => trees[j] || cells[j] === GRASS) : v === TENT && !beside.some((j) => trees[j])) out.add(i);
+  });
   return out;
 }
 
@@ -62,7 +72,7 @@ export const tents: GameModule<TentsPuzzle, MarkState> = {
 
     const render = () => {
       const s = ctx.state.cells;
-      const clash = touching(n, s);
+      const clash = new Set([...touching(n, s), ...unmatched(n, trees, s)]);
       // Squares around a tent can't hold one: shown as fainter grass, derived and never saved. A tap still pitches a tent.
       const auto = new Set<number>();
       if (ctx.setting('autoGrass')) {

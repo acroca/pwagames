@@ -54,11 +54,20 @@
 .board-minesweeper .cell.mine::after {
   content: '💣';
 }
+/* The bomb is nearly black. */
+@media (prefers-color-scheme: dark) {
+  .board-minesweeper .cell.mine {
+    background: #94a3b8;
+  }
+}
 .board-minesweeper .cell.boom {
   background: var(--bad);
 }
 .board-minesweeper .cell.misflag {
   background: color-mix(in srgb, var(--bad) 35%, var(--ms-hidden));
+}
+.minesweeper-info {
+  margin-bottom: 0.35rem;
 }
 .open-icon {
   border: 2px solid var(--muted);

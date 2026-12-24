@@ -33,7 +33,7 @@ export const guide: RawGuide = {
   },
   controls: {
     en: [
-      'Tap a statement to pick that person. The board shows the ✕ marks of the person picked.',
+      'Tap a statement to pick that person. The board shows the ✕ marks of the person picked. If Check puts a red frame around a statement, that person is in the wrong place or has a wrong ✕: tap it to see.',
       'Tap a square to cycle: ✕ (this person wasn’t here) → place the person → empty. Drag to put ✕ on several squares; a drag that starts on a ✕ of your own erases them instead.',
       'Tap someone on the board to pick them, and tap them again to take them off.',
       'When you place someone, the app adds a fainter ✕ along their row and column for everybody else. Tapping one of those places the person straight away. You can switch this off in New → Settings.',
@@ -41,7 +41,7 @@ export const guide: RawGuide = {
       'The puzzle is solved when everyone is on the right square. The culprit is then named.',
     ],
     es: [
-      'Toca una declaración para elegir a esa persona. El tablero muestra las ✕ de la persona elegida.',
+      'Toca una declaración para elegir a esa persona. El tablero muestra las ✕ de la persona elegida. Si Comprobar enmarca en rojo una declaración, esa persona está mal colocada o tiene una ✕ equivocada: tócala para verlo.',
       'Toca una casilla para alternar: ✕ (esta persona no estaba aquí) → colocar a la persona → vacía. Arrastra para poner ✕ en varias casillas; si empiezas sobre una ✕ tuya, las borra.',
       'Toca a alguien en el tablero para elegirlo, y vuelve a tocarlo para quitarlo.',
       'Al colocar a alguien, la app pone una ✕ más tenue en su fila y su columna para todos los demás. Si tocas una de esas, coloca a la persona directamente. Puedes desactivarlo en Nuevo → Ajustes.',

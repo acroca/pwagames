@@ -11,12 +11,12 @@ export const guide: RawGuide = {
     en: [
       'The grid shows the numbers of a full set of dominoes with the lines between them erased. A double-6 set has 28 dominoes, from 0-0 to 6-6.',
       'Every square belongs to exactly one domino, which covers two neighbouring squares.',
-      'Each pair of numbers (0-0, 0-1, 2-5…) is used exactly once. The list under the board shows which ones are still free.',
+      'Each pair of numbers (0-0, 0-1, 2-5…) is used exactly once. The list under the board shows which ones are still free. Order doesn’t matter: 2-5 and 5-2 are the same domino. Dominoes that touch don’t need matching numbers.',
     ],
     es: [
       'La cuadrícula muestra los números de un juego completo de dominó sin las líneas que separan las fichas. Un juego doble 6 tiene 28 fichas, de 0-0 a 6-6.',
       'Cada casilla pertenece exactamente a un dominó, que cubre dos casillas vecinas.',
-      'Cada pareja de números (0-0, 0-1, 2-5…) se usa exactamente una vez. La lista bajo el tablero muestra cuáles siguen libres.',
+      'Cada pareja de números (0-0, 0-1, 2-5…) se usa exactamente una vez. La lista bajo el tablero muestra cuáles siguen libres. El orden no importa: 2-5 y 5-2 son la misma ficha. Los dominós que se tocan no tienen que coincidir en número.',
     ],
   },
   controls: {
@@ -28,7 +28,7 @@ export const guide: RawGuide = {
       'Dominoes are colored by their number pair. A pair used twice gets a red outline, and used pairs fade in the list.',
     ],
     es: [
-      'Arrastra de una casilla a una vecina para colocar un dominó. Si había un dominó en medio, se quita.',
+      'Arrastra de una casilla a una vecina para colocar un dominó. Si alguna de las dos ya estaba en un dominó, ese dominó se quita.',
       'O toca una casilla y luego su vecina. Toca un dominó para quitarlo.',
       'Toca la línea entre dos casillas para marcar que no forman dominó. Tócala otra vez para quitar la marca.',
       'Toca una pareja de la lista para ver todos los sitios donde se tocan sus números.',

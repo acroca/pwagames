@@ -26,12 +26,12 @@ export const guide: RawGuide = {
   controls: {
     en: [
       'Tap the dotted line between two islands to cycle: one bridge → two bridges → none.',
-      'Or drag from one island to a neighbouring one, or tap one and then the other.',
+      'Or drag from one island to a neighbouring one, or tap one and then the other. Drag back to take the bridge back.',
       'Islands turn blue when complete and red when they have too many bridges. Bridges that cross turn red.',
     ],
     es: [
       'Toca la línea de puntos entre dos islas para alternar: un puente → dos puentes → ninguno.',
-      'O arrastra de una isla a otra vecina, o toca una y luego la otra.',
+      'O arrastra de una isla a otra vecina, o toca una y luego la otra. Arrastra hacia atrás para quitar ese puente.',
       'Las islas se ponen azules al completarse y rojas si tienen demasiados puentes. Los puentes que se cruzan se ponen rojos.',
     ],
   },
@@ -53,14 +53,14 @@ export const guide: RawGuide = {
       'One less than that (a 3 in a corner, a 5 on an edge, a 7) needs at least one bridge to every neighbour.',
       'An island with a single neighbour sends all its bridges there.',
       'Don’t close off a group: two 1s can’t be joined to each other, and neither can two 2s with a double bridge, unless they are the only islands.',
-      'Easy puzzles have fewer islands, and there is always one whose bridges can go only one way. In Medium ones you may only know that there is at least one bridge in a direction. Hard ones have more islands, need that often and can’t be finished without watching for closed groups.',
+      'Easy puzzles have fewer islands, and there is always one whose bridges can go only one way. In Medium ones, at some point you will only know that there is at least one bridge in a direction. Hard ones have more islands, need that often and can’t be finished without watching for closed groups.',
     ],
     es: [
       'Una isla que necesita dos puentes hacia cada vecina queda resuelta al instante: un 4 en una esquina, un 6 en un borde, un 8 en cualquier sitio.',
       'Una menos que eso (un 3 en una esquina, un 5 en un borde, un 7) necesita al menos un puente hacia cada vecina.',
       'Una isla con una sola vecina le envía todos sus puentes.',
       'No cierres un grupo: dos 1 no pueden unirse entre sí, ni dos 2 con un puente doble, salvo que sean las únicas islas.',
-      'Los puzzles fáciles tienen menos islas, y siempre hay alguna cuyos puentes solo pueden ir de una manera. En los medios a veces solo sabrás que hay al menos un puente en una dirección. Los difíciles tienen más islas, lo piden a menudo y no se pueden terminar sin fijarse en no cerrar grupos.',
+      'Los puzzles fáciles tienen menos islas, y siempre hay alguna cuyos puentes solo pueden ir de una manera. En los medios, en algún momento solo sabrás que hay al menos un puente en una dirección. Los difíciles tienen más islas, lo piden a menudo y no se pueden terminar sin fijarse en no cerrar grupos.',
     ],
   },
 };

@@ -51,15 +51,15 @@ interface VariantConfig {
 /**
  * What each variant asks for. Easy falls to what the sums and the digits already placed say (on 8×8 that takes a
  * slightly smaller grid with shorter runs to come out often enough). Medium takes whatever the hill-climbing
- * gives. Hard is reshaped until the solver has to weigh the candidates of a run against each other many times:
+ * gives, as long as it asks for a little more than Easy. Hard is reshaped until the solver has to weigh the candidates of a run against each other many times:
  * about twice as often as in a typical Medium one.
  */
 const CONFIGS: Record<string, VariantConfig> = {
   '6e': { size: 6, maxRun: 4, minWhite: 15, maxWhite: 19, tier: SUMS, minSteps: 0 },
-  '6': { size: 6, maxRun: 4, minWhite: 15, maxWhite: 19, tier: CANDIDATES, minSteps: 0 },
+  '6': { size: 6, maxRun: 4, minWhite: 15, maxWhite: 19, tier: CANDIDATES, minSteps: 2 },
   '6h': { size: 6, maxRun: 4, minWhite: 15, maxWhite: 19, tier: CANDIDATES, minSteps: 10 },
   '8e': { size: 8, maxRun: 5, minWhite: 32, maxWhite: 38, tier: SUMS, minSteps: 0 },
-  '8': { size: 8, maxRun: 6, minWhite: 36, maxWhite: 42, tier: CANDIDATES, minSteps: 0 },
+  '8': { size: 8, maxRun: 6, minWhite: 36, maxWhite: 42, tier: CANDIDATES, minSteps: 3 },
   '8h': { size: 8, maxRun: 6, minWhite: 36, maxWhite: 42, tier: CANDIDATES, minSteps: 22 },
 };
 
@@ -416,7 +416,7 @@ const HARD_TRIES = 5;
  * by a difficulty suffix, see `VARIANTS` and `CONFIGS`; unknown ones are generated as the default). A random
  * symmetric layout gets a random fill; while the logic solver gets stuck, the digits of a run through a
  * still-undetermined cell are re-randomized, keeping changes that don't reduce how many cells logic determines.
- * Stale attempts restart with a new layout. Hard puzzles then have random runs refilled for as long as that doesn't
+ * Stale attempts restart with a new layout. Medium and Hard puzzles then have random runs refilled for as long as that doesn't
  * make the solve any shorter, until it is long enough.
  */
 export function generate(variant: string, seed: number): KakuroPuzzle {

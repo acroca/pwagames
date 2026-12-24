@@ -32,14 +32,18 @@ export const bridges: GameModule<BridgesPuzzle, BridgesState> = {
   variantAxes: sizeAxes(SIZES),
   newState: (p) => ({ bridges: new Array(p.edges.length).fill(0) }),
   isSolved: (p, s) => p.solution.every((v, e) => s.bridges[e] === v),
-  // Every island has its bridges, so what's left to go wrong is that they don't all hang together.
+  // Every island has its bridges, so what's left to go wrong is that some cross or that they don't all hang together.
   looksDone: (p, s) => {
     const degree = p.numbers.map(() => 0);
     p.edges.forEach(([a, b], e) => {
       degree[a] += s.bridges[e];
       degree[b] += s.bridges[e];
     });
-    return degree.every((d, k) => d === p.numbers[k]) && t('The numbers fit, but the islands aren’t all connected.');
+    if (degree.some((d, k) => d !== p.numbers[k])) return false;
+    const used = p.edges.filter((_, e) => s.bridges[e] > 0);
+    return used.some((e, i) => used.slice(i + 1).some((f) => crosses(p.size, p.cells, e, f)))
+      ? t('The numbers fit, but some bridges cross.')
+      : t('The numbers fit, but the islands aren’t all connected.');
   },
   mistakes: (p, s) => s.bridges.flatMap((v, e) => (v > p.solution[e] ? [e] : [])),
   hasProgress: (_, s) => s.bridges.some((v) => v > 0),
@@ -57,13 +61,13 @@ export const bridges: GameModule<BridgesPuzzle, BridgesState> = {
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) make('circle', { cx: c + 0.5, cy: r + 0.5, r: 0.04, class: 'pt' });
     const edgeEls = edges.map(([a, b]) => {
       const [pa, pb] = [pos[a], pos[b]];
-      make('line', { x1: pa.x, y1: pa.y, x2: pb.x, y2: pb.y, class: 'guide' });
+      const guide = make('line', { x1: pa.x, y1: pa.y, x2: pb.x, y2: pb.y, class: 'guide' });
       const g = make('g', { class: 'bridge' });
       const horiz = pa.y === pb.y;
       const lines = [-SPLIT, 0, SPLIT].map((o) =>
         make('line', { x1: pa.x + (horiz ? 0 : o), y1: pa.y + (horiz ? o : 0), x2: pb.x + (horiz ? 0 : o), y2: pb.y + (horiz ? o : 0) }, g),
       );
-      return { g, lines };
+      return { g, lines, guide };
     });
     const islandEls = pos.map(({ x, y }, k) => {
       const g = make('g', { class: 'island' });
@@ -78,7 +82,7 @@ export const bridges: GameModule<BridgesPuzzle, BridgesState> = {
 
     const edgeBetween = (a: number, b: number): number => edges.findIndex(([p, q]) => (p === a && q === b) || (p === b && q === a));
 
-    /** The island picked by a tap, waiting for a tap on a neighbour; -1 for none. */
+    /** The island picked by a tap, waiting for a tap on a neighbour, or the one a drag sets off from; -1 for none. */
     let picked = -1;
 
     const render = () => {
@@ -89,8 +93,9 @@ export const bridges: GameModule<BridgesPuzzle, BridgesState> = {
         degree[a] += s[e];
         degree[b] += s[e];
       });
-      edgeEls.forEach(({ g, lines }, e) => {
+      edgeEls.forEach(({ g, lines, guide }, e) => {
         const v = s[e];
+        guide.style.display = v > 0 || ctx.finished ? 'none' : '';
         lines[0].style.display = lines[2].style.display = v === 2 ? 'inline' : 'none';
         lines[1].style.display = v === 1 ? 'inline' : 'none';
         const bad = v > 0 && crossing[e].some((f) => s[f] > 0);
@@ -130,11 +135,19 @@ export const bridges: GameModule<BridgesPuzzle, BridgesState> = {
       return hits.filter((h) => h.d - nearest < EDGE_TIE).sort((a, b) => a.length - b.length || a.d - b.d)[0]?.e ?? -1;
     };
 
-    let gesture: { id: number; island: number; edge: number; x: number; y: number; moved: boolean; dirty: boolean } | null = null;
+    let gesture: {
+      id: number;
+      island: number;
+      edge: number;
+      x: number;
+      y: number;
+      moved: boolean;
+      /** The bridges before the gesture. */
+      before: number[];
+      /** The bridge the drag has just drawn: where it set off from, and how many there were before. */
+      last: { from: number; edge: number; before: number } | null;
+    } | null = null;
     const bump = (e: number) => {
-      if (!gesture) return;
-      if (!gesture.dirty) ctx.checkpoint();
-      gesture.dirty = true;
       ctx.state.bridges[e] = (ctx.state.bridges[e] + 1) % 3;
       render();
     };
@@ -145,36 +158,61 @@ export const bridges: GameModule<BridgesPuzzle, BridgesState> = {
       const edge = island < 0 ? edgeNear(x, y) : -1;
       if (island < 0 && edge < 0) return;
       e.preventDefault();
-      gesture = { id: e.pointerId, island, edge, x, y, moved: false, dirty: false };
+      gesture = { id: e.pointerId, island, edge, x, y, moved: false, before: [...ctx.state.bridges], last: null };
     };
     const move = (e: PointerEvent) => {
       if (!gesture || e.pointerId !== gesture.id) return;
       const [x, y] = local(e);
-      if (Math.hypot(x - gesture.x, y - gesture.y) > 0.2) gesture.moved = true;
+      if (!gesture.moved && Math.hypot(x - gesture.x, y - gesture.y) > 0.2) {
+        gesture.moved = true;
+        // Show where the drag can go.
+        picked = gesture.island;
+        render();
+      }
       if (gesture.island < 0) return;
       const cur = islandAt(x, y);
       if (cur >= 0 && cur !== gesture.island) {
-        const edge = edgeBetween(gesture.island, cur);
-        if (edge >= 0) bump(edge);
-        gesture.island = cur;
+        const { island, last } = gesture;
+        const edge = edgeBetween(island, cur);
+        gesture.island = picked = cur;
+        if (last && last.edge === edge && last.from === cur) {
+          // Back where it came from: take back the bridge just drawn.
+          ctx.state.bridges[edge] = last.before;
+          gesture.last = null;
+        } else if (edge >= 0) {
+          gesture.last = { from: island, edge, before: ctx.state.bridges[edge] };
+          bump(edge);
+        }
+        render();
       }
     };
     const up = (e: PointerEvent) => {
       if (!gesture || e.pointerId !== gesture.id) return;
       const g = gesture;
       // A touch the system took away (pointercancel) is not a tap.
-      if (!g.moved && !g.dirty && e.type === 'pointerup') {
-        if (g.edge >= 0) bump(g.edge);
-        else {
+      if (!g.moved && e.type === 'pointerup') {
+        if (g.edge >= 0) {
+          picked = -1;
+          bump(g.edge);
+        } else {
           const edge = picked < 0 ? -1 : edgeBetween(picked, g.island);
           picked = edge >= 0 || g.island === picked ? -1 : g.island;
           if (edge >= 0) bump(edge);
           else render();
         }
       }
-      const dirty = gesture.dirty;
+      if (g.moved && picked >= 0) {
+        picked = -1;
+        render();
+      }
       gesture = null;
-      if (dirty) ctx.commit();
+      const after = [...ctx.state.bridges];
+      if (after.every((v, k) => v === g.before[k])) return;
+      // The state to go back to is the one from before the gesture.
+      ctx.state.bridges = g.before;
+      ctx.checkpoint();
+      ctx.state.bridges = after;
+      ctx.commit();
     };
     svg.addEventListener('pointerdown', down);
     window.addEventListener('pointermove', move);

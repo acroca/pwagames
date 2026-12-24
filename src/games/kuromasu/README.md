@@ -23,7 +23,8 @@ A random non-touching, connectivity-preserving shading is numbered everywhere, t
 random order while a solver using visibility bounds (per-direction minimum/maximum runs), shaded-neighbour
 exclusion, white connectivity (cut cells) and one-step lookahead still solves the grid. Easy drops numbers
 only while the plain deductions (no lookahead) still solve the grid, then puts back one number for every two
-it kept; Medium is as described; Hard generates up to 16, 8 or 4 grids (5×5, 7×7, 9×9) and keeps the first on
+it kept; Medium also keeps the numbers without which the plain deductions would get stuck more than 3, 5 or 8
+times (5×5, 7×7, 9×9), and they always get stuck at least once; Hard generates up to 16, 8 or 4 grids (5×5, 7×7, 9×9) and keeps the first on
 which the plain deductions get stuck at least 5, 15 or 24 times, or the one where they get stuck most.
 
 ## Files

@@ -23,14 +23,14 @@ export const guide: RawGuide = {
   },
   controls: {
     en: [
-      'Drag from square to square to draw the loop; a drag that starts on a line erases.',
+      'Drag from square to square to draw the loop or extend a line; drag along a line you drew earlier to erase it.',
       'Tap the gap between two squares to cycle: line → ✕ → empty. A ✕ is your own mark for a gap the loop doesn’t use.',
-      'A pearl gets a red outline when the loop breaks its rule.',
+      'A pearl gets a red outline when the loop breaks its rule, and a dot with more than two lines turns red.',
     ],
     es: [
-      'Arrastra de casilla en casilla para dibujar el bucle; si empiezas sobre una línea, borra.',
+      'Arrastra de casilla en casilla para dibujar el bucle o alargar una línea; si repasas una línea ya dibujada, la borras.',
       'Toca el hueco entre dos casillas para alternar: línea → ✕ → vacío. La ✕ es tu propia marca para un hueco que el bucle no usa.',
-      'Una perla recibe un contorno rojo cuando el bucle incumple su regla.',
+      'Una perla recibe un contorno rojo cuando el bucle incumple su regla, y un punto con más de dos líneas se pone rojo.',
     ],
   },
   examples: [

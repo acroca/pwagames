@@ -17,6 +17,11 @@
   stroke-width: 0.03;
   stroke-dasharray: 0.1 0.07;
 }
+.board-killer .cage-lines .sel-cage {
+  stroke: var(--accent);
+  stroke-opacity: 1;
+  stroke-width: 0.06;
+}
 /* Notes stay inside the dashed cage lines, which are inset 9% from each side. */
 .board-killer .notes {
   /* The same box in every cell, below where a cage sum goes, so notes line up across the board. */

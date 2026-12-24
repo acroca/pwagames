@@ -2,7 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
-  aim: { en: 'Light every square. Bulbs can’t shine on each other.', es: 'Ilumina todas las casillas. Las bombillas no pueden iluminarse entre sí.' },
+  aim: { en: 'Light every square. No bulb may light another. Each number counts the bulbs beside it.', es: 'Ilumínalo todo sin que dos bombillas se vean. Cada número cuenta las bombillas a sus lados.' },
   goal: {
     en: 'Light up every square that isn’t a wall with bulbs, without letting bulbs shine on each other.',
     es: 'Ilumina con bombillas todas las casillas que no son muro, sin que las bombillas se iluminen entre sí.',
@@ -61,7 +61,7 @@ export const guide: RawGuide = {
       'Un muro cuyo número iguala sus vecinas libres lleva bombilla en todas: siempre un 4, un 3 en el borde, un 2 en una esquina. Un 0 las descarta todas.',
       'Una casilla ya iluminada no puede tener bombilla: márcala con un punto.',
       'Si una casilla a oscuras solo puede iluminarse desde un sitio (a veces, ella misma), pon la bombilla ahí.',
-      'Los puzzles fáciles conservan casi todos los números de los muros, y casi todas las bombillas salen de ellos. Los medios piden varias veces el consejo de las casillas a oscuras, y los difíciles le dejan más de la mitad de las bombillas.',
+      'Los puzzles fáciles conservan la mayoría de los números de los muros, y casi todas las bombillas salen de ellos. Los medios piden varias veces el consejo de las casillas a oscuras, y los difíciles le dejan más de la mitad de las bombillas.',
     ],
   },
 };

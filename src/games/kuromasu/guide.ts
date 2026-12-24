@@ -52,7 +52,8 @@ export const guide: RawGuide = {
       'If a number can’t reach its count without looking in a certain direction, the first squares that way are unshaded.',
       'Numbers count as seen squares too. If leaving a square unshaded would make a number see too many, shade it.',
       'The neighbours of a shaded square are unshaded: dot them.',
-      'Easy puzzles give way to the tips above and have numbers to spare. In Medium and Hard ones, when you get stuck, imagine a square shaded (or unshaded) and, if some number can no longer reach its count or the unshaded area splits, it has to be the other way.',
+      'If shading a square would cut others off from the rest, that square is unshaded.',
+      'Easy puzzles give way to the tips above and have numbers to spare. In Medium and Hard ones, sometimes from the very first move, imagine a square shaded (or unshaded) and, if some number can no longer reach its count or the unshaded area splits, it has to be the other way. Hard ones ask for that far more often.',
     ],
     es: [
       'Un número que ya ve su cantidad completa queda cerrado: sombrea la siguiente casilla en cada dirección.',
@@ -60,7 +61,8 @@ export const guide: RawGuide = {
       'Si un número no puede llegar a su cantidad sin mirar en cierta dirección, las primeras casillas en esa dirección quedan sin sombrear.',
       'Los números también cuentan como casillas vistas. Si dejar libre una casilla haría que un número viera de más, sombréala.',
       'Las vecinas de una casilla sombreada no se sombrean: márcalas con punto.',
-      'Los puzzles fáciles se resuelven con los consejos anteriores y traen números de sobra. En los medios y difíciles, cuando te atasques, imagina una casilla sombreada (o sin sombrear) y, si algún número ya no puede llegar a su cantidad o la zona sin sombrear se parte, tiene que ser al revés.',
+      'Si sombrear una casilla dejaría a otras aisladas del resto, esa casilla no se sombrea.',
+      'Los puzzles fáciles se resuelven con los consejos anteriores y traen números de sobra. En los medios y difíciles, a veces desde la primera jugada, imagina una casilla sombreada (o sin sombrear) y, si algún número ya no puede llegar a su cantidad o la zona sin sombrear se parte, tiene que ser al revés. Los difíciles lo piden muchas más veces.',
     ],
   },
 };

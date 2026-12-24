@@ -46,6 +46,16 @@ function dotEdges(n: number, dot: number): number[] {
   return out;
 }
 
+/** The two dots an edge joins. */
+function edgeDots(n: number, e: number): [number, number] {
+  const h = n * (n + 1);
+  if (e < h) {
+    const dot = Math.floor(e / n) * (n + 1) + (e % n);
+    return [dot, dot + 1];
+  }
+  return [e - h, e - h + n + 1];
+}
+
 /** The edge joining two orthogonally adjacent dots, or null. */
 function edgeBetween(n: number, a: number, b: number): number | null {
   const [ra, ca, rb, cb] = [Math.floor(a / (n + 1)), a % (n + 1), Math.floor(b / (n + 1)), b % (n + 1)];
@@ -63,7 +73,8 @@ function nearestEdge(n: number, x: number, y: number): number | null {
   const vc = clamp(Math.round(x), 0, n);
   const vr = clamp(Math.floor(y), 0, n - 1);
   const vd = Math.hypot(x - vc, y - clamp(y, vr, vr + 1));
-  if (Math.min(hd, vd) > 0.6) return null;
+  // The middle of a square is as far from every side: a tap there doesn't say which one it is for.
+  if (Math.min(hd, vd) > 0.4) return null;
   return hd <= vd ? hr * n + hc : n * (n + 1) + vr * (n + 1) + vc;
 }
 
@@ -79,7 +90,14 @@ export const slitherlink: GameModule<SlitherlinkPuzzle, SlitherlinkState> = {
   isSolved: (p, s) => solutionEdges(p).every((on, i) => (s.edges[i] === LINE) === on),
   looksDone: (p, s) => {
     const dots = Array.from({ length: (p.size + 1) ** 2 }, (_, d) => dotEdges(p.size, d).filter((e) => s.edges[e] === LINE).length);
-    return loopsClosed(dots) && t('The loop is closed, but something doesn’t fit. Try Check.');
+    if (!loopsClosed(dots)) return false;
+    // Round the loop that the first line is in: any line left over is in another.
+    const lines = s.edges.flatMap((v, e) => (v === LINE ? [e] : []));
+    const seen = new Set([lines[0]]);
+    for (const e of seen) for (const d of edgeDots(p.size, e)) for (const x of dotEdges(p.size, d)) if (s.edges[x] === LINE) seen.add(x);
+    return seen.size < lines.length
+      ? t('There is more than one loop, and there must be just one.')
+      : t('The loop is closed, but something doesn’t fit. Try Check.');
   },
   mistakes: (p, s) => {
     const sol = solutionEdges(p);
@@ -162,6 +180,8 @@ export const slitherlink: GameModule<SlitherlinkPuzzle, SlitherlinkState> = {
       dot: number | null;
       moved: boolean;
       paint: number | null;
+      /** The lines this drag has drawn, each with what was there before. */
+      drawn: { e: number; was: number }[];
       dirty: boolean;
     } | null = null;
     const set = (e: number, v: number) => {
@@ -178,7 +198,16 @@ export const slitherlink: GameModule<SlitherlinkPuzzle, SlitherlinkState> = {
         const e = g!.dot === null ? null : edgeBetween(n, g!.dot, dot);
         g!.dot = dot;
         if (e === null) continue;
-        g!.paint ??= ctx.state.edges[e] === LINE ? EMPTY : LINE;
+        const last = g!.drawn[g!.drawn.length - 1];
+        if (last?.e === e) {
+          // Back over the line just drawn: it goes away again.
+          g!.drawn.pop();
+          set(e, last.was);
+          continue;
+        }
+        const was = ctx.state.edges[e];
+        g!.paint ??= was === LINE ? EMPTY : LINE;
+        if (g!.paint === LINE && was !== LINE) g!.drawn.push({ e, was });
         set(e, g!.paint);
       }
       g!.x = x;
@@ -189,7 +218,7 @@ export const slitherlink: GameModule<SlitherlinkPuzzle, SlitherlinkState> = {
       if (g || !e.isPrimary || e.button !== 0 || ctx.finished) return;
       e.preventDefault();
       const [x, y] = local(e);
-      g = { id: e.pointerId, x0: x, y0: y, x, y, dot: dotNear(x, y, 0.5), moved: false, paint: null, dirty: false };
+      g = { id: e.pointerId, x0: x, y0: y, x, y, dot: dotNear(x, y, 0.5), moved: false, paint: null, drawn: [], dirty: false };
     };
     const move = (e: PointerEvent) => {
       if (!g || e.pointerId !== g.id) return;

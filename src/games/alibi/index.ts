@@ -171,7 +171,7 @@ export const alibi: GameModule<AlibiPuzzle, AlibiState> = {
       list.append(row);
       return row;
     });
-    const hint = el('p', 'hint', t('Pick a person, then tap: ✕ → place → empty.'));
+    const hint = el('p', 'hint');
     ctx.toolbar.append(verdict, list, hint);
 
     const occupant = (i: number) => ctx.state.pos.indexOf(i);
@@ -246,6 +246,9 @@ export const alibi: GameModule<AlibiPuzzle, AlibiState> = {
       });
       verdict.hidden = !done;
       hint.hidden = done;
+      hint.textContent = t(pos[sel] >= 0 ? '{name} is on the board. Pick someone else.' : '{name}: tap ✕ → place → empty. Tap another statement to switch.', {
+        name: nameOf(p, sel),
+      });
       verdict.textContent = done
         ? t('{name} did it: the only one in {room} with {victim}.', {
             name: nameOf(p, p.culprit),
@@ -255,8 +258,18 @@ export const alibi: GameModule<AlibiPuzzle, AlibiState> = {
         : '';
     };
 
+    /** What the board last held for each person, to tell whose entries a change has touched. */
+    let drawn: string[] = [];
     const render = () => {
       wrong = [];
+      const now = p.solution.map((_, who) => JSON.stringify([ctx.state.pos[who], ctx.state.marks[who]]));
+      const changed = now.flatMap((v, who) => (drawn.length && v !== drawn[who] ? [who] : []));
+      drawn = now;
+      // Undo can touch someone who isn't picked, whose ✕ aren't on the board: pick them, so that it shows.
+      if (changed.length && !changed.includes(sel)) {
+        sel = changed[0];
+        rows[sel].scrollIntoView({ block: 'nearest' });
+      }
       draw();
     };
 

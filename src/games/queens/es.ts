@@ -5,7 +5,8 @@ export const es: Record<string, string> = {
   'Auto-✕ cells ruled out by queens': 'Poner ✕ automático en casillas descartadas por reinas',
   'Region patterns (color-blind help)': 'Patrones de región (ayuda para daltonismo)',
   'Queens board': 'Tablero de reinas',
-  'Tap: ✕ → queen → empty. Drag to mark ✕.': 'Toca: ✕ → reina → vacío. Arrastra para marcar ✕.',
+  'Tap: ✕ → queen → empty. Drag to mark ✕.': 'Toca: ✕ → reina → vacía. Arrastra para marcar ✕.',
   'Row {r}, column {c}, region {g}: {v}': 'Fila {r}, columna {c}, región {g}: {v}',
   'queen': 'reina',
+  'There’s no room left for every queen. Try Check.': 'No queda sitio para todas las reinas. Prueba Comprobar.',
 };

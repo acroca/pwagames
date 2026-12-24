@@ -93,3 +93,8 @@
     color: #b91c1c;
   }
 }
+/* Red is hard to see on the darker regions. */
+.board-queens .cell.clash svg {
+  border-radius: 50%;
+  background: #fff;
+}
