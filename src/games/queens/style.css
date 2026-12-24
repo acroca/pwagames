@@ -93,8 +93,11 @@
     color: #b91c1c;
   }
 }
-/* Red is hard to see on the darker regions. */
+/* Red is hard to see on the darker regions, so the crown gets a white outline. */
 .board-queens .cell.clash svg {
-  border-radius: 50%;
-  background: #fff;
+  overflow: visible;
+  stroke: #fff;
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
 }
