@@ -27,12 +27,14 @@ export const guide: RawGuide = {
     en: [
       'Tap a square, then a number on the pad. Tap the same number again (or ⌫) to clear it.',
       'Turn on Notes to pencil in candidates.',
-      'Under the board, the app lists the digit sets that fit the two runs of the selected square. Sets that clash with digits you already placed are dimmed. You can hide the list in New → Settings.',
+      'When a run is full, its clue turns grey if it adds up and red if it doesn’t.',
+      'Under the board, the app lists the digits that fit the two runs of the selected square. “→ 10 in 2: 1+9, 2+8…” means the run across adds up to 10 in two squares, and which digits can do it, in any order. Those that clash with digits you already placed go last, crossed out. You can hide the list in New → Settings.',
     ],
     es: [
       'Toca una casilla y luego un número del teclado. Toca el mismo número otra vez (o ⌫) para borrarlo.',
       'Activa Notas para anotar candidatos.',
-      'Bajo el tablero, la app lista los conjuntos de dígitos que encajan en los dos tramos de la casilla seleccionada. Los que chocan con dígitos ya colocados se atenúan. Puedes ocultar la lista en Nuevo → Ajustes.',
+      'Cuando un tramo está lleno, su pista se pone gris si la suma sale y roja si no.',
+      'Bajo el tablero, la app lista los dígitos que encajan en los dos tramos de la casilla seleccionada. «→ 10 en 2: 1+9, 2+8…» quiere decir que el tramo horizontal suma 10 en dos casillas, y con qué dígitos puede hacerlo, en cualquier orden. Los que chocan con dígitos ya colocados van al final, tachados. Puedes ocultar la lista en Nuevo → Ajustes.',
     ],
   },
   examples: [

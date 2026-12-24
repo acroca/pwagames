@@ -14,20 +14,20 @@ interface Cell {
   text: string;
 }
 
-const FLAGS: Record<string, string> = { '#': 'dark', '*': 'hl', '!': 'bad', '~': 'soft', '%': 'lit' };
+const FLAGS: Record<string, string> = { '#': 'dark', '*': 'hl', '!': 'bad', '~': 'soft', '%': 'lit', '&': 'block' };
 
 /**
  * Parses one token of an example grid.
  *
  * - `.` is an empty square and `_` an empty spot outside the board.
- * - `^text` is a clue outside the board (`_` inside it prints as a space); `<` and `>` are signs between squares.
+ * - `^text` is a clue outside the board (`_` inside it prints as a space); `<`, `>`, `∧` and `∨` are signs between squares.
  * - `down\across` is a Kakuro clue block.
- * - Anything else is a square: optional flags (`#` dark, `*` highlighted, `!` wrong, `~` greyed, `%` lit) followed
+ * - Anything else is a square: optional flags (`#` dark, `*` highlighted, `!` wrong, `~` greyed, `%` lit, `&` wall) followed
  *   by its content, which is plain text or a glyph such as `:x` (see `drawGlyph`).
  */
 function parse(tok: string): Cell {
   if (tok === '_') return { kind: 'gap', flags: new Set(), text: '' };
-  if (tok === '<' || tok === '>') return { kind: 'gap', flags: new Set(['sign']), text: tok };
+  if (/^[<>∧∨]$/.test(tok)) return { kind: 'gap', flags: new Set(['sign']), text: tok };
   if (tok.startsWith('^')) return { kind: 'clue', flags: new Set(), text: tok.slice(1).replace(/_/g, ' ') };
   if (tok.includes('\\')) return { kind: 'cell', flags: new Set(['kakuro']), text: tok };
   const flags = new Set<string>();

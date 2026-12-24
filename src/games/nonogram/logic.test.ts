@@ -154,8 +154,11 @@ describe('generate', () => {
     expect(generate('nope', 5).variant).toBe(DEFAULT_VARIANT);
   });
 
-  it('offers the one size at every difficulty, Medium under the bare size', () => {
+  it('offers every size at every difficulty, Medium under the bare size', () => {
     expect(VARIANTS).toEqual([
+      { id: '5e', label: '5×5 Easy' },
+      { id: '5', label: '5×5 Medium' },
+      { id: '5h', label: '5×5 Hard' },
       { id: '10e', label: '10×10 Easy' },
       { id: '10', label: '10×10 Medium' },
       { id: '10h', label: '10×10 Hard' },
@@ -166,19 +169,21 @@ describe('generate', () => {
     it(`produces ${id} puzzles solvable by logic alone, of the right difficulty`, () => {
       for (let seed = 1; seed <= 30; seed++) {
         const puzzle = generate(id, seed);
+        const n = puzzle.size;
+        expect(n).toBe(parseInt(id, 10));
         expect(puzzle.variant).toBe(id);
-        expect(cluesFor(puzzle.solution, 10)).toEqual({ rows: puzzle.rows, cols: puzzle.cols });
+        expect(cluesFor(puzzle.solution, n)).toEqual({ rows: puzzle.rows, cols: puzzle.cols });
         expect(puzzle.rows.concat(puzzle.cols).every((clue) => clue.length > 0)).toBe(true);
         expect(solveLogically(puzzle.rows, puzzle.cols)).toMatchObject({ solved: true, grid: puzzle.solution });
         const rounds = solveRounds(puzzle.rows, puzzle.cols);
-        expect(rounds.reduce((sum, count) => sum + count, 0)).toBe(100);
+        expect(rounds.reduce((sum, count) => sum + count, 0)).toBe(n * n);
         // Easy gives half the grid away at once and is soon done; Hard gives little away and takes many rounds.
         if (id.endsWith('e')) {
-          expect(rounds.length).toBeLessThanOrEqual(EASY_ROUNDS);
-          expect(rounds[0]).toBeGreaterThanOrEqual(100 * EASY_START);
+          expect(rounds.length).toBeLessThanOrEqual(EASY_ROUNDS[n]);
+          expect(rounds[0]).toBeGreaterThanOrEqual(n * n * EASY_START);
         } else if (id.endsWith('h')) {
-          expect(rounds.length).toBeGreaterThanOrEqual(HARD_ROUNDS);
-          expect(rounds[0]).toBeLessThanOrEqual(100 * HARD_START);
+          expect(rounds.length).toBeGreaterThanOrEqual(HARD_ROUNDS[n]);
+          expect(rounds[0]).toBeLessThanOrEqual(n * n * HARD_START[n]);
         }
         if (seed <= 3) expect(countSolutions(puzzle.rows, puzzle.cols)).toBe(1);
       }

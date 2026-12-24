@@ -12,9 +12,10 @@
   fill: var(--line);
 }
 .board-bridges .guide {
-  stroke: var(--line);
-  stroke-width: 0.025;
-  stroke-dasharray: 0.06 0.1;
+  stroke: var(--muted);
+  stroke-opacity: 0.75;
+  stroke-width: 0.035;
+  stroke-dasharray: 0.08 0.09;
 }
 .board-bridges .bridge line {
   stroke: var(--fg);
@@ -52,4 +53,14 @@
 }
 .board-bridges .island.bad text {
   fill: var(--bad);
+}
+/* An island picked by a tap, and the ones a bridge can go to from it. */
+.board-bridges .island.picked circle {
+  stroke: var(--accent);
+  stroke-width: 0.12;
+  fill: var(--highlight);
+}
+.board-bridges .island.near circle {
+  stroke: var(--accent);
+  stroke-dasharray: 0.16 0.1;
 }

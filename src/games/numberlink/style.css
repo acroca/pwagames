@@ -1,4 +1,7 @@
 /* Numberlink */
+.board-numberlink {
+  position: relative;
+}
 .board-numberlink .cell.painted {
   background: color-mix(in srgb, hsl(var(--h) 75% 55%) 38%, var(--surface));
 }
@@ -17,4 +20,22 @@
 }
 .board-numberlink .cell.end.linked .tag {
   box-shadow: 0 0 0 3px color-mix(in srgb, hsl(var(--h) 65% 42%) 40%, transparent);
+}
+/* The line of each path, over the squares and under the numbers. */
+.board-numberlink .paths {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.board-numberlink .paths line {
+  stroke: hsl(var(--h) 65% 42%);
+  stroke-width: 0.2;
+  stroke-linecap: round;
+}
+.board-numberlink .cell.end .tag {
+  position: relative;
+  z-index: 2;
 }

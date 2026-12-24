@@ -1,4 +1,5 @@
 import { sizeAxes } from '../../core/difficulty';
+import { comboRow, showCombos } from '../../core/combos';
 import { mountPad, newPadState, padFull, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
@@ -64,19 +65,28 @@ export const kakuro: GameModule<KakuroPuzzle, PadState> = {
 
     const combos = el('div', 'combos');
     combos.setAttribute('aria-live', 'polite');
+    combos.style.setProperty('--combo-rows', '2');
     ctx.toolbar.append(combos);
 
-    const describe = (run: Run): HTMLElement => {
-      const row = el('div', 'combo-row');
-      const placed = new Set(run.cells.map((i) => ctx.state.values[i]).filter(Boolean));
-      row.append(el('span', 'combo-head', `${run.dir === 'across' ? '→' : '↓'} ${t('{sum} in {n}', { sum: run.sum, n: run.cells.length })}`));
-      const list = el('span', 'combo-list');
-      for (const set of combinations(run.sum, run.cells.length)) {
-        const fits = [...placed].every((d) => set.includes(d));
-        list.append(el('span', fits ? 'combo' : 'combo out', set.join('')));
+    const describe = (run: Run): HTMLElement =>
+      comboRow({
+        arrow: run.dir === 'across' ? '→' : '↓',
+        sum: run.sum,
+        length: run.cells.length,
+        sets: combinations(run.sum, run.cells.length),
+        placed: run.cells.map((i) => ctx.state.values[i]).filter(Boolean),
+      });
+
+    /** Greys the clue of a full run that adds up, and reddens that of one that doesn't. */
+    const markClues = () => {
+      for (const { dir, sum, cells: run, clue } of allRuns) {
+        const digits = run.map((i) => ctx.state.values[i]);
+        const full = digits.every(Boolean);
+        const right = digits.reduce((a, d) => a + d, 0) === sum;
+        const label = board.children[clue].querySelector(`.clue-${dir}`)!;
+        label.classList.toggle('done', full && right && new Set(digits).size === digits.length);
+        label.classList.toggle('bad', full && !right);
       }
-      row.append(list);
-      return row;
     };
 
     const peerCache: number[][] = [];
@@ -90,11 +100,10 @@ export const kakuro: GameModule<KakuroPuzzle, PadState> = {
       locked: () => false,
       peers,
       onChange(selected) {
+        markClues();
         combos.hidden = !ctx.setting('combos');
-        combos.replaceChildren();
-        if (selected === null || combos.hidden) return;
-        const mine = [...runsOf[selected]].sort((a, b) => a.dir.localeCompare(b.dir));
-        combos.append(...mine.map(describe));
+        const mine = selected === null || combos.hidden ? [] : [...runsOf[selected]].sort((a, b) => a.dir.localeCompare(b.dir));
+        showCombos(combos, mine.map(describe));
       },
     });
   },

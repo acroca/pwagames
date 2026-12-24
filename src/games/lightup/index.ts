@@ -49,7 +49,7 @@ export const lightup: GameModule<LightUpPuzzle, MarkState> = {
         if (clues[i] !== WHITE) {
           const around = [i - n, i + n, i % n ? i - 1 : -1, i % n < n - 1 ? i + 1 : -1].filter((j) => j >= 0 && j < n * n && clues[j] === WHITE);
           const bulbs = around.filter((j) => s[j] === BULB).length;
-          const open = around.filter((j) => s[j] === EMPTY).length;
+          const open = around.filter((j) => s[j] === EMPTY && !lit[j]).length;
           const want = clues[i];
           cell.classList.toggle('bad', want >= 0 && (bulbs > want || bulbs + open < want));
           cell.classList.toggle('done', want >= 0 && bulbs === want);

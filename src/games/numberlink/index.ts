@@ -2,14 +2,17 @@ import { cellName, gridCells } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { trackStrokes } from '../../core/pointer';
+import { svgEl } from '../../core/svg';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, isPath, SIZES, VARIANTS, type NumberlinkPuzzle } from './logic';
+import { DEFAULT_VARIANT, joinCells, joinOf, joinTo, paintCell, pathOf, SIZES, VARIANTS, type Drawing, type NumberlinkPuzzle } from './logic';
 import './style.css';
 
 export interface NumberlinkState {
   /** Per cell: 0 or the pair number painted there (endpoints start filled in and stay locked). */
   cells: number[];
+  /** The lines drawn along the paths (see `joinOf`). Saves from before they were kept have none. */
+  joins?: number[];
 }
 
 const hue = (k: number) => (k * 137 + 20) % 360;
@@ -38,18 +41,28 @@ export const numberlink: GameModule<NumberlinkPuzzle, NumberlinkState> = {
       cell.classList.add('end');
       cell.append(el('span', 'tag', String(ends[i])));
     });
+    const svg = svgEl('svg', { class: 'paths', viewBox: `0 0 ${n} ${n}`, 'aria-hidden': 'true' }, board);
     ctx.fit(n, n);
-    ctx.toolbar.append(el('p', 'hint', t('Drag from a number through the cells to draw its path. Tap a path cell to clear it.')));
+    ctx.toolbar.append(el('p', 'hint', t('Drag from a number to draw its path; drag back to undo it. Tap a cell to clear it, or a number to clear its path.')));
 
     const render = () => {
       const s = ctx.state.cells;
       const full = !s.includes(0);
       const linked = new Set<number>();
+      const joins = new Set(ctx.state.joins);
       for (let k = 1; k <= pairs; k++) {
         // Two ends side by side touch from the start, but often their path goes round: they count once all is filled.
         const drawn = s.some((v, i) => v === k && !ends[i]);
-        if ((drawn || full) && isPath(ctx.puzzle, s, k)) linked.add(k);
+        const path = drawn || full ? pathOf(ctx.puzzle, s, k) : null;
+        if (!path) continue;
+        linked.add(k);
+        // A finished path gets its whole line, even where the player painted it in bits.
+        const mine = [...joins].filter((e) => s[e >> 1] === k);
+        if (mine.length === path.length - 1) continue;
+        mine.forEach((e) => joins.delete(e));
+        path.slice(1).forEach((c, j) => joins.add(joinOf(path[j], c)));
       }
+      drawPaths(joins);
       cells.forEach((cell, i) => {
         const k = s[i];
         cell.style.setProperty('--h', String(hue(k)));
@@ -60,30 +73,70 @@ export const numberlink: GameModule<NumberlinkPuzzle, NumberlinkState> = {
       });
     };
 
-    let mode: { colour: number; moved: boolean; start: number } | null = null;
+    const xy = (i: number) => [(i % n) + 0.5, Math.floor(i / n) + 0.5];
+    const drawPaths = (joins: Set<number>) => {
+      svg.replaceChildren(
+        ...[...joins].map((e) => {
+          const [[x1, y1], [x2, y2]] = joinCells(n, e).map(xy);
+          const line = svgEl('line', { x1, y1, x2, y2 });
+          line.style.setProperty('--h', String(hue(ctx.state.cells[e >> 1])));
+          return line;
+        }),
+      );
+    };
+
+    /** The stroke in progress: its colour (0 erases) and the cells it has been through, each with the board before it. */
+    let stroke: { colour: number; trail: { cell: number; before: Drawing }[] } | null = null;
     let dirty = false;
-    const paint = (i: number, colour: number) => {
-      if (ends[i] || ctx.state.cells[i] === colour) return;
+    const drawing = (): Drawing => ({ cells: ctx.state.cells, joins: ctx.state.joins ?? [] });
+    const put = (next: Drawing) => {
+      if (next.cells === ctx.state.cells && next.joins === ctx.state.joins) return;
       if (!dirty) ctx.checkpoint();
       dirty = true;
-      ctx.state.cells[i] = colour;
+      ctx.state.cells = next.cells;
+      ctx.state.joins = next.joins;
       render();
     };
     const stop = trackStrokes(board, {
       start(i) {
         if (ctx.finished) return false;
-        mode = { colour: ctx.state.cells[i], moved: false, start: i };
+        ctx.state.joins ??= [];
+        stroke = { colour: ctx.state.cells[i], trail: [{ cell: i, before: drawing() }] };
         dirty = false;
         return true;
       },
       enter(i) {
-        if (!mode) return;
-        mode.moved = true;
-        paint(i, mode.colour);
+        if (!stroke) return;
+        const { colour, trail } = stroke;
+        if (!colour) return put(paintCell(ctx.puzzle, drawing(), i, 0));
+        const last = trail[trail.length - 1];
+        // Back over the stroke's own steps: each one is taken back.
+        if (trail[trail.length - 2]?.cell === i) {
+          trail.pop();
+          return put(last.before);
+        }
+        // A path that has reached its other number goes no further, and none goes through another's number.
+        if ((trail.length > 1 && ends[last.cell]) || (ends[i] && ends[i] !== colour)) return;
+        const d = drawing();
+        const joinsAtLast = d.joins.filter((e) => joinCells(n, e).includes(last.cell));
+        if (trail.length === 1 && !ends[last.cell] && joinsAtLast.length === 1 && joinsAtLast[0] === joinOf(last.cell, i)) {
+          // From the tip of an earlier stroke back along its line: the tip goes, and the stroke carries on from here.
+          stroke.trail = [{ cell: i, before: d }];
+          return put(paintCell(ctx.puzzle, d, last.cell, 0));
+        }
+        trail.push({ cell: i, before: d });
+        put(joinTo(ctx.puzzle, paintCell(ctx.puzzle, d, i, colour), last.cell, i));
       },
       end(moved) {
-        if (mode && !moved && !ends[mode.start] && mode.colour) paint(mode.start, 0);
-        mode = null;
+        if (!stroke) return;
+        const { colour, trail } = stroke;
+        stroke = null;
+        if (!moved && colour) {
+          const { cell } = trail[0];
+          // A number clears its whole path.
+          const gone = ends[cell] ? cells.map((_, i) => i).filter((i) => ctx.state.cells[i] === colour) : [cell];
+          put(gone.reduce((d, i) => paintCell(ctx.puzzle, d, i, 0), drawing()));
+        }
         if (dirty) ctx.commit();
       },
     });

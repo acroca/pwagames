@@ -13,14 +13,14 @@ export const guide: RawGuide = {
       'Each row contains every digit exactly once.',
       'Each column contains every digit exactly once.',
       'Each box (marked by thick lines: 3×3 on 9×9, 2×3 on 6×6, 2×2 on 4×4) contains every digit exactly once.',
-      'The digits in black are given and can’t be changed; yours are blue.',
+      'The digits in bold are given and can’t be changed; yours are blue.',
     ],
     es: [
       'Una cuadrícula 9×9 usa los dígitos del 1 al 9, una 6×6 del 1 al 6 y una 4×4 del 1 al 4.',
       'Cada fila contiene cada dígito exactamente una vez.',
       'Cada columna contiene cada dígito exactamente una vez.',
       'Cada caja (marcada con líneas gruesas: 3×3 en 9×9, 2×3 en 6×6, 2×2 en 4×4) contiene cada dígito exactamente una vez.',
-      'Los dígitos en negro vienen dados y no se pueden cambiar; los tuyos son azules.',
+      'Los dígitos en negrita vienen dados y no se pueden cambiar; los tuyos son azules.',
     ],
   },
   controls: {

@@ -26,12 +26,12 @@ export const guide: RawGuide = {
   controls: {
     en: [
       'Tap the dotted line between two islands to cycle: one bridge → two bridges → none.',
-      'Or drag from one island to a neighbouring one.',
+      'Or drag from one island to a neighbouring one, or tap one and then the other.',
       'Islands turn blue when complete and red when they have too many bridges. Bridges that cross turn red.',
     ],
     es: [
       'Toca la línea de puntos entre dos islas para alternar: un puente → dos puentes → ninguno.',
-      'O arrastra de una isla a otra vecina.',
+      'O arrastra de una isla a otra vecina, o toca una y luego la otra.',
       'Las islas se ponen azules al completarse y rojas si tienen demasiados puentes. Los puentes que se cruzan se ponen rojos.',
     ],
   },

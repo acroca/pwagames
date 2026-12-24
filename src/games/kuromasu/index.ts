@@ -1,4 +1,4 @@
-import { cellName, gridCells } from '../../core/board';
+import { cellName, cutOff, gridCells } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { EMPTY, MARKED, RULED_OUT, markRules, mountMarks, type MarkState } from '../../core/marks';
@@ -53,6 +53,7 @@ export const kuromasu: GameModule<KuromasuPuzzle, MarkState> = {
 
     const render = () => {
       const s = ctx.state.cells;
+      const cut = cutOff(n, s.map((v) => v !== SHADED));
       const solved = kuromasu.isSolved(ctx.puzzle, ctx.state);
       cells.forEach((cell, i) => {
         const v = s[i];
@@ -62,6 +63,7 @@ export const kuromasu: GameModule<KuromasuPuzzle, MarkState> = {
         cell.classList.toggle('shaded', v === SHADED);
         cell.classList.toggle('dot', v === DOT);
         cell.classList.toggle('clash', touching);
+        cell.classList.toggle('cut', cut[i]);
         cell.classList.remove('wrong');
         if (clues[i]) {
           const hi = reach(n, s, clues, i, true);

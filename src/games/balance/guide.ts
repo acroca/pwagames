@@ -55,6 +55,11 @@ export const guide: RawGuide = {
       'Las dos casillas unidas por = llevan la misma forma. Dos círculos harían tres seguidos con el anterior, así que ambas son rombos.',
     ),
     ex(
+      [':circle *:diamond . . *:diamond :circle'],
+      'With a circle at each end, only one circle is left to place. Next to either end it would leave three diamonds in a row, so both of those squares are diamonds.',
+      'Con un círculo en cada extremo solo falta un círculo. Si fuera junto a uno de ellos, quedarían tres rombos seguidos, así que esas dos casillas son rombos.',
+    ),
+    ex(
       { grid: ['!:diamond !:diamond !:diamond'], mark: 'bad' },
       'Not allowed: three diamonds in a row.',
       'No permitido: tres rombos seguidos.',

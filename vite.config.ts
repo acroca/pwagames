@@ -84,7 +84,7 @@ export default defineConfig({
         id: base,
         name: 'Logic Puzzles',
         short_name: 'Puzzles',
-        description: 'Logic puzzle games. Every puzzle has a unique solution you can reach without guessing.',
+        description: 'Logic puzzle games. Every puzzle can be solved without guessing.',
         theme_color: '#0f172a',
         background_color: '#0f172a',
         display: 'standalone',

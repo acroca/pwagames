@@ -23,11 +23,15 @@ export const guide: RawGuide = {
     en: [
       'Drag from a number, or from any square of its path, through other squares to paint them in its color.',
       'Dragging over another path replaces it. A drag that starts on an empty square erases, and a tap on a path square clears it.',
+      'Drag back the way you came to take squares back. Tap a number to clear its whole path.',
+      'A line joins the squares of each path in the order it was drawn.',
       'A number gets a glow ring once its color makes a single path between the two, with no branches or loose squares.',
     ],
     es: [
       'Arrastra desde un número, o desde cualquier casilla de su camino, por otras casillas para pintarlas de su color.',
       'Arrastrar sobre otro camino lo sustituye. Si empiezas en una casilla vacía, borra; y un toque en una casilla de un camino la limpia.',
+      'Arrastra hacia atrás por donde has venido para despintar. Toca un número para borrar todo su camino.',
+      'Una línea une las casillas de cada camino en el orden en que se dibujó.',
       'Un número se rodea de un halo cuando su color forma un solo camino entre los dos, sin ramas ni casillas sueltas.',
     ],
   },

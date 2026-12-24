@@ -56,6 +56,11 @@ export const guide: RawGuide = {
       '«Ana es menor que Carla»: Ana (A) no puede ser la mayor ni Carla (C) la menor.',
     ),
     ex(
+      ['_ ^A ^B', '^🐶 :x .', '^🐱 . .', '^🎾 *:x .', '^⚽ . .'],
+      '“Whoever has a dog plays tennis”: they are the same person. Ana (A) doesn’t have the dog, so she doesn’t play tennis either.',
+      '«Quien tiene un perro juega al tenis»: son la misma persona. Ana (A) no tiene el perro, así que tampoco juega al tenis.',
+    ),
+    ex(
       ['_ ^A ^B ^C', '^🐶 !✓ . .', '^🐱 !✓ . .', '^🐰 . . .'],
       'Not allowed: Ana (A) has two pets.',
       'No permitido: Ana (A) tiene dos mascotas.',

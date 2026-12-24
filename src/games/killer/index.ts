@@ -1,7 +1,9 @@
 import { svgEl } from '../../core/svg';
+import { comboRow, showCombos } from '../../core/combos';
 import { gridPeers, mountPad, newPadState, padFull, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
+import { combinations } from '../kakuro/logic';
 import { sudokuCells } from '../sudoku';
 import { DEFAULT_VARIANT, VARIANTS, cageOf, sumBroken, type KillerPuzzle } from './logic';
 import { t } from '../../core/i18n';
@@ -57,6 +59,7 @@ export const killer: GameModule<KillerPuzzle, PadState> = {
   icon: `<svg viewBox="0 0 30 30" fill="none" stroke="currentColor"><rect x="2" y="2" width="26" height="26" rx="2" stroke-width="2"/><path d="M15 2v26M2 15h26" stroke-width="1.2"/><path d="M4.5 4.5h8v21h-8z M17.5 4.5h8v8h-8z" stroke-width="1.3" stroke-dasharray="2 1.6"/><g fill="currentColor" stroke="none" font-family="system-ui,sans-serif" font-weight="700" font-size="6"><text x="5.5" y="10">17</text><text x="18.5" y="10">8</text></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
+  settings: [{ id: 'combos', label: 'Show combinations for the selected cage', default: true }],
   newState: (p) => newPadState(p.givens),
   isSolved: (p, s) => padSolved(p.solution, s),
   looksDone: (p, s) => padFull(p.solution, s),
@@ -82,6 +85,10 @@ export const killer: GameModule<KillerPuzzle, PadState> = {
     svgEl('path', { d: cagePath(9, cage) }, svg);
     ctx.fit(9, 9);
 
+    const combos = el('div', 'combos');
+    combos.setAttribute('aria-live', 'polite');
+    ctx.toolbar.append(combos);
+
     const peerCache: number[][] = [];
     const peers = (i: number) =>
       (peerCache[i] ??= [...new Set([...housePeers(i), ...p.cages[cage[i]].cells.filter((j) => j !== i)])]);
@@ -93,9 +100,13 @@ export const killer: GameModule<KillerPuzzle, PadState> = {
       peers,
       related: housePeers,
       digitTotal: 9,
-      onChange: () => {
+      onChange: (selected) => {
         const { values } = ctx.state;
         for (const k of p.cages) cells[k.cells[0]].classList.toggle('bad-sum', sumBroken(k, values));
+        combos.hidden = !ctx.setting('combos');
+        const k = selected === null || combos.hidden ? null : p.cages[cage[selected]];
+        const placed = k?.cells.map((i) => values[i]).filter(Boolean) ?? [];
+        showCombos(combos, k ? [comboRow({ sum: k.sum, length: k.cells.length, sets: combinations(k.sum, k.cells.length), placed })] : []);
       },
     });
   },

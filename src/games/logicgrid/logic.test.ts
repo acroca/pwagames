@@ -94,6 +94,11 @@ describe('generate', () => {
         const given = p.clues.filter((c) => sortOf(c) === 'given');
         expect(given.length).toBeLessThanOrEqual(difficulty === 'h' ? 0 : difficulty === 'e' ? Math.min(K + 1, 3) : K === 1 ? 2 : 1);
         if (difficulty === 'e') expect(given.length).toBeGreaterThanOrEqual(2);
+        // A single group never says more than two things its people don't have about any of them.
+        if (K === 1) for (let who = 0; who < n; who++) {
+          const nots = p.clues.filter((c) => sortOf(c) === 'not' && 'a' in c && 'person' in c.a && c.a.person === who);
+          expect(nots.length).toBeLessThanOrEqual(2);
+        }
         // A choice of two is never narrowed to one by another clue about the same subject.
         for (const c of p.clues) {
           if (c.kind !== 'either') continue;
@@ -135,9 +140,8 @@ describe('difficulty levels', () => {
         // Medium: those rounds aren't enough, and it takes fewer than any Hard puzzle.
         const medium = generate(size, seed * 104729);
         expect(solveLogic(medium, EASY_ROUNDS[size]).solved).toBe(false);
-        // A single group can't take more than three rounds, so there Medium differs from Hard by its plain clue.
         if (K === 1) expect(givens(medium)).toBeGreaterThanOrEqual(1);
-        else expect(solveLogic(medium).rounds).toBeLessThan(HARD_ROUNDS[size]);
+        expect(solveLogic(medium).rounds).toBeLessThan(HARD_ROUNDS[size]);
         // Hard: many rounds and no plain clue.
         const hard = generate(`${size}h`, seed * 104729);
         expect(solveLogic(hard)).toMatchObject({ solved: true });
@@ -147,10 +151,9 @@ describe('difficulty levels', () => {
     });
   }
 
-  it('leaves room for a Medium between Easy and Hard wherever there are two groups or more', () => {
+  it('leaves room for a Medium between Easy and Hard', () => {
     for (const { id: size } of SIZES) {
-      if (size.endsWith('x1')) expect(HARD_ROUNDS[size]).toBe(EASY_ROUNDS[size] + 1);
-      else expect(HARD_ROUNDS[size]).toBeGreaterThan(EASY_ROUNDS[size] + 1);
+      expect(HARD_ROUNDS[size]).toBeGreaterThan(EASY_ROUNDS[size] + 1);
     }
   });
 });

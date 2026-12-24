@@ -40,6 +40,11 @@ export const guide: RawGuide = {
       'Un 2×2 resuelto. Cuenta los lados de cada casilla que usa el bucle: tres para cada 3, dos para cada 2.',
     ),
     ex(
+      { grid: ['3 . 3', '3 . 3'], board: 'dots', lines: [['edge', '0,0 1,0 1,2 0,2 0,0'], ['edge', '2,0 3,0 3,2 2,2 2,0']], mark: 'bad' },
+      'Not allowed: every number is satisfied, but there are two loops. There must be only one.',
+      'No permitido: cada número se cumple, pero hay dos bucles. Tiene que ser uno solo.',
+    ),
+    ex(
       { grid: ['3 0'], board: 'dots', lines: [['edge', '1,0 0,0 0,1 1,1'], ['cross', '1,0.5 1.5,0 2,0.5 1.5,1']] },
       'None of the sides of a 0 are in the loop, so they all get a ✕. That includes the side it shares with the 3, which must therefore use its other three sides.',
       'Ningún lado de un 0 está en el bucle, así que todos llevan ✕. Eso incluye el lado que comparte con el 3, que por tanto debe usar sus otros tres lados.',

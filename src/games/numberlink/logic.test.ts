@@ -3,7 +3,11 @@ import { edgeCells, edgeCount } from '../masyu/logic';
 import {
   coloursOf, countSolutions, DEFAULT_VARIANT, generate, hardLookaheads, type NumberlinkPuzzle, SIZES, solveLogic,
   validate, VARIANTS,
-  isPath,
+  joinCells,
+  joinOf,
+  joinTo,
+  paintCell,
+  pathOf,
 } from './logic';
 
 /** Links drawn along the given cell paths. */
@@ -124,22 +128,50 @@ describe('solveLogic and countSolutions', () => {
   });
 });
 
-describe('isPath', () => {
+describe('pathOf', () => {
   // The two 1s are side by side; the 2s are the other two corners.
   const p = { size: 3, pairs: 2, ends: [1, 1, 0, 0, 0, 0, 2, 0, 2] };
   it('takes one path through every square of the colour', () => {
-    expect(isPath(p, [1, 1, 0, 1, 1, 0, 2, 2, 2], 1)).toBe(true);
-    expect(isPath(p, [1, 1, 0, 1, 1, 0, 2, 2, 2], 2)).toBe(true);
+    expect(pathOf(p, [1, 1, 0, 1, 1, 0, 2, 2, 2], 1)).not.toBeNull();
+    expect(pathOf(p, [1, 1, 0, 1, 1, 0, 2, 2, 2], 2)).not.toBeNull();
   });
   it('refuses branches, loose squares and gaps', () => {
-    expect(isPath(p, [1, 1, 0, 0, 1, 0, 2, 0, 2], 1)).toBe(false);
-    expect(isPath(p, [1, 1, 0, 0, 0, 1, 2, 0, 2], 1)).toBe(false);
-    expect(isPath(p, [1, 1, 0, 0, 0, 0, 2, 0, 2], 2)).toBe(false);
+    expect(pathOf(p, [1, 1, 0, 0, 1, 0, 2, 0, 2], 1)).toBeNull();
+    expect(pathOf(p, [1, 1, 0, 0, 0, 1, 2, 0, 2], 1)).toBeNull();
+    expect(pathOf(p, [1, 1, 0, 0, 0, 0, 2, 0, 2], 2)).toBeNull();
   });
   it('accepts every path of a solution, even one that touches itself', () => {
     for (const { id } of VARIANTS) {
       const q = generate(id, 7);
-      for (let k = 1; k <= q.pairs; k++) expect(isPath(q, q.solution, k)).toBe(true);
+      for (let k = 1; k <= q.pairs; k++) expect(pathOf(q, q.solution, k)).not.toBeNull();
     }
+  });
+});
+
+describe('paintCell and joinTo', () => {
+  const p = { size: 3, pairs: 2, ends: [1, 0, 0, 0, 0, 1, 2, 0, 2] };
+  const blank = { cells: p.ends, joins: [] as number[] };
+  const draw = (path: number[], from = blank) =>
+    path.slice(1).reduce((d, c, k) => joinTo(p, paintCell(p, d, c, d.cells[path[k]]), path[k], c), from);
+
+  it('joins the squares of a stroke in order', () => {
+    const d = draw([0, 1, 4, 5]);
+    expect(d.cells).toEqual([1, 1, 0, 0, 1, 1, 2, 0, 2]);
+    expect(d.joins.map((e) => joinCells(3, e))).toEqual([[0, 1], [1, 4], [4, 5]]);
+  });
+  it('never paints over a number', () => {
+    expect(paintCell(p, blank, 6, 1)).toBe(blank);
+  });
+  it('drops the lines of a square that is cleared or takes another colour', () => {
+    const d = paintCell(p, draw([0, 1, 4, 5]), 4, 0);
+    expect(d.joins).toEqual([joinOf(0, 1)]);
+  });
+  it('leads a new branch from the side of a path that comes from a number', () => {
+    const d = draw([1, 2], draw([0, 1, 4]));
+    expect(d.joins).toEqual([joinOf(0, 1), joinOf(1, 2)]);
+  });
+  it('joins only neighbours of one colour', () => {
+    expect(joinTo(p, blank, 5, 6)).toBe(blank);
+    expect(joinTo(p, blank, 5, 8)).toBe(blank);
   });
 });

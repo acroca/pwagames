@@ -1,6 +1,7 @@
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
 import { mountPad, newPadState, padFull, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
+import { regionWalls } from '../../core/regions';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
 import { DEFAULT_VARIANT, SIZES, VARIANTS, type FillominoPuzzle } from './logic';
@@ -38,7 +39,7 @@ export const fillomino: GameModule<FillominoPuzzle, PadState> = {
     });
     ctx.fit(n, n);
 
-    /** Joins equal neighbours visually and flags groups that are too big or complete. */
+    /** Joins equal neighbours, walls off different numbers and complete groups, and flags groups that are too big. */
     const mark = () => {
       const v = ctx.state.values;
       const seen = new Set<number>();
@@ -67,6 +68,9 @@ export const fillomino: GameModule<FillominoPuzzle, PadState> = {
           else if (group.length === v[s]) cells[i].classList.add('done');
         }
       }
+      const done = (i: number) => cells[i].classList.contains('done');
+      board.querySelector('.walls')?.remove();
+      board.append(regionWalls(n, v, (i, j) => (v[i] > 0 && v[j] > 0) || done(i) || done(j)));
     };
 
     return mountPad({

@@ -25,22 +25,22 @@ export const guide: RawGuide = {
     en: [
       'Tap a square to cycle: bulb → dot → empty. A dot is your own mark for a square you know has no bulb.',
       'Drag to put dots on several squares. Only empty squares change, so what you have already put stays.',
-      'Lit squares turn yellow, and bulbs that light each other turn red. A wall number turns grey when it is met and red when it can’t be.',
+      'Lit squares turn yellow, and bulbs that light each other turn red. A wall number turns grey when it is met, and red when it has too many bulbs or too few free squares left for them.',
     ],
     es: [
       'Toca una casilla para alternar: bombilla → punto → vacía. El punto es tu propia marca para una casilla que sabes que no tiene bombilla.',
       'Arrastra para poner puntos en varias casillas. Solo cambian las vacías, así que no se borra lo que ya has puesto.',
-      'Las casillas iluminadas se ponen amarillas, y las bombillas que se iluminan entre sí, rojas. El número de un muro se pone gris cuando se cumple y rojo cuando ya no puede cumplirse.',
+      'Las casillas iluminadas se ponen amarillas, y las bombillas que se iluminan entre sí, rojas. El número de un muro se pone gris cuando se cumple, y rojo si le sobran bombillas o si ya no le caben.',
     ],
   },
   examples: [
     ex(
-      ['. % . . .', '% %💡 % # .', '. % . . .'],
+      ['. % . . .', '% %💡 % & .', '. % . . .'],
       'A bulb lights its row and column in both directions. The wall stops the light, so the square behind it stays dark.',
       'Una bombilla ilumina su fila y su columna en ambos sentidos. El muro corta la luz, así que la casilla de detrás queda a oscuras.',
     ),
     ex(
-      { grid: ['% %💡 %', '%💡 #4 %💡', '% %💡 %'], mark: 'ok' },
+      { grid: ['% %💡 %', '%💡 &4 %💡', '% %💡 %'], mark: 'ok' },
       'A 4 has a bulb on each of its four sides. These bulbs don’t light each other: the wall is in the way.',
       'Un 4 tiene una bombilla en cada uno de sus cuatro lados. Estas bombillas no se iluminan entre sí: el muro está en medio.',
     ),

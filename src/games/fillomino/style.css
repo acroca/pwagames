@@ -1,4 +1,10 @@
 /* Fillomino */
+.board-fillomino .walls {
+  --wall: 2px;
+}
+.board-fillomino .walls path {
+  stroke: var(--fg);
+}
 .board-fillomino .cell.jr {
   border-right-color: transparent;
 }

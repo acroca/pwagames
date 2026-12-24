@@ -56,6 +56,7 @@ export const minesweeper: GameModule<MinesweeperPuzzle, MinesweeperState> = {
   isSolved: (p, s) => p.start >= 0 && s.boom < 0 && p.mines.every((m, i) => m || s.open[i]),
   isLost: (_, s) => s.boom >= 0,
   retryState: startState,
+  stepBackState: (_, s) => ({ ...s, boom: -1 }),
   isStarted: (p) => p.start >= 0,
   mistakes: () => [],
   hasProgress: (p, s) => p.start >= 0 && (s.flags.some(Boolean) || s.open.filter(Boolean).length > startState(p).open.filter(Boolean).length),
@@ -166,7 +167,8 @@ export const minesweeper: GameModule<MinesweeperPuzzle, MinesweeperState> = {
       const p = ctx.puzzle;
       const s = ctx.state;
       if (p.start < 0) {
-        if (t === 'open') void begin(i);
+        // Whichever tool is chosen: a flag means nothing before there are mines.
+        void begin(i);
         return;
       }
       if (s.open[i]) {

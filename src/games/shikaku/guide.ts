@@ -23,12 +23,12 @@ export const guide: RawGuide = {
     en: [
       'Drag from one corner of a rectangle to the opposite corner to draw it. While you drag, a badge shows how many squares it covers; it turns green when the rectangle fits its number.',
       'Tap a rectangle to remove it. Tap a free square to make a rectangle of one. Drawing over other rectangles replaces them.',
-      'A rectangle takes a color when it holds one number equal to its area, and turns red when it doesn’t.',
+      'A rectangle takes a color when it holds one number equal to its area, and turns red when it doesn’t. Color doesn’t mean it belongs there: it can fit its number and still get in the way of others.',
     ],
     es: [
       'Arrastra desde una esquina del rectángulo hasta la opuesta para dibujarlo. Mientras arrastras, una etiqueta indica cuántas casillas ocupa; se pone verde cuando el rectángulo encaja con su número.',
       'Toca un rectángulo para quitarlo. Toca una casilla libre para hacer un rectángulo de una. Dibujar encima de otros rectángulos los sustituye.',
-      'Un rectángulo toma color cuando contiene un solo número igual a su área, y se pone rojo cuando no.',
+      'Un rectángulo toma color cuando contiene un solo número igual a su área, y se pone rojo cuando no. El color no garantiza que vaya ahí: puede encajar con su número y aun así estorbar a otros.',
     ],
   },
   examples: [
@@ -50,13 +50,13 @@ export const guide: RawGuide = {
   ],
   tips: {
     en: [
-      'Start with the numbers that fit only one way: one boxed in by its neighbours or by the edge, or a 5 or a 7, which can only be a straight strip.',
+      'Start with the numbers that fit only one way, boxed in by their neighbours or by the edge. Big numbers, and 5s and 7s, which can only be a straight strip, often have few options.',
       'Look for squares that only one number can reach. They belong to that number’s rectangle, and that often settles its shape.',
       'When every way left to draw a number’s rectangle covers the same squares, those squares are taken: no other rectangle can use them.',
       'Easy puzzles need only the first two tips, and Medium ones the third as well. Hard ones get stuck even then: try a shape for a number and, if it leaves a square that no rectangle can reach, rule that shape out.',
     ],
     es: [
-      'Empieza por los números que solo caben de una forma: uno encajonado entre sus vecinos o el borde, o un 5 o un 7, que solo pueden ser una tira recta.',
+      'Empieza por los números que solo caben de una forma, encajonados entre sus vecinos o el borde. Los grandes, y los 5 y los 7, que solo pueden ser una tira recta, suelen tener pocas opciones.',
       'Busca casillas a las que solo puede llegar un número. Pertenecen al rectángulo de ese número, y eso a menudo decide su forma.',
       'Cuando todas las formas que le quedan al rectángulo de un número cubren las mismas casillas, esas casillas están ocupadas: ningún otro rectángulo puede usarlas.',
       'Los fáciles solo piden los dos primeros consejos, y los medios también el tercero. Los difíciles se atascan incluso así: prueba una forma para un número y, si deja alguna casilla a la que ningún rectángulo llega, descártala.',

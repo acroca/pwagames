@@ -248,6 +248,8 @@ interface Level {
   spare: number;
   /** How often the solve must fall back on LINES, by size. */
   lines: Record<number, number>;
+  /** How often it may at most, by size; without one there is no limit. */
+  most?: Record<number, number>;
 }
 
 /**
@@ -256,7 +258,7 @@ interface Level {
  */
 const LEVELS: Record<Difficulty, Level> = {
   e: { maxLevel: COUNT, signs: 0.6, spare: 0.25, lines: { 6: 0, 8: 0 } },
-  '': { maxLevel: LINES, signs: 0.6, spare: 0, lines: { 6: 1, 8: 2 } },
+  '': { maxLevel: LINES, signs: 0.6, spare: 0, lines: { 6: 1, 8: 2 }, most: { 6: 3 } },
   h: { maxLevel: LINES, signs: 0.6, spare: 0, lines: { 6: 6, 8: 10 } },
 };
 /** How much later signs are taken away than shapes, where 1 is the whole length of the queue. */
@@ -277,6 +279,7 @@ export function generate(variant: string, seed: number): BalancePuzzle {
   let best: BalancePuzzle | undefined;
   let reached = -1;
   const target = level.lines[size];
+  const most = level.most?.[size] ?? Infinity;
   // Out of attempts, it still goes on until a grid needs LINES at all (where the difficulty asks for it).
   for (let attempt = 0; reached < target && (attempt < ATTEMPTS || reached < Math.min(1, target)); attempt++) {
     const solution = randomSolution(size, rng);
@@ -303,7 +306,9 @@ export function generate(variant: string, seed: number): BalancePuzzle {
     }
     for (const k of spare.slice(0, Math.round((clues.length - spare.length) * level.spare))) put(k, true);
     const got = solveLogic(p).steps[LINES];
-    if (got > reached) [best, reached] = [p, got];
+    // One past the limit is only kept for want of any other.
+    if (got > most) best ??= p;
+    else if (got > reached) [best, reached] = [p, got];
   }
   return best!;
 }

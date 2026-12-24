@@ -58,6 +58,6 @@ export const nurikabe: GameModule<NurikabePuzzle, MarkState> = {
       });
     };
 
-    return mountMarks(ctx, { cells, hint: t('Tap: sea → dot → empty. Drag to paint.'), render, locked: (i) => clues[i] > 0 });
+    return mountMarks(ctx, { cells, hint: t('Tap: sea → island → empty. Drag to paint.'), render, locked: (i) => clues[i] > 0 });
   },
 };

@@ -8,6 +8,8 @@ export const es: Record<string, string> = {
   '8 rows': '8 filas',
   'Add numbers': 'Añadir números',
   'Hint': 'Pista',
+  'They are not equal and do not add up to 10.': 'No son iguales ni suman 10.',
+  'Another number is in the way, or they are not in line.': 'Hay otro número en medio o no están en línea.',
   'crossed out': 'tachada',
   '{n} numbers left': 'Quedan {n} números',
   'No pairs left. Add the remaining numbers again, or undo.': 'No quedan parejas. Vuelve a añadir los números que quedan, o deshaz.',

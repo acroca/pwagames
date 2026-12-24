@@ -19,7 +19,10 @@ export interface Puzzle {
   seed: number;
 }
 
-export const SIZES: { id: string; label: string }[] = [{ id: '10', label: '10×10' }];
+export const SIZES: { id: string; label: string }[] = [
+  { id: '5', label: '5×5' },
+  { id: '10', label: '10×10' },
+];
 export const VARIANTS = withDifficulties(SIZES);
 export const DEFAULT_VARIANT = '10';
 
@@ -214,20 +217,20 @@ export function solveRounds(rows: Clue[], cols: Clue[]): number[] {
   return rounds;
 }
 
-/** Most rounds (see `solveRounds`) an Easy puzzle takes, and fewest a Hard one does. */
-export const EASY_ROUNDS = 4;
-export const HARD_ROUNDS = 12;
+/** Most rounds (see `solveRounds`) an Easy puzzle takes, and fewest a Hard one does, by size. */
+export const EASY_ROUNDS: Record<number, number> = { 5: 3, 10: 4 };
+export const HARD_ROUNDS: Record<number, number> = { 5: 5, 10: 12 };
 /** Share of the grid the first round settles: at least this on Easy, at most this on Hard. */
 export const EASY_START = 0.5;
-export const HARD_START = 0.2;
+export const HARD_START: Record<number, number> = { 5: 0.4, 10: 0.2 };
 /** Pictures tried before settling for the closest one seen. */
 const ATTEMPTS = 500;
 
 interface Level {
   /** Share of filled cells: the lowest, and how far above it a picture may go. Fuller pictures have bigger clues. */
   density: [number, number];
-  /** Whether a picture will do whose solve settles `rounds` of the `cells`. */
-  accept: (rounds: number[], cells: number) => boolean;
+  /** Whether a picture of this size will do whose solve settles this many cells in each round. */
+  accept: (rounds: number[], size: number) => boolean;
   /** Of two pictures that won't do, the one with the higher rank is closer. */
   rank: (rounds: number[]) => number;
 }
@@ -240,13 +243,13 @@ interface Level {
 const LEVELS: Record<Difficulty, Level> = {
   e: {
     density: [0.6, 0.12],
-    accept: (rounds, cells) => rounds.length <= EASY_ROUNDS && rounds[0] >= cells * EASY_START,
+    accept: (rounds, size) => rounds.length <= EASY_ROUNDS[size] && rounds[0] >= size * size * EASY_START,
     rank: (rounds) => -rounds.length,
   },
   '': { density: [0.5, 0.15], accept: () => true, rank: () => 0 },
   h: {
     density: [0.4, 0.1],
-    accept: (rounds, cells) => rounds.length >= HARD_ROUNDS && rounds[0] <= cells * HARD_START,
+    accept: (rounds, size) => rounds.length >= HARD_ROUNDS[size] && rounds[0] <= size * size * HARD_START[size],
     rank: (rounds) => rounds.length,
   },
 };
@@ -266,7 +269,7 @@ function make(size: number, difficulty: Difficulty, seed: number): Puzzle {
     const rounds = solveRounds(rows, cols);
     if (rounds.reduce((sum, count) => sum + count, 0) < size * size) continue;
     const puzzle: Puzzle = { size, rows, cols, solution, variant: size + difficulty, seed };
-    if (level.accept(rounds, size * size)) return puzzle;
+    if (level.accept(rounds, size)) return puzzle;
     if (level.rank(rounds) > bestRank) {
       best = puzzle;
       bestRank = level.rank(rounds);

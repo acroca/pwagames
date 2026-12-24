@@ -29,13 +29,13 @@ export const guide: RawGuide = {
     en: [
       'Tap a number, then tap its partner. Or drag from one number to the other.',
       'Tap the selected number again to let go of it.',
-      'If the two numbers cannot be paired, they shake and the second one stays selected.',
+      'If the two numbers cannot be paired, they shake, the game says why and the second one stays selected.',
       'Hint shows a pair that can be crossed out and still lets you clear the sheet. If it finds no way to clear it from where you are, it shows any open pair and tells you so.',
     ],
     es: [
       'Toca un número y luego su pareja. O arrastra de un número al otro.',
       'Toca otra vez el número seleccionado para soltarlo.',
-      'Si los dos números no se pueden emparejar, tiemblan y el segundo queda seleccionado.',
+      'Si los dos números no se pueden emparejar, tiemblan, el juego dice por qué y el segundo queda seleccionado.',
       'Pista muestra una pareja que se puede tachar y que aún permite vaciar la hoja. Si no encuentra cómo vaciarla desde donde estás, muestra una pareja cualquiera y te lo dice.',
     ],
   },

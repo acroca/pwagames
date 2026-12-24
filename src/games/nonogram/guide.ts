@@ -11,12 +11,12 @@ export const guide: RawGuide = {
     en: [
       'The numbers beside a row (or above a column) are the lengths of its runs of filled squares, in order from left to right (or top to bottom).',
       'Two runs are always separated by at least one empty square.',
-      'When a line matches its clue exactly, its numbers turn grey.',
+      'When the runs of a line match its clue, its numbers turn grey. That doesn’t mean they are in the right place: the lines crossing it have to match too.',
     ],
     es: [
       'Los números junto a una fila (o sobre una columna) son las longitudes de sus tramos de casillas rellenas, en orden de izquierda a derecha (o de arriba abajo).',
       'Dos tramos siempre están separados por al menos una casilla vacía.',
-      'Cuando una línea cumple exactamente su pista, sus números se ponen grises.',
+      'Cuando los tramos de una línea coinciden con su pista, sus números se ponen grises. Eso no garantiza que estén en su sitio: las líneas que la cruzan también tienen que cumplirse.',
     ],
   },
   controls: {

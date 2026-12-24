@@ -3,6 +3,6 @@ export const es: Record<string, string> = {
   'Nurikabe': 'Nurikabe',
   'Flood the grid with sea, leaving islands of the right size.': 'Inunda la cuadrícula de mar dejando islas del tamaño correcto.',
   'Nurikabe board': 'Tablero de Nurikabe',
-  'Tap: sea → dot → empty. Drag to paint.': 'Toca: mar → punto → vacío. Arrastra para pintar.',
+  'Tap: sea → island → empty. Drag to paint.': 'Toca: mar → isla → vacía. Arrastra para pintar.',
   'sea': 'mar',
 };

@@ -3,6 +3,7 @@ export const es: Record<string, string> = {
   'Numberlink': 'Numberlink',
   'Join matching numbers with paths that fill the whole grid.': 'Une los números iguales con caminos que llenen toda la cuadrícula.',
   'Numberlink board': 'Tablero de Numberlink',
-  'Drag from a number through the cells to draw its path. Tap a path cell to clear it.': 'Arrastra desde un número por las casillas para dibujar su camino. Toca una casilla del camino para borrarla.',
+  'Drag from a number to draw its path; drag back to undo it. Tap a cell to clear it, or a number to clear its path.':
+    'Arrastra desde un número para dibujar su camino y hacia atrás para deshacerlo. Toca una casilla para borrarla, o un número para borrar su camino.',
   'path {n}': 'camino {n}',
 };

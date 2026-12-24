@@ -16,3 +16,12 @@
   top: 30%;
   left: 12%;
 }
+
+/* Digits sit a little lower and smaller, and the clue has no background of its own, so neither covers the other. */
+.board-calcudoku .val {
+  font-size: calc(var(--cell) * 0.52);
+  translate: 0 calc(var(--cell) * 0.1);
+}
+.board-calcudoku .cage-sum {
+  background: none;
+}
