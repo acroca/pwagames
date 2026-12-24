@@ -229,7 +229,7 @@ describe('validate', () => {
   });
 
   it('rejects a size or variant mismatch', () => {
-    expect(validate({ ...p, variant: '9x16' }, p.mines)).toBe(false);
+    expect(validate({ ...p, variant: '9x12' }, p.mines)).toBe(false);
     expect(validate({ ...p, variant: 'nope' }, p.mines)).toBe(false);
     expect(validate({ ...p, start: 81 }, p.mines)).toBe(false);
   });
@@ -242,11 +242,11 @@ describe('generate', () => {
       ['9x9e', '9×9 Easy', 9, 9, 8],
       ['9x9', '9×9 Medium', 9, 9, 10],
       ['9x9h', '9×9 Hard', 9, 9, 14],
-      ['9x16e', '9×16 Easy', 9, 16, 18],
-      ['9x16', '9×16 Medium', 9, 16, 25],
-      ['9x16h', '9×16 Hard', 9, 16, 32],
+      ['9x12e', '9×12 Easy', 9, 12, 14],
+      ['9x12', '9×12 Medium', 9, 12, 19],
+      ['9x12h', '9×12 Hard', 9, 12, 24],
     ]);
-    expect(SIZES.map((size) => size.id)).toEqual(['9x9', '9x16']);
+    expect(SIZES.map((size) => size.id)).toEqual(['9x9', '9x12']);
   });
 
   it('keeps the Medium boards of before there were difficulties', () => {
@@ -255,8 +255,8 @@ describe('generate', () => {
   });
 
   it('is deterministic for (variant, seed, start)', () => {
-    expect(generate('9x16', 42, 0)).toEqual(generate('9x16', 42, 0));
-    expect(generate('9x16', 42, 0).mines).not.toEqual(generate('9x16', 43, 0).mines);
+    expect(generate('9x12', 42, 0)).toEqual(generate('9x12', 42, 0));
+    expect(generate('9x12', 42, 0).mines).not.toEqual(generate('9x12', 43, 0).mines);
   });
 
   it('rejects bad input', () => {
