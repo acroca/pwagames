@@ -25,12 +25,12 @@ export const guide: RawGuide = {
     en: [
       'Drag from square to square to draw. You can start anywhere, not only on 1, and draw the pieces you are sure of in any order.',
       'Drag back the way you came to take a line away. A drag that starts in the middle of a line erases it; one that starts at the end of a line and goes back can turn off and draw again. A tap on a square clears its lines.',
-      'The part of the path joined to 1 is drawn stronger. A square turns red when it has too many lines or its number comes out of order.',
+      'The part of the path joined to 1 is drawn stronger. A square turns red when it has too many lines, its number comes out of order or it is on a closed loop. Loose pieces can run either way: 5, 4, 3 is fine, but a 3 joined to a 10 is not.',
     ],
     es: [
       'Arrastra de casilla en casilla para dibujar. Puedes empezar en cualquier sitio, no solo en el 1, y dibujar en cualquier orden los tramos de los que estés seguro.',
       'Arrastra hacia atrás por donde has venido para quitar una línea. Si empiezas a arrastrar en medio de una línea, la borras; si empiezas en su punta y retrocedes, puedes girar y seguir dibujando. Un toque en una casilla quita sus líneas.',
-      'El tramo unido al 1 se dibuja más fuerte. Una casilla se pone roja cuando tiene demasiadas líneas o su número llega fuera de orden.',
+      'El tramo unido al 1 se dibuja más fuerte. Una casilla se pone roja cuando tiene demasiadas líneas, su número llega fuera de orden o está en un bucle cerrado. Los tramos sueltos pueden ir en los dos sentidos: 5, 4, 3 vale, pero un 3 unido a un 10, no.',
     ],
   },
   examples: [

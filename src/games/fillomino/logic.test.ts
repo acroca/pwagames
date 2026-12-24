@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countSolutions, DEFAULT_VARIANT, type FillominoPuzzle, generate, HARD, SIZES, solveLogic, validate, VARIANTS } from './logic';
+import { countSolutions, DEFAULT_VARIANT, type FillominoPuzzle, generate, HARD, MEDIUM, SIZES, solveLogic, validate, VARIANTS } from './logic';
 
 const puzzle = (n: number, givens: number[], max = n): FillominoPuzzle => ({ size: n, maxValue: max, givens, solution: [], variant: String(n), seed: 0 });
 const given = (p: FillominoPuzzle) => p.givens.filter(Boolean).length;
@@ -67,10 +67,10 @@ describe('generate', () => {
 
     it(`size ${id}: the levels don't overlap`, () => {
       for (const seed of SEEDS) {
-        // Easy never needs lookahead; Medium does, at most half as often as Hard at its least.
+        // Easy never needs lookahead; Medium does, far less often than Hard.
         expect(solveLogic(make(`${id}e`, seed), false).solved).toBe(true);
         expect(solveLogic(make(id, seed), false).solved).toBe(false);
-        expect(solveLogic(make(id, seed)).lookaheads).toBeLessThanOrEqual(HARD[id] / 2);
+        expect(solveLogic(make(id, seed)).lookaheads).toBeLessThanOrEqual(MEDIUM[id]);
         expect(solveLogic(make(`${id}h`, seed)).lookaheads).toBeGreaterThanOrEqual(HARD[id]);
       }
     }, 120_000);

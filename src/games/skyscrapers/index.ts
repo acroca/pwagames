@@ -8,7 +8,7 @@ import { DEFAULT_VARIANT, SIZES, VARIANTS, visible, type SkyscrapersPuzzle } fro
 export const skyscrapers: GameModule<SkyscrapersPuzzle, PadState> = {
   id: 'skyscrapers',
   title: 'Skyscrapers',
-  blurb: 'Fill a Latin square of building heights; clues count what you can see.',
+  blurb: 'Place buildings with no repeated height in a row or column; clues say how many you can see.',
   icon: `<svg viewBox="0 0 30 30" fill="currentColor"><rect x="3" y="14" width="6" height="14" rx="1"/><rect x="11" y="6" width="6" height="22" rx="1"/><rect x="19" y="10" width="6" height="18" rx="1"/><path d="M2 29h26" stroke="currentColor" stroke-width="2"/><g style="fill:var(--surface)" font-family="system-ui,sans-serif" font-weight="700" font-size="5.5" text-anchor="middle"><text x="6" y="22">2</text><text x="14" y="22">4</text><text x="22" y="22">3</text></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
@@ -32,14 +32,14 @@ export const skyscrapers: GameModule<SkyscrapersPuzzle, PadState> = {
     for (const [els, clues] of texts) els.forEach((c, k) => (c.textContent = clues[k] ? String(clues[k]) : ''));
     ctx.fit(eb.cols, eb.rows);
 
-    /** Marks each clue as satisfied or broken once its whole line is filled in. */
+    /** Marks each clue as satisfied or broken once its whole line is filled in. One with a height twice is neither. */
     const markClues = () => {
       const v = ctx.state.values;
       const check = (clue: HTMLElement, want: number, cells: number[]) => {
         const line = cells.map((i) => v[i]);
         const full = want > 0 && line.every(Boolean);
         const ok = full && visible(line) === want;
-        clue.classList.toggle('done', ok);
+        clue.classList.toggle('done', ok && new Set(line).size === n);
         clue.classList.toggle('bad', full && !ok);
       };
       for (let k = 0; k < n; k++) {

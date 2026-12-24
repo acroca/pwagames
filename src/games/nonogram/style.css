@@ -24,6 +24,9 @@
 .board-nonogram .cell {
   --cross: var(--muted);
 }
+.screen:has(.board-nonogram) .cross-icon {
+  --cross: var(--muted);
+}
 .board-nonogram .cell.wrong {
   --cross: var(--bad);
 }

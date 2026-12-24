@@ -38,6 +38,13 @@
   stroke: var(--bad);
   stroke-width: 0.05;
 }
+.board-masyu .fork {
+  display: none;
+  fill: var(--bad);
+}
+.board-masyu .fork.bad {
+  display: inline;
+}
 .board-masyu .pearl {
   stroke: var(--fg);
   stroke-width: 0.06;

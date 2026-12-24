@@ -36,6 +36,16 @@ function clashes(p: QueensPuzzle, cells: number[]): Set<number> {
   return out;
 }
 
+/** Whether there are queens to place and nowhere to put them, going by the queens and the ✕s on the board. */
+function noRoom(p: QueensPuzzle, cells: number[]): boolean {
+  const queens = cells.flatMap((v, i) => (v === QUEEN ? [i] : []));
+  const missing = p.size - queens.length;
+  if (missing <= 0) return false;
+  const out = new Set(queens.flatMap((q) => [q, ...ruledOut(p.size, p.regions, q)]));
+  // With one to go, a ✕ of the player's own where it would fit may be the first of the two taps that place it.
+  return cells.every((v, i) => out.has(i) || (v === MARK && missing > 1));
+}
+
 export const queens: GameModule<QueensPuzzle, QueensState> = {
   id: 'queens',
   title: 'Queens',
@@ -52,7 +62,8 @@ export const queens: GameModule<QueensPuzzle, QueensState> = {
   ],
   newState: (p) => ({ cells: new Array(p.size * p.size).fill(EMPTY) }),
   isSolved: (p, s) => p.solution.every((c, r) => s.cells[r * p.size + c] === QUEEN) && s.cells.filter((v) => v === QUEEN).length === p.size,
-  looksDone: (p, s) => s.cells.filter((v) => v === QUEEN).length === p.size,
+  looksDone: (p, s) =>
+    s.cells.filter((v) => v === QUEEN).length === p.size || (noRoom(p, s.cells) && t('There’s no room left for every queen. Try Check.')),
   mistakes: (p, s) =>
     s.cells.flatMap((v, i) => {
       const isQueen = p.solution[Math.floor(i / p.size)] === i % p.size;

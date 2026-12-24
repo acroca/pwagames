@@ -757,7 +757,9 @@ button.primary {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.pad-btn.done,
+.pad-btn.done {
+  opacity: 0.5;
+}
 .pad-btn.over {
   opacity: 0.35;
 }
@@ -1298,6 +1300,24 @@ button.primary {
   fill: var(--highlight);
 }
 
+.ex-back.ex-sea {
+  fill: #bfdbfe;
+}
+
+/* On a region's own colour the plain highlight hardly shows. */
+.ex-back.ex-tint.ex-hl {
+  fill: color-mix(in srgb, var(--accent) 34%, var(--surface));
+}
+@media (prefers-color-scheme: dark) {
+  .ex-back.ex-sea {
+    fill: #1e3a8a;
+  }
+
+  .ex-back.ex-tint.ex-hl {
+    fill: var(--highlight);
+  }
+}
+
 .ex-back.ex-dark {
   fill: var(--fill);
 }
@@ -1309,6 +1329,9 @@ button.primary {
 @media (prefers-color-scheme: dark) {
   .ex-back.ex-block {
     fill: #020617;
+  }
+  .ex-walled .ex-back:not(.ex-block, .ex-lit, .ex-bad) {
+    fill: #475569;
   }
 }
 .ex-on-block .ex-text {
@@ -1330,7 +1353,6 @@ button.primary {
 .ex-line,
 .ex-cross,
 .ex-ring,
-.ex-water,
 .ex-domino,
 .ex-island,
 .ex-pearl-white {
@@ -1434,6 +1456,10 @@ button.primary {
   stroke-width: 0.07;
 }
 
+.ex-cross.ex-cross-own {
+  stroke: var(--muted);
+}
+
 .ex-cross.ex-cross-small {
   stroke-width: 0.05;
 }
@@ -1478,9 +1504,8 @@ button.primary {
   stroke-width: 0.09;
 }
 
-.ex-water {
-  stroke: var(--accent);
-  stroke-width: 0.06;
+.ex-drop-of-sea {
+  fill: color-mix(in srgb, var(--accent) 60%, var(--surface));
 }
 
 .ex-island {

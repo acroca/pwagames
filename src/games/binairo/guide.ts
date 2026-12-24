@@ -2,7 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
-  aim: { en: 'As many 0s as 1s in every line, never three together.', es: 'Tantos 0 como 1 en cada línea, nunca tres seguidos.' },
+  aim: { en: 'As many 0s as 1s in every line, never three together, no two lines alike.', es: 'Tantos 0 como 1 por línea, nunca tres seguidos ni dos líneas iguales.' },
   goal: {
     en: 'Fill the grid with 0s and 1s following three simple rules.',
     es: 'Llena la cuadrícula con 0 y 1 siguiendo tres reglas sencillas.',
@@ -42,13 +42,13 @@ export const guide: RawGuide = {
   ],
   tips: {
     en: [
-      'Scan for pairs and for “x _ x” gaps first.',
+      'Scan for pairs and for “0 _ 0” gaps first.',
       'Count the 0s and 1s in each line: once half the line is one digit, all the other cells take the other digit.',
       'Keep the “no identical lines” rule for the end, on lines that are nearly complete.',
       'Easy puzzles need only the first two tips. On Medium and Hard they run dry: then find a line with few digits missing and go through the ways to complete it, ruling out any that leave three in a row or copy another line.',
     ],
     es: [
-      'Busca primero parejas y huecos del tipo «x _ x».',
+      'Busca primero parejas y huecos del tipo «0 _ 0».',
       'Cuenta los 0 y 1 de cada línea: cuando media línea ya es de un dígito, las demás casillas llevan el otro.',
       'Deja la regla de «sin líneas idénticas» para el final, con líneas casi completas.',
       'En los puzzles fáciles bastan los dos primeros consejos. En los medios y difíciles se agotan: busca entonces una línea a la que le falten pocos dígitos y prueba mentalmente las formas de completarla; descarta las que dejen tres seguidos o copien otra línea.',

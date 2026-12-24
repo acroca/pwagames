@@ -2,7 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
-  aim: { en: 'Each clue counts the buildings seen from there.', es: 'Cada pista cuenta los edificios que se ven desde ahí.' },
+  aim: { en: 'Fill in heights, no repeats in a line. Each clue says how many buildings you see from it.', es: 'Pon alturas sin repetir por línea. Cada pista dice cuántos edificios se ven desde ahí.' },
   goal: {
     en: 'Put a building in every square, shown by its height, so that from each edge you see as many buildings as its clue says.',
     es: 'Pon en cada casilla un edificio, indicado por su altura, de modo que desde cada borde se vean tantos edificios como dice su pista.',
@@ -24,12 +24,12 @@ export const guide: RawGuide = {
   controls: {
     en: [
       'Tap a square, then a number on the pad. Tap the same number again (or ⌫) to clear it.',
-      'Turn on Notes to pencil in possible heights.',
+      'Turn on Notes (✎) to jot down a square’s possible heights in small.',
       'Once a row or column is completely filled, its clues turn grey if they are right and red if they are wrong.',
     ],
     es: [
       'Toca una casilla y luego un número del teclado. Toca el mismo número otra vez (o ⌫) para borrarlo.',
-      'Activa Notas para anotar alturas posibles.',
+      'Activa Notas (✎) para apuntar en pequeño las alturas posibles de una casilla.',
       'Cuando una fila o columna está completa, sus pistas se ponen grises si son correctas y rojas si no lo son.',
     ],
   },
@@ -50,6 +50,7 @@ export const guide: RawGuide = {
       'A clue of 1 means the tallest building (N) is right next to the clue.',
       'A clue of N means the heights rise 1, 2, … N from that side.',
       'The tallest building is always visible, and it hides everything behind it. With a clue of 3, it can’t be in the first two squares.',
+      'The next tallest need room in front too: on a 5×5 with a clue of 4, the 5 can’t be in the first three squares, nor the 4 in the first two.',
       'With a clue of 2, the first building can’t be the tallest, otherwise you would see only one.',
       'Easy puzzles keep most of their clues, and on 4×4 and 5×5 reading them one by one is enough. Medium and Hard ones give fewer: come back to a clue every time its row or column changes and ask which arrangements still fit.',
     ],
@@ -57,6 +58,7 @@ export const guide: RawGuide = {
       'Una pista de 1 significa que el edificio más alto (N) está justo junto a la pista.',
       'Una pista de N significa que las alturas suben 1, 2, … N desde ese lado.',
       'El edificio más alto siempre se ve, y oculta todo lo que tiene detrás. Con una pista de 3, no puede estar en las dos primeras casillas.',
+      'Los siguientes en altura también necesitan sitio delante: en un 5×5 con una pista de 4, el 5 no puede estar en las tres primeras casillas ni el 4 en las dos primeras.',
       'Con una pista de 2, el primer edificio no puede ser el más alto; si lo fuera solo verías uno.',
       'Los puzzles fáciles conservan casi todas sus pistas, y en 4×4 y 5×5 basta con leerlas una a una. Los medios y difíciles dan menos: vuelve a cada pista cada vez que cambie su fila o columna y pregúntate qué disposiciones siguen siendo posibles.',
     ],

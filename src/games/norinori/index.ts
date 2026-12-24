@@ -11,6 +11,13 @@ const SHADED = MARKED;
 const DOT = RULED_OUT;
 const NAMES = ['empty', 'shaded', 'unshaded'];
 
+/** Two shaded squares in every region. */
+const twoEach = (regions: number[], cells: number[]): boolean => {
+  const count = new Map(regions.map((g) => [g, 0]));
+  cells.forEach((v, i) => v === SHADED && count.set(regions[i], count.get(regions[i])! + 1));
+  return [...count.values()].every((c) => c === 2);
+};
+
 export const norinori: GameModule<NorinoriPuzzle, MarkState> = {
   id: 'norinori',
   title: 'Norinori',
@@ -20,12 +27,7 @@ export const norinori: GameModule<NorinoriPuzzle, MarkState> = {
   defaultVariant: DEFAULT_VARIANT,
   variantAxes: sizeAxes(SIZES),
   ...markRules<NorinoriPuzzle>(),
-  // Two shaded squares in every region.
-  looksDone: (p, s) => {
-    const count = new Map(p.regions.map((g) => [g, 0]));
-    s.cells.forEach((v, i) => v === SHADED && count.set(p.regions[i], count.get(p.regions[i])! + 1));
-    return [...count.values()].every((c) => c === 2);
-  },
+  looksDone: (p, s) => twoEach(p.regions, s.cells),
 
   mount(ctx) {
     const { board } = ctx;
@@ -36,23 +38,29 @@ export const norinori: GameModule<NorinoriPuzzle, MarkState> = {
     board.append(regionWalls(n, regions));
     ctx.fit(n, n);
 
+    const beside = cells.map((_, i) => [i - n, i + n, i % n ? i - 1 : -1, i % n < n - 1 ? i + 1 : -1].filter((j) => j >= 0 && j < n * n));
+
     const render = () => {
       const s = ctx.state.cells;
       const perRegion = new Map<number, number>();
       s.forEach((v, i) => v === SHADED && perRegion.set(regions[i], (perRegion.get(regions[i]) ?? 0) + 1));
+      const partners = beside.map((js) => js.filter((j) => s[j] === SHADED));
+      const placed = twoEach(regions, s);
+      /** More than a domino, or a square alone with nowhere left for its other half. */
+      const misfit = (i: number): boolean =>
+        partners[i].length > 1 ||
+        partners[i].some((j) => partners[j].length > 1) ||
+        (!partners[i].length && (placed || beside[i].every((j) => s[j] === DOT)));
       cells.forEach((cell, i) => {
         const v = s[i];
-        const r = Math.floor(i / n);
-        const c = i % n;
-        const nb = [r > 0 && s[i - n], r < n - 1 && s[i + n], c > 0 && s[i - 1], c < n - 1 && s[i + 1]].filter((x) => x === SHADED).length;
         cell.classList.toggle('shaded', v === SHADED);
         cell.classList.toggle('dot', v === DOT);
-        cell.classList.toggle('clash', v === SHADED && (nb > 1 || (perRegion.get(regions[i]) ?? 0) > 2));
+        cell.classList.toggle('clash', v === SHADED && (misfit(i) || (perRegion.get(regions[i]) ?? 0) > 2));
         cell.classList.remove('wrong');
         cell.setAttribute('aria-label', `${cellName(n, i)}: ${t(NAMES[v])}`);
       });
     };
 
-    return mountMarks(ctx, { cells, hint: t('Tap: shade → dot → clear. Drag to paint.'), render });
+    return mountMarks(ctx, { cells, hint: t('Tap: shade → dot → clear. Drag to add dots.'), render, dragValue: DOT });
   },
 };

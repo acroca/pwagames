@@ -325,6 +325,9 @@ export const effort = (steps: number[]): number => steps[AT_LEAST] + 3 * (steps[
 export const HARD_EFFORT: Record<number, number> = { 7: 9, 9: 12, 11: 15 };
 export const HARD_JOINS = 2;
 
+/** "At least one bridge" steps a Medium puzzle of each size must need, so that it is never just an Easy one. */
+export const MEDIUM_STEPS: Record<number, number> = { 7: 1, 9: 2, 11: 2 };
+
 interface Level {
   /** Smallest share of the cells that are islands (a layout may have up to 0.07 more). */
   density: number;
@@ -338,12 +341,12 @@ interface Level {
 
 /**
  * What each difficulty asks of a puzzle. Easy has fewer islands and at every step one whose number settles all its
- * bridges. Medium takes any layout that needs nothing beyond "one way out". Hard has more islands and needs the
+ * bridges. Medium needs an "at least one bridge this way" step or two, and nothing beyond "one way out". Hard has more islands and needs the
  * "one group" rule several times, with numbers that settle little in between.
  */
 const LEVELS: Record<Difficulty, Level> = {
   e: { density: 0.17, maxLevel: AT_LEAST, wanted: (steps) => effort(steps) === 0, lean: -1 },
-  '': { density: 0.2, maxLevel: ONE_EXIT, wanted: () => true, lean: 0 },
+  '': { density: 0.2, maxLevel: ONE_EXIT, wanted: (steps, n) => steps[AT_LEAST] >= MEDIUM_STEPS[n], lean: 1 },
   h: {
     density: 0.22,
     maxLevel: CUT_OFF,

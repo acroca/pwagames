@@ -137,6 +137,7 @@ export const logicgrid: GameModule<LogicGridPuzzle, LogicGridState> = {
     }
     ctx.fit(n + LABEL, rowCount + 1);
 
+    const total = el('p', 'lg-total', t('{n} clues', { n: p.clues.length }));
     const list = el('div', 'lg-clues');
     const rows = p.clues.map((clue, at) => {
       const row = el('button', 'lg-clue');
@@ -151,8 +152,16 @@ export const logicgrid: GameModule<LogicGridPuzzle, LogicGridState> = {
       list.append(row);
       return row;
     });
-    const hint = el('p', 'hint', t('Tap: ✕ → ✓ → empty. Tap a clue to cross it off.'));
-    ctx.toolbar.append(list, hint);
+    const hint = el('p', 'hint', t('✕ → ✓ → empty. Tap a clue to cross it off.'));
+    ctx.toolbar.append(total, list, hint);
+    /** Fades the edges of the list that has more clues past them. */
+    const fade = () => {
+      list.classList.toggle('more-above', list.scrollTop > 2);
+      list.classList.toggle('more-below', list.scrollTop + list.clientHeight < list.scrollHeight - 2);
+    };
+    list.addEventListener('scroll', fade, { passive: true });
+    const resized = new ResizeObserver(fade);
+    resized.observe(list);
 
     /** The other squares of a square's row, and of its column within its category. */
     const peers = (i: number): number[] => {
@@ -197,6 +206,8 @@ export const logicgrid: GameModule<LogicGridPuzzle, LogicGridState> = {
         row.setAttribute('aria-pressed', String(!!done[at]));
       });
       hint.hidden = ctx.finished;
+      // On a short screen the goal shows where the hint goes until the first move (see the styles).
+      board.classList.toggle('untouched', !v.some(Boolean) && !done.some(Boolean));
     };
 
     // A tap cycles the square; a drag paints ✕ (or erases ✕ when it starts on one of the player's own).
@@ -240,7 +251,10 @@ export const logicgrid: GameModule<LogicGridPuzzle, LogicGridState> = {
       showMistakes(wrong) {
         for (const i of wrong) cells[i].classList.add('wrong');
       },
-      destroy: stop,
+      destroy() {
+        resized.disconnect();
+        stop();
+      },
     };
   },
 };

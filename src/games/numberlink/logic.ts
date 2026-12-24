@@ -322,3 +322,21 @@ export function joinTo({ size: n, ends }: Shape, d: Drawing, a: number, b: numbe
   }
   return { cells: d.cells, joins: [...joins, join] };
 }
+
+/** The cells joined to a number of their colour by lines, the numbers included. */
+function anchored({ size: n, ends }: Shape, d: Drawing): Set<number> {
+  const seen = new Set(ends.flatMap((v, i) => (v ? [i] : [])));
+  for (const i of seen) for (const e of d.joins) for (const c of joinCells(n, e)) if (c !== i && joinCells(n, e).includes(i)) seen.add(c);
+  return seen;
+}
+
+/**
+ * After drawing a path on to cell `at`: clears the cells of its colour that lines joined to a number in `before` and
+ * no longer do in `after`, which is the old path that the new one replaces.
+ */
+export function clearReplaced(p: Shape, before: Drawing, after: Drawing, at: number): Drawing {
+  if (before.joins.every((e) => after.joins.includes(e))) return after;
+  const still = anchored(p, after);
+  const old = [...anchored(p, before)].filter((i) => i !== at && !still.has(i) && before.cells[i] === after.cells[at]);
+  return old.reduce((d, i) => paintCell(p, d, i, 0), after);
+}

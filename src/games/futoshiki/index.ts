@@ -12,7 +12,7 @@ const GAP = 0.42;
 export const futoshiki: GameModule<FutoshikiPuzzle, PadState> = {
   id: 'futoshiki',
   title: 'Futoshiki',
-  blurb: 'A Latin square with greater-than and less-than signs between cells.',
+  blurb: 'Digits that never repeat in a row or column, with greater-than and less-than signs between cells.',
   icon: `<svg viewBox="0 0 30 30" fill="none" stroke="currentColor"><rect x="2" y="2" width="10" height="10" rx="2" stroke-width="1.6"/><rect x="18" y="2" width="10" height="10" rx="2" stroke-width="1.6"/><rect x="2" y="18" width="10" height="10" rx="2" stroke-width="1.6"/><rect x="18" y="18" width="10" height="10" rx="2" stroke-width="1.6"/><path d="M16.8 5l-3.6 2 3.6 2M5 13.4l2 3.2 2-3.2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><g fill="currentColor" stroke="none" font-family="system-ui,sans-serif" font-weight="700" font-size="7" text-anchor="middle"><text x="7" y="9.5">1</text><text x="23" y="25.5">3</text></g></svg>`,
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,

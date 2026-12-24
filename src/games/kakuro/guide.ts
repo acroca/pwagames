@@ -26,15 +26,17 @@ export const guide: RawGuide = {
   controls: {
     en: [
       'Tap a square, then a number on the pad. Tap the same number again (or ⌫) to clear it.',
-      'Turn on Notes to pencil in candidates.',
-      'When a run is full, its clue turns grey if it adds up and red if it doesn’t.',
-      'Under the board, the app lists the digits that fit the two runs of the selected square. “→ 10 in 2: 1+9, 2+8…” means the run across adds up to 10 in two squares, and which digits can do it, in any order. Those that clash with digits you already placed go last, crossed out. You can hide the list in New → Settings.',
+      'Turn on Notes (✎) to jot down a square’s possible digits in small.',
+      'Digits repeated in a run turn red. When a run is full, its clue turns grey if it’s right and red if it doesn’t add up.',
+      'Tap a clue to see its run and the combinations that fit it.',
+      'Under the board, the app lists the combinations for each of the two runs of the selected square. “→ 10 in 2: 1+9, 2+8…” means the run across adds up to 10 in two squares, and which digits can do it, in any order. Those that clash with digits you already placed go last, crossed out. You can hide the list in New → Settings.',
     ],
     es: [
       'Toca una casilla y luego un número del teclado. Toca el mismo número otra vez (o ⌫) para borrarlo.',
-      'Activa Notas para anotar candidatos.',
-      'Cuando un tramo está lleno, su pista se pone gris si la suma sale y roja si no.',
-      'Bajo el tablero, la app lista los dígitos que encajan en los dos tramos de la casilla seleccionada. «→ 10 en 2: 1+9, 2+8…» quiere decir que el tramo horizontal suma 10 en dos casillas, y con qué dígitos puede hacerlo, en cualquier orden. Los que chocan con dígitos ya colocados van al final, tachados. Puedes ocultar la lista en Nuevo → Ajustes.',
+      'Activa Notas (✎) para apuntar en pequeño los dígitos posibles de una casilla.',
+      'Los dígitos repetidos en un tramo salen en rojo. Cuando un tramo está lleno, su pista se pone gris si está bien y roja si no suma.',
+      'Toca una pista para ver su tramo y las combinaciones que le valen.',
+      'Bajo el tablero salen las combinaciones de cada uno de los dos tramos de la casilla seleccionada. «→ 10 en 2: 1+9, 2+8…» quiere decir que el tramo horizontal suma 10 en dos casillas, y con qué dígitos puede hacerlo, en cualquier orden. Los que chocan con dígitos ya colocados van al final, tachados. Puedes ocultar la lista en Nuevo → Ajustes.',
     ],
   },
   examples: [
@@ -53,14 +55,14 @@ export const guide: RawGuide = {
     en: [
       'Learn the sums with a single combination. Two squares: 3, 4, 16 and 17. Three squares: 6, 7, 23 and 24.',
       'A square belongs to two runs: only digits allowed by both are possible.',
-      'Long runs with very low or very high sums are as restricted as short ones: nine squares always hold 1 to 9.',
+      'Long runs with very low or very high sums also have few combinations: four squares that add up to 10 are always 1, 2, 3 and 4.',
       'Easy puzzles need only the first two tips, counting the digits already placed in each run.',
       'In Medium and Hard ones, note the candidates of every square. If a combination needs a digit that no longer fits in any square of the run, drop it and erase the candidates that only it allowed.',
     ],
     es: [
       'Aprende las sumas con una sola combinación. Dos casillas: 3, 4, 16 y 17. Tres casillas: 6, 7, 23 y 24.',
       'Una casilla pertenece a dos tramos: solo valen los dígitos permitidos por ambos.',
-      'Los tramos largos con sumas muy bajas o muy altas están tan limitados como los cortos: nueve casillas siempre llevan del 1 al 9.',
+      'Los tramos largos con sumas muy bajas o muy altas también tienen pocas combinaciones: cuatro casillas que suman 10 son siempre 1, 2, 3 y 4.',
       'En los puzzles fáciles basta con los dos primeros consejos, si cuentas los dígitos ya colocados en cada tramo.',
       'En los medios y difíciles, anota los candidatos de cada casilla. Si una combinación necesita un dígito que ya no cabe en ninguna casilla del tramo, descártala y borra los candidatos que solo valían para ella.',
     ],

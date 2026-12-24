@@ -9,14 +9,14 @@ export const guide: RawGuide = {
   },
   rules: {
     en: [
-      'The people are the columns. The rows come in groups (pets, sports, ages…) with as many items as there are people.',
+      'The people are the columns. The rows come in groups (pets, sports, ages…) with as many items as there are people. The size is people × rows: 4×8 is 4 people and 2 groups.',
       'In every group each person has exactly one item, and no two people have the same one: one ✓ in each column of the group and one in each row.',
       'Every clue is true.',
       '“Whoever has a dog” is one of the people, and you may not know which yet. A clue never compares someone with themselves: “Ana is older than whoever has a dog” also tells you the dog isn’t Ana’s.',
       '“Ana has a dog or a cat” means one of the two is hers; the other belongs to someone else.',
     ],
     es: [
-      'Las personas son las columnas. Las filas van en grupos (mascotas, deportes, edades…) con tantos elementos como personas.',
+      'Las personas son las columnas. Las filas van en grupos (mascotas, deportes, edades…) con tantos elementos como personas. El tamaño indica personas × filas: 4×8 son 4 personas y 2 grupos.',
       'En cada grupo cada persona tiene exactamente un elemento, y no hay dos personas con el mismo: un ✓ en cada columna del grupo y uno en cada fila.',
       'Todas las pistas son ciertas.',
       '«Quien tiene un perro» es una de las personas, y puede que aún no sepas cuál. Una pista nunca compara a alguien consigo mismo: «Ana es mayor que quien tiene un perro» también te dice que el perro no es de Ana.',
@@ -73,7 +73,7 @@ export const guide: RawGuide = {
       '“Whoever has a dog doesn’t play tennis” only helps once you know who has one of the two: then the other gets a ✕ for that person.',
       'With ages, look at the ends. Someone older than another person can’t be the youngest, and “one year older” rules out more: the two ages must be next to each other.',
       'When a row or a column of a group has a single empty square left, the ✓ goes there.',
-      'Easy puzzles come with two or three clues that simply say who has what, and a few passes over the clues solve them. Medium ones have one at most. Hard ones have none: they lean on what people don’t have, choices of two and ages, and you will go back over the clues many times.',
+      'Easy puzzles come with two or three clues that simply say who has what, and a few passes over the clues solve them. Medium ones have one at most (up to two in 5×5). Hard ones have none: they lean on what people don’t have, choices of two and ages, and you will go back over the clues many times.',
     ],
     es: [
       'Empieza por las pistas que nombran a una persona: ponen un ✓ o alguna ✕ en el cuadro enseguida.',
@@ -81,7 +81,7 @@ export const guide: RawGuide = {
       '«Quien tiene un perro no juega al tenis» solo ayuda cuando sabes quién tiene una de las dos cosas: entonces la otra lleva una ✕ para esa persona.',
       'Con las edades, mira los extremos. Quien es mayor que otra persona no puede ser el más joven, y «un año más» descarta todavía más: las dos edades tienen que ser seguidas.',
       'Cuando en una fila o una columna de un grupo queda una sola casilla libre, ahí va el ✓.',
-      'Los fáciles traen dos o tres pistas que dicen sin más quién tiene qué, y se resuelven con pocas pasadas por las pistas. Los medios traen una como mucho. Los difíciles no traen ninguna: se apoyan en lo que alguien no tiene, en elecciones entre dos y en edades, y hay que volver sobre las pistas muchas veces.',
+      'Los fáciles traen dos o tres pistas que dicen sin más quién tiene qué, y se resuelven con pocas pasadas por las pistas. Los medios traen una como mucho (en 5×5, hasta dos). Los difíciles no traen ninguna: se apoyan en lo que alguien no tiene, en elecciones entre dos y en edades, y hay que volver sobre las pistas muchas veces.',
     ],
   },
 };

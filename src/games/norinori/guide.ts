@@ -2,7 +2,7 @@ import { ex, type RawGuide } from '../../core/guideKit';
 
 /** The rules sheet for this game, in English and Spanish. */
 export const guide: RawGuide = {
-  aim: { en: 'Two shaded squares per region, always in pairs.', es: 'Dos sombreadas por región, siempre en parejas.' },
+  aim: { en: 'Two shaded squares per region, each touching just one other.', es: 'Dos sombreadas por región; cada una toca solo a otra.' },
   goal: {
     en: 'Shade squares in pairs (dominoes) so that every region ends up with exactly two shaded squares.',
     es: 'Sombrea casillas por parejas (dominós) para que cada región acabe con exactamente dos casillas sombreadas.',
@@ -24,12 +24,12 @@ export const guide: RawGuide = {
   controls: {
     en: [
       'Tap to cycle: shaded → dot → empty. A dot is your own mark for a square you know is not shaded.',
-      'Drag to fill several squares: from an empty one it puts what a tap would, and from a marked one it copies its mark. A drag only fills empty squares, so what you have already put stays.',
+      'Drag to put dots on several squares. Only empty squares change, so what you have already put stays.',
       'Shaded squares that break a rule turn red.',
     ],
     es: [
       'Toca para alternar: sombreada → punto → vacía. El punto es tu propia marca para una casilla que sabes que no se sombrea.',
-      'Arrastra para rellenar varias casillas: desde una vacía pone lo mismo que un toque, y desde una marcada copia su marca. Al arrastrar solo cambian las casillas vacías, así que no se borra lo que ya has puesto.',
+      'Arrastra para poner puntos en varias casillas. Solo cambian las vacías, así que no se borra lo que ya has puesto.',
       'Las casillas sombreadas que incumplen una regla se ponen rojas.',
     ],
   },
@@ -43,6 +43,11 @@ export const guide: RawGuide = {
       { grid: ['#! #! #!', '. . .'], regions: ['a a b', 'a b b'], mark: 'bad' },
       'Not allowed: three shaded squares in a line. The middle one touches two others, so this is not a domino.',
       'No permitido: tres casillas sombreadas en línea. La del medio toca a otras dos, así que esto no es un dominó.',
+    ),
+    ex(
+      { grid: ['#! #! .', '#! #! .'], regions: ['a a a', 'b b b'], mark: 'bad' },
+      'Not allowed: two dominoes touching side by side. Each region has its two squares, but dominoes can’t sit against each other.',
+      'No permitido: dos dominós que se tocan por un lado. Cada región tiene sus dos casillas, pero los dominós no pueden ir pegados.',
     ),
   ],
   tips: {

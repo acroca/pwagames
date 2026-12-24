@@ -27,6 +27,17 @@
   border-radius: 50%;
   background: color-mix(in srgb, var(--accent) 60%, var(--surface));
 }
+/* Revealed squares: a grey background, and stronger water. */
+.board-battleships .cell.given {
+  background: var(--given);
+}
+.board-battleships .cell.given.is-water {
+  background: color-mix(in srgb, var(--water) 45%, var(--given));
+}
+.board-battleships .cell.given.is-water::after {
+  width: 24%;
+  height: 24%;
+}
 .board-battleships .cell.clash .ship {
   background: var(--bad);
 }

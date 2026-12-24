@@ -11,12 +11,12 @@ export const guide: RawGuide = {
     en: [
       'Among the unshaded squares, a number may appear only once per row and once per column.',
       'Shaded squares can’t touch each other side by side (diagonally is fine).',
-      'All unshaded squares must stay connected in a single area.',
+      'All unshaded squares must stay connected side by side in a single area (diagonals don’t count).',
     ],
     es: [
       'Entre las casillas sin sombrear, un número solo puede aparecer una vez por fila y una vez por columna.',
       'Las casillas sombreadas no pueden tocarse por los lados (en diagonal sí).',
-      'Todas las casillas sin sombrear deben seguir conectadas en una única zona.',
+      'Todas las casillas sin sombrear deben seguir conectadas por los lados en una única zona (en diagonal no cuenta).',
     ],
   },
   controls: {

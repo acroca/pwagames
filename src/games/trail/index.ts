@@ -6,7 +6,7 @@ import { trackStrokes } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el, TEXT_DY } from '../../core/util';
 import { cellEdges, edgeCells, edgeCount } from '../masyu/logic';
-import { DEFAULT_VARIANT, SIZES, VARIANTS, type TrailPuzzle } from './logic';
+import { DEFAULT_VARIANT, pieceErrors, SIZES, VARIANTS, type TrailPuzzle } from './logic';
 import './style.css';
 
 export interface TrailState {
@@ -16,6 +16,8 @@ export interface TrailState {
 
 /** While dragging, a finger this close to a cell's centre (in cells) is on it: cutting a corner doesn't count. */
 const REACH = 0.4;
+/** Still, a cell passed this close to its centre joins the ones before and after it when a turn is cut short. */
+const BRUSH = 0.6;
 /** A finger that moved less than this (in cells) between going down and up has tapped. */
 const TAP_SLACK = 0.2;
 
@@ -41,7 +43,9 @@ export const trail: GameModule<TrailPuzzle, TrailState> = {
       at = next;
     }
     if (p.marks[[...seen].at(-1)!] !== p.count) return false;
-    return seen.size === p.size * p.size || t('The path has to go through every square.');
+    if (seen.size === p.size * p.size) return true;
+    const all = p.marks.every((_, i) => cellEdges(p.size, i).some((e) => e >= 0 && s.links[e]));
+    return t(all ? 'Every square has to be on the same path.' : 'The path has to go through every square.');
   },
   mistakes: (p, s) => s.links.flatMap((v, e) => (v && !p.links[e] ? [e] : [])),
   hasProgress: (_, s) => s.links.some(Boolean),
@@ -96,9 +100,10 @@ export const trail: GameModule<TrailPuzzle, TrailState> = {
         main[e] = 1;
         [prev, cur] = [cur, ends[e].find((c) => c !== cur)!];
       }
+      const wrongPieces = pieceErrors(ctx.puzzle, s);
       lineEls.forEach((ln, e) => ln.setAttribute('class', `ln${s[e] ? ' on' : ''}${main[e] ? ' main' : ''}`));
       cells.forEach((cell, i) => {
-        const bad = degree[i] > most(i) || outOfOrder[i] === 1;
+        const bad = degree[i] > most(i) || outOfOrder[i] === 1 || wrongPieces.has(i);
         cell.classList.toggle('on', degree[i] > 0);
         cell.classList.toggle('bad', bad);
         discEls[i]?.setAttribute('class', `disc${reached[i] && degree[i] ? ' reached' : ''}${bad ? ' bad' : ''}`);
@@ -121,6 +126,8 @@ export const trail: GameModule<TrailPuzzle, TrailState> = {
       stroke!.dirty = true;
       ctx.state.links[e] = v;
     };
+    /** The cells the finger has brushed past since the last one it was on. */
+    const brushed = new Set<number>();
     const hit = (_: HTMLElement, x: number, y: number): number | null => {
       const box = board.getBoundingClientRect();
       // Measured from the first cell: the board's border is outside its cells.
@@ -130,7 +137,11 @@ export const trail: GameModule<TrailPuzzle, TrailState> = {
       finger = [col, row];
       if (x < box.left || y < box.top || x > box.right || y > box.bottom) return null;
       const [c, r] = [Math.min(n - 1, Math.max(0, Math.floor(col))), Math.min(n - 1, Math.max(0, Math.floor(row)))];
-      if (stroke && Math.hypot(col - c - 0.5, row - r - 0.5) > REACH) return null;
+      const off = Math.hypot(col - c - 0.5, row - r - 0.5);
+      if (stroke && off > REACH) {
+        if (off < BRUSH) brushed.add(r * n + c);
+        return null;
+      }
       return r * n + c;
     };
     const stop = trackStrokes(
@@ -139,11 +150,16 @@ export const trail: GameModule<TrailPuzzle, TrailState> = {
         start(i) {
           if (ctx.finished) return false;
           const tip = around[i].filter((e) => ctx.state.links[e]).length === 1;
+          brushed.clear();
           stroke = { at: i, tip, paint: null, drawn: [], dirty: false, down: finger };
           return true;
         },
-        enter(i) {
+        enter: function enter(i) {
           if (!stroke) return;
+          const { at } = stroke;
+          const corner = [...brushed].find((c) => edgeBetween(at, c) >= 0 && edgeBetween(c, i) >= 0);
+          brushed.clear();
+          if (corner !== undefined && edgeBetween(at, i) < 0) enter(corner);
           const e = edgeBetween(stroke.at, i);
           stroke.at = i;
           // A jump to a cell that isn't next door draws nothing.

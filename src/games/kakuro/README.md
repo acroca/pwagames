@@ -22,9 +22,9 @@ The full rules shown to players, with examples, are in `guide.ts` (English and S
 A symmetric layout of runs is filled with random digits; runs the solver can't crack are refilled with
 low/high digits (fewer combinations) until per-run combination logic solves the whole grid. Easy must fall to
 what each sum allows given the digits already placed in its run (on 8×8 with runs of at most five cells);
-Medium is the above; Hard then has runs refilled for as long as the solve doesn't get shorter, until the
-solver has had to weigh the candidates of a run against each other at least 10 times (6×6) or 22 times (8×8),
-about twice a typical Medium.
+Medium and Hard then have runs refilled for as long as the solve doesn't get shorter, until the solver has had
+to weigh the candidates of a run against each other often enough: at least 2 times (6×6) or 3 times (8×8) for
+Medium, and 10 or 22 for Hard, about twice a typical Medium.
 
 ## Files
 

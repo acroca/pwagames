@@ -23,6 +23,9 @@
 .board-hitori .cell.shaded.clash {
   background: var(--bad);
 }
+.board-hitori .cell.shaded.clash .num {
+  opacity: 1;
+}
 .board-hitori .cell.twice .num {
   border-color: var(--bad);
   color: var(--bad);

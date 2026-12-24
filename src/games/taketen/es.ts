@@ -12,6 +12,7 @@ export const es: Record<string, string> = {
   'Another number is in the way, or they are not in line.': 'Hay otro número en medio o no están en línea.',
   'crossed out': 'tachada',
   '{n} numbers left': 'Quedan {n} números',
-  'No pairs left. Add the remaining numbers again, or undo.': 'No quedan parejas. Vuelve a añadir los números que quedan, o deshaz.',
-  'This pair can go, but no way to clear the whole sheet was found from here. You can undo some moves.': 'Esta pareja se puede tachar, pero desde aquí no se ha encontrado cómo vaciar la hoja. Puedes deshacer jugadas.',
+  'No pairs left. Undo and try another order, or add a copy of the remaining numbers at the end.':
+    'No quedan parejas. Deshaz y prueba otro orden, o añade al final una copia de los que quedan.',
+  'A valid pair, but I see no way to clear the sheet from here. Try undoing.': 'Pareja válida, pero no veo cómo vaciar la hoja desde aquí. Prueba a deshacer.',
 };

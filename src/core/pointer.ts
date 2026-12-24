@@ -94,6 +94,8 @@ export function cyclePaint(opts: {
   put?(i: number, v: number): void;
   /** What a drag paints, in games where a row of the first tap's value would always be wrong (bulbs, tents). */
   dragValue?: number;
+  /** What a drag paints when it sets off from a locked cell that holds nothing itself (an island's number). */
+  lockedDragValue?: number;
   checkpoint(): void;
   /** Some cells changed (render them). */
   changed(): void;
@@ -110,8 +112,10 @@ export function cyclePaint(opts: {
   return trackStrokes(opts.board, {
     start(i) {
       const locked = opts.locked(i);
-      // A drag that paints a fixed value may set off from anywhere: from a number, say, to dot what it sees.
-      if (!opts.canEdit() || (locked && opts.dragValue === undefined)) return false;
+      // A drag may set off from a locked cell, to copy what it holds or, when what a drag paints is fixed, to dot what
+      // a number sees, say.
+      const fromLocked = opts.cells()[i] !== opts.empty || (opts.dragValue ?? opts.lockedDragValue) !== undefined;
+      if (!opts.canEdit() || (locked && !fromLocked)) return false;
       stroke = { start: i, before: [...opts.cells()], paint: null };
       if (!locked) put(i, opts.next(opts.cells()[i]));
       opts.changed();
@@ -123,7 +127,8 @@ export function cyclePaint(opts: {
         // Not a tap after all: take back what the tap had done.
         restore(stroke.before);
         const first = stroke.before[stroke.start];
-        stroke.paint = opts.dragValue ?? (first === opts.empty ? opts.next(first) : first);
+        const fixed = opts.dragValue ?? (opts.locked(stroke.start) && first === opts.empty ? opts.lockedDragValue : undefined);
+        stroke.paint = fixed ?? (first === opts.empty ? opts.next(first) : first);
         fill(stroke.start);
       }
       fill(i);

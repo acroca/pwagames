@@ -10,6 +10,7 @@ import {
   generate,
   HARD_EFFORT,
   HARD_JOINS,
+  MEDIUM_STEPS,
   ONE_EXIT,
   SETTLED,
   SIZES,
@@ -49,10 +50,10 @@ describe('generate', () => {
     expect(generate('7h', 3).variant).toBe('7h');
   });
 
-  it('keeps the Medium puzzles of before there were difficulties', () => {
+  it('makes the same Medium puzzle for a seed, as the daily challenge needs', () => {
     const p = generate('7', 1);
-    expect(p.cells).toEqual([0, 4, 6, 9, 12, 26, 28, 30, 32, 34, 42, 46]);
-    expect(p.numbers).toEqual([3, 4, 4, 3, 4, 2, 4, 2, 2, 2, 4, 4]);
+    expect(p.cells).toEqual([0, 2, 4, 6, 14, 18, 27, 28, 30, 32, 44, 46, 48]);
+    expect(p.numbers).toEqual([2, 3, 5, 3, 1, 3, 1, 1, 5, 5, 1, 4, 2]);
   });
 
   for (const { id } of VARIANTS) {
@@ -72,14 +73,18 @@ describe('generate', () => {
         expect(validate(p, p.solution)).toBe(true);
         const { solved, bridges, steps } = solveLogic(p);
         expect({ solved, bridges }).toEqual({ solved: true, bridges: p.solution });
-        // Easy: some island's number always settles its bridges. Medium: never the "cut off" rule.
+        // Easy: some island's number always settles its bridges. Medium: at some point none does, and never the
+        // "cut off" rule.
         // Hard: the "one group" rule several times, and not solvable without it.
         if (id.endsWith('e')) expect(steps).toEqual([0, 0, 0, 0]);
         else if (id.endsWith('h')) {
           expect(steps[ONE_EXIT] + steps[CUT_OFF]).toBeGreaterThanOrEqual(HARD_JOINS);
           expect(effort(steps)).toBeGreaterThanOrEqual(HARD_EFFORT[n]);
           expect(solveLogic(p, AT_LEAST).solved).toBe(false);
-        } else expect(steps[CUT_OFF]).toBe(0);
+        } else {
+          expect(steps[AT_LEAST]).toBeGreaterThanOrEqual(MEDIUM_STEPS[n]);
+          expect(steps[CUT_OFF]).toBe(0);
+        }
         expect(p.cells.length).toBeGreaterThanOrEqual(Math.round(n * n * density));
         expect(p.cells.length).toBeLessThanOrEqual(Math.round(n * n * (density + 0.07)));
       }

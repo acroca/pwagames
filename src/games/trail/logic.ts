@@ -213,3 +213,38 @@ export function generate(variant: string, seed: number): TrailPuzzle {
     if (best.lookaheads >= HARD[size].lookaheads || (++tries >= HARD[size].tries && best.lookaheads > 0)) return best.p;
   }
 }
+
+/**
+ * What can already be told wrong in the pieces drawn apart from 1, whichever way they run: numbers that meet along a
+ * piece without following on from each other, and every cell of a closed loop.
+ */
+export function pieceErrors({ size: n, marks }: Pick<TrailPuzzle, 'size' | 'marks'>, links: number[]): Set<number> {
+  const out = new Set<number>();
+  const joined = marks.map((_, i) => cellEdges(n, i).filter((e) => e >= 0 && links[e]).map((e) => edgeCells(n, e).find((c) => c !== i)!));
+  const seen = new Set<number>();
+  const follow = (start: number): number[] => {
+    const piece = new Set([start]);
+    for (const i of piece) for (const j of joined[i]) piece.add(j);
+    piece.forEach((i) => seen.add(i));
+    return [...piece];
+  };
+  // From the ends first, which gives the cells of a plain piece in order.
+  const starts = joined.flatMap((js, i) => (js.length === 1 ? [i] : []));
+  for (const start of starts) {
+    if (seen.has(start)) continue;
+    const piece = follow(start);
+    if (piece.some((i) => joined[i].length > 2 || marks[i] === 1)) continue;
+    const numbered = piece.filter((i) => marks[i]);
+    numbered.slice(1).forEach((b, k) => {
+      const a = numbered[k];
+      if (Math.abs(marks[a] - marks[b]) !== 1) out.add(a).add(b);
+    });
+  }
+  // What is left with lines and no end goes round.
+  joined.forEach((js, i) => {
+    if (!js.length || seen.has(i)) return;
+    const piece = follow(i);
+    if (piece.every((c) => joined[c].length === 2)) piece.forEach((c) => out.add(c));
+  });
+  return out;
+}

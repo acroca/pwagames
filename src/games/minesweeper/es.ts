@@ -8,6 +8,9 @@ export const es: Record<string, string> = {
   'hidden': 'oculta',
   'mine': 'mina',
   'flagged': 'con bandera',
-  '💣 {n} left · long-press for the other tool': '💣 {n} restantes · mantén pulsado para la otra herramienta',
+  '💣 {n} to flag · hold to flag': '💣 {n} por marcar · mantén pulsado: bandera',
+  '💣 {n} to flag · hold to open': '💣 {n} por marcar · mantén pulsado: abrir',
+  'One flag too many': 'Sobra una bandera',
+  '{n} flags too many': 'Sobran {n} banderas',
   'Tap any cell to start — the first tap is always safe.': 'Toca cualquier casilla para empezar: el primer toque siempre es seguro.',
 };

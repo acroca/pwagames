@@ -200,10 +200,10 @@ describe('generate', () => {
   // Per variant: the longest run allowed and how often the solver must have weighed candidates.
   const limits: Record<string, { maxRun: number; minSteps: number }> = {
     '6e': { maxRun: 4, minSteps: 0 },
-    '6': { maxRun: 4, minSteps: 0 },
+    '6': { maxRun: 4, minSteps: 2 },
     '6h': { maxRun: 4, minSteps: 10 },
     '8e': { maxRun: 5, minSteps: 0 },
-    '8': { maxRun: 6, minSteps: 0 },
+    '8': { maxRun: 6, minSteps: 3 },
     '8h': { maxRun: 6, minSteps: 22 },
   };
   /** Steps per puzzle over the seeds of each variant, collected by the tests below. */

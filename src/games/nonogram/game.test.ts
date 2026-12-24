@@ -30,6 +30,15 @@ describe('Stroke', () => {
     expect(cells.slice(4)).toEqual(new Array(12).fill(BLANK));
   });
 
+  it('gives back the cells a drag has gone back over, and only those it changed', () => {
+    const cells = blank(5);
+    cells[2] = CROSS;
+    const stroke = new Stroke(5, 0, 0, cells, FILL);
+    for (const c of [0, 1, 2, 3, 4]) stroke.apply(cells, 0, c);
+    expect(stroke.apply(cells, 0, 1).sort()).toEqual([3, 4]);
+    expect(cells.slice(0, 5)).toEqual([FILL, FILL, CROSS, BLANK, BLANK]);
+  });
+
   it('drags vertically', () => {
     const cells = blank(3);
     const stroke = new Stroke(3, 0, 1, cells, CROSS);

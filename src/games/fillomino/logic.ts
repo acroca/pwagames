@@ -193,15 +193,17 @@ function randomGrid(rng: Rng, n: number, max: number): number[] {
   }
 }
 
-/** Hard, by size: the lookaheads a puzzle needs at least. Medium needs at most half as many. */
+/** Hard, by size: the lookaheads a puzzle needs at least. */
 export const HARD: Record<string, number> = { '5': 22, '6': 38, '8': 70 };
+/** Medium, by size: the lookaheads a puzzle needs at most. It needs at least one. */
+export const MEDIUM: Record<string, number> = { '5': 11, '6': 8, '8': 35 };
 /** A grid is thinned this many times before moving on to another: some grids never give what Hard asks for. */
 const GRID_TRIES = 3;
 
 /**
  * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
  * Numbers are taken away in random order while the grid stays solvable: Easy by plain deductions only; Medium by
- * plain deductions and then, for the numbers still there, with some lookahead (at most half of what Hard asks for),
+ * plain deductions and then, for the numbers still there, with some lookahead (at most `MEDIUM` times),
  * and the plain deductions must not solve the result; Hard with lookahead from the start, which leans on it more,
  * and the result must need it at least `HARD` times. A thinning that misses its level is thrown away and the grid
  * thinned again, in another order. There is no search for a second solution at the end: a grid `solveLogic`
@@ -212,7 +214,7 @@ export function generate(variant: string, seed: number): FillominoPuzzle {
   const { size: n, max } = SIZES.find((x) => x.id === size)!;
   const rng = mulberry32(seed);
   // The lookaheads a grid may come to need while it is thinned.
-  const most = difficulty === 'h' ? Infinity : HARD[size] / 2;
+  const most = difficulty === 'h' ? Infinity : MEDIUM[size];
   let solution = randomGrid(rng, n, max);
   for (let tries = 1; ; tries++) {
     const givens = solution.slice();

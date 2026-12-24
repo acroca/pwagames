@@ -23,7 +23,8 @@ Islands are grown by shooting a straight bridge from a random island to a new on
 touching another island), then extra bridges are added between facing islands; numbers are the resulting
 bridge counts. Puzzles are kept when a solver using island counts, crossing exclusion and "no closed group /
 only one way out" connectivity solves them. Easy has fewer islands and always one whose number settles all its
-bridges at once. Medium may also need "at least one bridge this way". Hard has more islands and is redrawn
+bridges at once. Medium also needs "at least one bridge this way", once on 7×7 and at
+least twice on the bigger grids. Hard has more islands and is redrawn
 until it needs the rule that a bridge may not complete a group and cut it off from the rest at least twice,
 with many "at least one" steps in between.
 

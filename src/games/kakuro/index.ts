@@ -1,5 +1,6 @@
 import { sizeAxes } from '../../core/difficulty';
 import { comboRow, showCombos } from '../../core/combos';
+import { cellAt } from '../../core/pointer';
 import { mountPad, newPadState, padFull, padMistakes, padProgress, padSolved, padValidSave, type PadState } from '../../core/numpad';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
@@ -93,7 +94,9 @@ export const kakuro: GameModule<KakuroPuzzle, PadState> = {
     const peers = (i: number) =>
       (peerCache[i] ??= [...new Set(runsOf[i].flatMap((run) => run.cells))].filter((j) => j !== i));
 
-    return mountPad({
+    /** The runs of the clue the player tapped, shown until a white square is selected. */
+    let tapped: Run[] = [];
+    const pad = mountPad({
       ctx,
       cells,
       max: 9,
@@ -101,10 +104,28 @@ export const kakuro: GameModule<KakuroPuzzle, PadState> = {
       peers,
       onChange(selected) {
         markClues();
+        if (selected !== null) tapped = [];
+        for (const run of tapped) for (const i of run.cells) cells[i]!.classList.add('rel');
         combos.hidden = !ctx.setting('combos');
-        const mine = selected === null || combos.hidden ? [] : [...runsOf[selected]].sort((a, b) => a.dir.localeCompare(b.dir));
-        showCombos(combos, mine.map(describe));
+        const shown = combos.hidden ? [] : selected === null ? tapped : runsOf[selected];
+        showCombos(combos, [...shown].sort((a, b) => a.dir.localeCompare(b.dir)).map(describe));
       },
     });
+    const tapClue = (e: PointerEvent) => {
+      if (!e.isPrimary || e.button !== 0 || ctx.finished) return;
+      const i = cellAt(board, e.clientX, e.clientY);
+      const mine = allRuns.filter((run) => run.clue === i);
+      if (!mine.length) return;
+      tapped = mine;
+      pad.deselect();
+    };
+    board.addEventListener('pointerdown', tapClue);
+    return {
+      ...pad,
+      destroy() {
+        board.removeEventListener('pointerdown', tapClue);
+        pad.destroy();
+      },
+    };
   },
 };

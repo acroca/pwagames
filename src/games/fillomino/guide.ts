@@ -9,14 +9,14 @@ export const guide: RawGuide = {
   },
   rules: {
     en: [
-      'Every square gets a number.',
+      'Every square gets a number, no higher than the highest on the pad.',
       'Equal numbers that touch side by side form a group, and the size of a group must be the number written in it.',
       'So a 1 is alone, a 2 is part of a pair, a 3 belongs to a group of three, and so on.',
       'Two different groups of the same size can’t touch side by side: they would merge into one group that is too big.',
       'A group can contain several given numbers, or none at all.',
     ],
     es: [
-      'Cada casilla lleva un número.',
+      'Cada casilla lleva un número, como mucho el más alto del teclado.',
       'Los números iguales que se tocan por los lados forman un grupo, y el tamaño de un grupo debe ser el número escrito en él.',
       'Así, un 1 está solo, un 2 forma pareja, un 3 pertenece a un grupo de tres, y así sucesivamente.',
       'Dos grupos distintos del mismo tamaño no pueden tocarse por los lados: se fundirían en un grupo demasiado grande.',
@@ -26,13 +26,13 @@ export const guide: RawGuide = {
   controls: {
     en: [
       'Tap a square, then a number on the pad. Tap the same number again (or ⌫) to clear it.',
-      'Turn on Notes to pencil in candidates.',
-      'Equal neighbours join up, and a thick line separates different numbers, so groups show up as shapes. A complete group turns green; one that is too big turns red.',
+      'Turn on Notes (✎) to jot down a square’s possible digits in small.',
+      'Equal neighbours join up, and a thick line separates different numbers, so groups show up as shapes. A complete group turns green; one that is too big, or closed in before reaching its size, turns red.',
     ],
     es: [
       'Toca una casilla y luego un número del teclado. Toca el mismo número otra vez (o ⌫) para borrarlo.',
-      'Activa Notas para anotar candidatos.',
-      'Las vecinas iguales se unen y una línea gruesa separa los números distintos, así que los grupos se ven como formas. Un grupo completo se pone verde; uno demasiado grande, rojo.',
+      'Activa Notas (✎) para apuntar en pequeño los dígitos posibles de una casilla.',
+      'Las vecinas iguales se unen y una línea gruesa separa los números distintos, así que los grupos se ven como formas. Un grupo completo se pone verde; uno demasiado grande, o encerrado sin llegar a su tamaño, rojo.',
     ],
   },
   examples: [

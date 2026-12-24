@@ -22,7 +22,7 @@ The grid is cut into random polyominoes (equal-sized neighbours are rejected) an
 size; numbers are then removed in random order, first while plain deductions (group capacity, closed groups,
 forced growth) still solve it, then again allowing one-step lookahead. Easy stops after the first pass, so
 group capacity, closed groups and forced growth are enough; Medium is both passes, with the second held to at
-most half the lookaheads Hard starts at, and it always needs at least one; Hard allows lookahead from the
+most 11, 8 or 35 lookaheads (5×5, 6×6, 8×8), and it always needs at least one; Hard allows lookahead from the
 first removal and keeps only a thinning on which the plain deductions get stuck at least 22, 38 or 70 times
 (5×5, 6×6, 8×8). A thinning that misses its level is redone in another order, on a new grid after every third
 miss.

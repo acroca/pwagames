@@ -147,6 +147,9 @@ const SHADE_SPAN = 0.08;
 /** Easy gets back one number for every two it can't do without, so there is always more than one place to go on. */
 const EASY_SPARE = 0.5;
 
+/** Medium, by size: the most lookaheads a grid may need. It needs at least one. */
+export const MEDIUM: Record<string, number> = { '5': 3, '7': 5, '9': 8 };
+
 /** Hard, by size: the lookaheads a grid must need, and how many grids to try before settling for the best seen. */
 const HARD: Record<string, { lookaheads: number; tries: number }> = {
   '5': { lookaheads: 5, tries: 16 },
@@ -157,12 +160,14 @@ const HARD: Record<string, { lookaheads: number; tries: number }> = {
 /**
  * Generates a puzzle with a unique solution that `solveLogic` solves completely. Deterministic per (variant, seed).
  * Numbers are dropped in random order while the grid stays solvable: by plain deductions for Easy, with lookahead
- * for Medium and Hard. Hard keeps trying shadings until one needs lookahead often enough.
+ * for Medium and Hard. Medium keeps the numbers that would make it need lookahead more often than `MEDIUM`, and Hard
+ * keeps trying shadings until one needs it often enough.
  */
 export function generate(variant: string, seed: number): KuromasuPuzzle {
   const { size, difficulty } = splitVariant(variant, SIZES, DEFAULT_VARIANT);
   const n = Number(size);
   const lookahead = difficulty !== 'e';
+  const cap = difficulty === '' ? MEDIUM[size] : Infinity;
   const rng = mulberry32(seed);
   let best: KuromasuPuzzle | undefined;
   let most = -1;
@@ -175,15 +180,20 @@ export function generate(variant: string, seed: number): KuromasuPuzzle {
     for (const i of shuffle(rng, Array.from({ length: n * n }, (_, k) => k))) {
       if (!clues[i]) continue;
       clues[i] = 0;
-      if (!solveLogic(p, lookahead).solved) clues[i] = all[i];
+      const { solved, lookaheads } = solveLogic(p, lookahead);
+      if (!solved || lookaheads > cap) clues[i] = all[i];
     }
     if (difficulty === 'e') {
       const dropped = shuffle(rng, clues.flatMap((k, i) => (k || solution[i] ? [] : [i])));
       for (const i of dropped.slice(0, Math.round(clues.filter(Boolean).length * EASY_SPARE))) clues[i] = all[i];
     }
     if (countSolutions(p) !== 1) continue;
-    if (difficulty !== 'h') return p;
+    if (difficulty === 'e') return p;
     const { lookaheads } = solveLogic(p);
+    if (difficulty === '') {
+      if (lookaheads > 0) return p;
+      continue;
+    }
     if (lookaheads > most) [best, most] = [p, lookaheads];
     if (most >= HARD[size].lookaheads || ++tries === HARD[size].tries) return best!;
   }

@@ -82,7 +82,7 @@ export const minesweeper: GameModule<MinesweeperPuzzle, MinesweeperState> = {
     ctx.fit(w, h);
 
     let tool: Tool = 'open';
-    const info = el('p', 'hint');
+    const info = el('p', 'hint minesweeper-info');
     const toolBtns = (['open', 'flag'] as Tool[]).map((t) => {
       const btn = el('button', 'tool', tr(t === 'open' ? 'Open' : 'Flag'));
       btn.type = 'button';
@@ -99,7 +99,14 @@ export const minesweeper: GameModule<MinesweeperPuzzle, MinesweeperState> = {
     bar.setAttribute('aria-label', tr('Tool'));
     bar.append(...toolBtns.map((b) => b.btn));
     ctx.toolbar.append(info, bar);
-    const renderTools = () => toolBtns.forEach(({ t, btn }) => btn.setAttribute('aria-pressed', String(t === tool)));
+    const renderTools = () => {
+      toolBtns.forEach(({ t, btn }) => btn.setAttribute('aria-pressed', String(t === tool)));
+      const n = mineTotal(ctx.puzzle) - ctx.state.flags.filter(Boolean).length;
+      info.hidden = ctx.finished;
+      if (ctx.puzzle.start < 0) info.textContent = tr('Tap any cell to start — the first tap is always safe.');
+      else if (n < 0) info.textContent = n === -1 ? tr('One flag too many') : tr('{n} flags too many', { n: -n });
+      else info.textContent = tr(tool === 'open' ? '💣 {n} to flag · hold to flag' : '💣 {n} to flag · hold to open', { n });
+    };
 
     const render = () => {
       const p = ctx.puzzle;
@@ -127,10 +134,6 @@ export const minesweeper: GameModule<MinesweeperPuzzle, MinesweeperState> = {
         if (cell.textContent !== text) cell.textContent = text;
         cell.setAttribute('aria-label', `${cellName(w, i)}: ${tr(label)}`);
       });
-      const flags = s.flags.filter(Boolean).length;
-      info.textContent = started
-        ? tr('💣 {n} left · long-press for the other tool', { n: mineTotal(p) - flags })
-        : tr('Tap any cell to start — the first tap is always safe.');
       renderTools();
     };
 

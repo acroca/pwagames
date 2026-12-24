@@ -58,3 +58,11 @@
   transform-box: fill-box;
   transform-origin: center;
 }
+@media (prefers-color-scheme: dark) {
+  .board-trail .cell.bad {
+    background: color-mix(in srgb, var(--bad) 45%, var(--surface));
+  }
+  .board-trail .ln.on:not(.main, .wrong) {
+    stroke: color-mix(in srgb, var(--accent) 60%, var(--surface));
+  }
+}

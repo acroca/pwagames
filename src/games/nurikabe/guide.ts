@@ -24,8 +24,8 @@ export const guide: RawGuide = {
     ],
   },
   controls: {
-    en: ['Tap to cycle: empty → sea → dot (island) → empty.', 'Drag to fill several squares: from an empty one it puts what a tap would, and from a marked one it copies its mark. A drag only fills empty squares, so what you have already put stays.', 'A 2×2 block of sea turns red.'],
-    es: ['Toca para alternar: vacía → mar → punto (isla) → vacía.', 'Arrastra para rellenar varias casillas: desde una vacía pone lo mismo que un toque, y desde una marcada copia su marca. Al arrastrar solo cambian las casillas vacías, así que no se borra lo que ya has puesto.', 'Un bloque de 2×2 de mar se pone rojo.'],
+    en: ['Tap to cycle: empty → sea → dot (island) → empty.', 'Drag to fill several squares: from an empty one it puts what a tap would, and from a marked one it copies its mark. A drag only fills empty squares, so what you have already put stays. Starting from a number, it puts dots.', 'Dots are only an aid: painting all the sea is enough.', 'A 2×2 block of sea turns red, and so does a number whose island is too big or holds another number.'],
+    es: ['Toca para alternar: vacía → mar → punto (isla) → vacía.', 'Arrastra para rellenar varias casillas: desde una vacía pone lo mismo que un toque, y desde una marcada copia su marca. Al arrastrar solo cambian las casillas vacías, así que no se borra lo que ya has puesto. Si empiezas en un número, pone puntos.', 'Los puntos son una ayuda: basta con pintar todo el mar.', 'Un bloque de 2×2 de mar se pone rojo, y también un número cuya isla es demasiado grande o tiene otro número.'],
   },
   examples: [
     ex(

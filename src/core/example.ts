@@ -59,6 +59,12 @@ function drawGlyph(out: SVGElement, cell: Cell, cx: number, cy: number) {
       out.append(svg('path', 'ex-cross', { d: `M${cx - d} ${cy - d}L${cx + d} ${cy + d}M${cx + d} ${cy - d}L${cx - d} ${cy + d}` }));
       return;
     }
+    case ':blocked': {
+      // The player's own ✕, grey like on the Nonogram board, where red is kept for mistakes.
+      const d = 0.2;
+      out.append(svg('path', 'ex-cross ex-cross-own', { d: `M${cx - d} ${cy - d}L${cx + d} ${cy + d}M${cx + d} ${cy - d}L${cx - d} ${cy + d}` }));
+      return;
+    }
     case ':dot':
       out.append(svg('circle', 'ex-dot', { cx, cy, r: 0.09 }));
       return;
@@ -78,7 +84,7 @@ function drawGlyph(out: SVGElement, cell: Cell, cx: number, cy: number) {
       out.append(svg('circle', 'ex-pearl-black', { cx, cy, r: 0.3 }));
       return;
     case ':water':
-      out.append(svg('path', 'ex-water', { d: `M${cx - 0.22} ${cy}q0.11 -0.14 0.22 0t0.22 0` }));
+      out.append(svg('circle', 'ex-drop-of-sea', { cx, cy, r: 0.07 }));
       return;
     case ':ship':
       out.append(svg('rect', 'ex-ship', { x: cx - 0.36, y: cy - 0.36, width: 0.72, height: 0.72 }));
@@ -181,6 +187,8 @@ export function renderExample(e: Example): SVGElement {
     'aria-label': e.caption,
   });
   root.style.setProperty('--cols', String(cols + 2 * pad));
+  // Light Up's board, whose squares are paler than the walls by night.
+  if (cells.some((row) => row.some((c) => c.flags.has('block')))) root.classList.add('ex-walled');
 
   const at = (x: number, y: number): Cell | undefined => cells[y]?.[x];
   const inBoard = (x: number, y: number) => at(x, y)?.kind === 'cell';
@@ -220,6 +228,7 @@ export function renderExample(e: Example): SVGElement {
         }
         const stone = cell.flags.has('dark') && back.classList.contains('ex-tint');
         for (const f of cell.flags) if (!stone) back.classList.add(`ex-${f}`);
+        if (cell.text === ':water') back.classList.add('ex-sea');
         backs.append(back);
         // On a tinted region a shaded square is drawn inset, so the region's colour and walls stay visible.
         if (stone) {
