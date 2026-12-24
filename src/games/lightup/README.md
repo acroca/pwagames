@@ -8,8 +8,8 @@ the generator change, update it in the same pull request.
 
 ## Rules
 
-Place bulbs so every white cell is lit. A bulb shines along its row and column until a wall, bulbs never light
-each other, and a number on a wall says how many bulbs touch it.
+Place bulbs so every cell that isn't a wall is lit. A bulb shines along its row and column until a wall, bulbs
+never light each other, and a number on a wall says how many bulbs touch it.
 
 The full rules shown to players, with examples, are in `guide.ts` (English and Spanish).
 
