@@ -1,4 +1,4 @@
-import { trackPlay } from './analytics';
+import { trackDailySolve, trackPlay } from './analytics';
 import { dailyNumber, dailySeed, hintsText, shareText } from './daily';
 import { DAILY_DIR } from '../pages/dirs';
 import { cancelGeneration, generatePuzzle, preparePuzzle, takePrepared } from './generate';
@@ -280,7 +280,10 @@ export class GameScreen {
     if (!this.finished) {
       session.solved = game.isSolved(session.puzzle, session.state);
       session.lost = !session.solved && !!game.isLost?.(session.puzzle, session.state);
-      if (session.solved) this.recordWin();
+      if (session.solved) {
+        this.recordWin();
+        if (this.daily && session.day) trackDailySolve(game.id, session.day);
+      }
     }
     this.setStatus('');
     this.view?.render();
