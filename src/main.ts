@@ -12,7 +12,7 @@ import { GAMES } from './games/registry';
 import { initInstall } from './core/install';
 import { initShare } from './core/share';
 import { initNews } from './core/news';
-import { identifyInstall, trackGame } from './core/analytics';
+import { identifyInstall, trackDailyOpen, trackGame } from './core/analytics';
 import { blockEdgeSwipe } from './core/edgeswipe';
 import { PAGES_DIR } from './pages/dirs';
 
@@ -253,6 +253,7 @@ function route() {
     menuScreen.hidden = true;
     screen.open(game, daily);
     trackGame(game.id);
+    if (daily) trackDailyOpen(game.id, dailyNumber());
   } else {
     screen.close();
     document.title = t('Logic Puzzles');

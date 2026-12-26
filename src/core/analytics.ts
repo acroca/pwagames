@@ -32,10 +32,10 @@ export function identifyInstall() {
   }
 }
 
-function track(event: string, game: string) {
+function track(event: string, data: Record<string, string>) {
   const send = () => {
     try {
-      (window as { umami?: Umami }).umami?.track?.(event, { game });
+      (window as { umami?: Umami }).umami?.track?.(event, data);
     } catch {
       // Analytics must never affect the game.
     }
@@ -47,10 +47,20 @@ function track(event: string, game: string) {
 
 /** Count one "game opened" event. */
 export function trackGame(id: string) {
-  track('game-open', id);
+  track('game-open', { game: id });
 }
 
 /** Count one "new puzzle started" event (not restarts or resumed puzzles). Every one is counted. */
 export function trackPlay(id: string) {
-  track('play', id);
+  track('play', { game: id });
+}
+
+/** Count one opening of the daily challenge, every time it is opened, with its game and day number. */
+export function trackDailyOpen(id: string, day: number) {
+  track('daily-open', { game: id, day: String(day) });
+}
+
+/** Count the daily challenge solved, once, when the last move solves it, with its game and day number. */
+export function trackDailySolve(id: string, day: number) {
+  track('daily-solve', { game: id, day: String(day) });
 }
