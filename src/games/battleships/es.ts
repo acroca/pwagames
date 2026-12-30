@@ -6,6 +6,7 @@ export const es: Record<string, string> = {
   'Fleet': 'Flota',
   'Tap: water → ship → clear. Drag to add water or extend a ship.': 'Toca: agua → barco → borrar. Arrastra para poner agua o alargar un barco.',
   'The numbers fit but the fleet doesn’t: compare your ships with the list.': 'Los números cuadran, pero la flota no: compara tus barcos con la lista.',
+  'This square was revealed from the start: it can’t be changed.': 'Esta casilla viene revelada desde el principio: no se puede cambiar.',
   'water': 'agua',
   'ship': 'barco',
   'Auto-fill water around ships': 'Poner agua automáticamente alrededor de los barcos',

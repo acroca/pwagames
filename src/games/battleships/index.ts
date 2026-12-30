@@ -198,6 +198,7 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
         const after = draft;
         stroke = draft = null;
         if (!moved && before[start] === SHIP && givens[start] === UNKNOWN) after[start] = EMPTY;
+        if (!moved && givens[start] !== UNKNOWN) ctx.tell(t('This square was revealed from the start: it can’t be changed.'));
         if (cancelled || after.every((v, i) => v === before[i])) return render();
         ctx.checkpoint();
         ctx.state.cells = after;

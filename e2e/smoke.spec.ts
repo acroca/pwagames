@@ -436,6 +436,12 @@ test('the water the app puts round a ship goes away with it, and a drag draws a 
   await open(page, 'battleships');
   const { puzzle } = await saved(page, 'battleships');
   const n: number = puzzle.size;
+  // A revealed square stays, and says why.
+  const given = page.locator('#board-wrap .cell.given').first();
+  const was = await given.getAttribute('class');
+  await given.click();
+  await expect(page.getByText('it can’t be changed')).toBeVisible();
+  expect(await given.getAttribute('class')).toBe(was);
   // With nothing revealed, so that whatever puzzle comes up there is room for a ship.
   await page.locator('#back').click();
   await page.evaluate(() => {

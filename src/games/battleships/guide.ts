@@ -12,13 +12,13 @@ export const guide: RawGuide = {
       'The fleet is shown under the board. Ships are straight lines of 1 to 4 squares (1 to 3 on the smallest grid), placed across or down.',
       'Ships never touch each other, not even diagonally.',
       'The numbers beside the grid tell how many squares of each row and column are part of a ship.',
-      'Some squares are revealed from the start: a rounded end, a square middle piece, a round one-square boat or water. They never change: a rounded end is always an end. They have a grey background.',
+      'Some squares are revealed from the start: a rounded end, a square middle piece, a round one-square boat or water. They never change: a rounded end is always an end. They have a grey background, and their ships are in a different colour from yours.',
     ],
     es: [
       'La flota se muestra bajo el tablero. Los barcos son líneas rectas de 1 a 4 casillas (de 1 a 3 en la cuadrícula más pequeña), en horizontal o en vertical.',
       'Los barcos nunca se tocan, ni siquiera en diagonal.',
       'Los números junto a la cuadrícula indican cuántas casillas de cada fila y columna son parte de un barco.',
-      'Algunas casillas están reveladas desde el principio: un extremo redondeado, una pieza central cuadrada, un barco redondo de una casilla o agua. Nunca cambian: un extremo redondeado es siempre un extremo. Se distinguen por su fondo gris.',
+      'Algunas casillas están reveladas desde el principio: un extremo redondeado, una pieza central cuadrada, un barco redondo de una casilla o agua. Nunca cambian: un extremo redondeado es siempre un extremo. Se distinguen por su fondo gris, y sus barcos son de otro color que los tuyos.',
     ],
   },
   controls: {
