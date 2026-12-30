@@ -26,10 +26,17 @@ finishes the grid, then thinned again while it still does. Easy reveals only shi
 never needs the fleet reasoning. Medium reveals any cell and thins. Hard reveals only water, thins, and is
 redrawn until the fleet reasoning is needed at least three times (twice on 6×6).
 
+## Input
+
+A drag from a ship square extends it in a straight line up to the first water; a drag from anything else adds
+water. The water the app fills in around ships is worked out on every render and never saved, so it can't be left
+behind when a ship goes.
+
 ## Files
 
 - `logic.ts`: generator and solvers (no DOM: it runs in the worker)
 - `index.ts`: board, input and the game's entry for the registry
+- `play.ts`: what the board works out from the player's squares (the app's own water, ship drags, finished ships; no DOM)
 - `style.css`: its styles
 - `guide.ts`: rules sheet, in English and Spanish
 - `es.ts`: Spanish for its other text

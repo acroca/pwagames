@@ -13,6 +13,11 @@ export interface Change {
  */
 export const CHANGES: Change[] = [
   {
+    date: '2026-12-30',
+    en: 'Battleships plays better: drag from a ship to extend it in a straight line, and the app’s water now also surrounds revealed pieces and always goes away with its ship.',
+    es: 'Hundir la flota se juega mejor: arrastra desde un barco para alargarlo en línea recta, y el agua automática rodea también las piezas reveladas y se va siempre con su barco.',
+  },
+  {
     date: '2026-12-24',
     en: 'Sharing the app or your daily challenge result now shows a QR code, for friends who are right beside you.',
     es: 'Al compartir la app o el resultado del reto diario sale un código QR, para los amigos que tienes al lado.',

@@ -1,11 +1,13 @@
 /* Battleships */
 .board-battleships {
-  --ship: #334155;
+  --ship: #4a72a8;
+  --revealed: #1e293b;
   --water: #bfdbfe;
 }
 @media (prefers-color-scheme: dark) {
   .board-battleships {
-    --ship: #cbd5e1;
+    --ship: #7ea6dc;
+    --revealed: #f1f5f9;
     --water: #1e3a8a;
   }
 }
@@ -27,7 +29,14 @@
   border-radius: 50%;
   background: color-mix(in srgb, var(--accent) 60%, var(--surface));
 }
-/* Revealed squares: a grey background, and stronger water. */
+/* Water the app fills in round a ship: fainter, as it goes away with the ship. */
+.board-battleships .cell.is-water.auto {
+  background: color-mix(in srgb, var(--water) 50%, var(--surface));
+}
+.board-battleships .cell.is-water.auto::after {
+  opacity: 0.4;
+}
+/* Revealed squares can't be changed: a grey background, a ship in another colour, and stronger water. */
 .board-battleships .cell.given {
   background: var(--given);
 }
@@ -37,6 +46,9 @@
 .board-battleships .cell.given.is-water::after {
   width: 24%;
   height: 24%;
+}
+.board-battleships .cell.given .ship {
+  background: var(--revealed);
 }
 .board-battleships .cell.clash .ship {
   background: var(--bad);

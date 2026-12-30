@@ -432,28 +432,49 @@ test('a lost Minesweeper game can go one step back or start over, without a best
   expect(await page.evaluate(() => localStorage.getItem('pwagames:best'))).toBeNull();
 });
 
-test('the water the app puts round a ship goes away with it', async ({ page }) => {
+test('the water the app puts round a ship goes away with it, and a drag draws a straight ship', async ({ page }) => {
   await open(page, 'battleships');
-  const { puzzle, state } = await saved(page, 'battleships');
+  const { puzzle } = await saved(page, 'battleships');
   const n: number = puzzle.size;
-  // A square inside the board with nothing revealed around it.
-  const i = state.cells.findIndex((_: number, k: number) =>
-    k % n > 0 && k % n < n - 1 && k >= n && k < n * (n - 1) && [0, -n - 1, -n + 1, n - 1, n + 1].every((by) => state.cells[k + by] === 0));
-  const cell = page.locator(`#board-wrap [data-i="${i}"]`);
-  await cell.click();
-  await cell.click();
-  await expect(cell).toHaveClass(/is-ship/);
-  await expect(page.locator(`#board-wrap [data-i="${i - n - 1}"]`)).toHaveClass(/is-water/);
-  await cell.click();
+  // A revealed square stays, and says why.
+  const given = page.locator('#board-wrap .cell.given').first();
+  const was = await given.getAttribute('class');
+  await given.click();
+  await expect(page.getByText('it can’t be changed')).toBeVisible();
+  expect(await given.getAttribute('class')).toBe(was);
+  // With nothing revealed, so that whatever puzzle comes up there is room for a ship.
+  await page.locator('#back').click();
+  await page.evaluate(() => {
+    const key = 'pwagames:game:battleships';
+    const old = JSON.parse(localStorage.getItem(key)!);
+    const none = old.puzzle.givens.map(() => 0);
+    localStorage.setItem(key, JSON.stringify({ ...old, puzzle: { ...old.puzzle, givens: none }, state: { cells: none } }));
+  });
+  await open(page, 'battleships');
+  const at = (i: number) => page.locator(`#board-wrap [data-i="${i}"]`);
+  const look = () => page.locator('#board-wrap [data-i]').evaluateAll((all) => all.map((c) => (c.classList.contains('is-ship') ? 2 : c.classList.contains('is-water') ? 1 : 0)));
+  const before = await look();
+  expect(before.every((v) => v === 0)).toBe(true);
+  const i = n + 1;
+  await at(i).click();
+  await at(i).click();
+  await expect(at(i)).toHaveClass(/is-ship/);
+  await expect(at(i + n + 1)).toHaveClass(/is-water/);
+  // The finger strays into the row below on its way.
+  const spot = async (k: number) => {
+    const b = (await at(k).boundingBox())!;
+    return [b.x + b.width / 2, b.y + b.height / 2] as const;
+  };
+  await page.mouse.move(...(await spot(i)));
+  await page.mouse.down();
+  await page.mouse.move(...(await spot(i + 1)));
+  await page.mouse.move(...(await spot(i + n + 2)));
+  await page.mouse.up();
   const { cells } = (await saved(page, 'battleships')).state;
-  expect(cells[i]).toBe(0);
-  // Only what a revealed ship keeps wet stays.
-  const ship = (r: number, c: number) => r >= 0 && r < n && c >= 0 && c < n && state.cells[r * n + c] === 2;
-  for (const by of [-n - 1, -n + 1, n - 1, n + 1]) {
-    const [r, c] = [Math.floor((i + by) / n), (i + by) % n];
-    const kept = [[-1, -1], [-1, 1], [1, -1], [1, 1]].some(([dr, dc]) => ship(r + dr, c + dc));
-    expect(cells[i + by] === 0).toBe(!kept);
-  }
+  expect(cells).toEqual(before.map((_, k) => (k >= i && k <= i + 2 ? 2 : 0)));
+  for (const k of [i, i + 1, i + 2]) await at(k).click();
+  expect((await saved(page, 'battleships')).state.cells).toEqual(before);
+  expect(await look()).toEqual(before);
 });
 
 /** Reopens a game with other things on its board. */
