@@ -23,16 +23,16 @@ export const guide: RawGuide = {
   },
   controls: {
     en: [
-      'Tap a square to cycle: water → ship → empty. Drag to fill several squares: from an empty one it puts what a tap would, and from a marked one it copies its mark. A drag only fills empty squares, so what you have already put stays.',
-      'When you mark a ship square, the app fills in water on its four diagonals. You can switch this off in New → Settings (“Auto-fill water diagonal to ships”). Around revealed pieces, you add it yourself.',
-      'When you remove a ship square, the water the app put for it goes too.',
-      'A ship in the fleet list fades once you have drawn it and closed it in with water. Ships that touch or bend turn red, and so does a square that doesn’t fit a revealed piece, a ship longer than any in the fleet, and a size in the list that you have closed off too many times.',
+      'Tap a square to cycle: water → ship → empty. Drag from a ship to make it longer: it grows in a straight line, stops at water, and gets shorter again if you go back before lifting your finger. Drag from any other square to add water. A drag only fills empty squares, so what you have already put stays.',
+      'The app fills in, in a fainter blue, the water around ships: the four diagonals of every ship square, and the closed sides of the revealed pieces. You can switch this off in New → Settings (“Auto-fill water around ships”).',
+      'When you remove a ship square, the faint water it had goes too. The water you put yourself stays.',
+      'A ship in the fleet list fades once you have drawn it and closed it in, with water or because the row or column already has all its ship squares. Ships that touch or bend turn red, and so does a square that doesn’t fit a revealed piece, a ship longer than any in the fleet, and a size in the list that you have closed off too many times.',
     ],
     es: [
-      'Toca una casilla para alternar: agua → barco → vacía. Arrastra para rellenar varias casillas: desde una vacía pone lo mismo que un toque, y desde una marcada copia su marca. Al arrastrar solo cambian las casillas vacías, así que no se borra lo que ya has puesto.',
-      'Cuando marcas una casilla de barco, la app pone agua en sus cuatro diagonales. Puedes desactivarlo en Nuevo → Ajustes («Poner agua automáticamente en las diagonales de los barcos»). Alrededor de las piezas reveladas la pones tú.',
-      'Al quitar una casilla de barco se va también el agua que la app puso por ella.',
-      'Un barco de la lista de la flota se atenúa cuando lo has dibujado y rodeado de agua. Los barcos que se tocan o se doblan se ponen rojos, igual que una casilla que no encaja con una pieza revelada, un barco más largo que cualquiera de la flota y un tamaño de la lista que has cerrado demasiadas veces.',
+      'Toca una casilla para alternar: agua → barco → vacía. Arrastra desde un barco para alargarlo: crece en línea recta, se para al llegar al agua y se acorta si vuelves atrás antes de levantar el dedo. Arrastra desde cualquier otra casilla para poner agua. Al arrastrar solo cambian las casillas vacías, así que no se borra lo que ya has puesto.',
+      'La app pone, en un azul más suave, el agua que rodea a los barcos: las cuatro diagonales de cada casilla de barco y los lados cerrados de las piezas reveladas. Puedes desactivarlo en Nuevo → Ajustes («Poner agua automáticamente alrededor de los barcos»).',
+      'Al quitar una casilla de barco se va también el agua suave que tenía. El agua que has puesto tú se queda.',
+      'Un barco de la lista de la flota se atenúa cuando lo has dibujado y cerrado, con agua o porque la fila o columna ya tiene todas sus casillas de barco. Los barcos que se tocan o se doblan se ponen rojos, igual que una casilla que no encaja con una pieza revelada, un barco más largo que cualquiera de la flota y un tamaño de la lista que has cerrado demasiadas veces.',
     ],
   },
   examples: [

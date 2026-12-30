@@ -27,6 +27,13 @@
   border-radius: 50%;
   background: color-mix(in srgb, var(--accent) 60%, var(--surface));
 }
+/* Water the app fills in round a ship: fainter, as it goes away with the ship. */
+.board-battleships .cell.is-water.auto {
+  background: color-mix(in srgb, var(--water) 50%, var(--surface));
+}
+.board-battleships .cell.is-water.auto::after {
+  opacity: 0.4;
+}
 /* Revealed squares: a grey background, and stronger water. */
 .board-battleships .cell.given {
   background: var(--given);

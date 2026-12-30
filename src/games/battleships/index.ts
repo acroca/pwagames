@@ -1,67 +1,28 @@
 import { sizeAxes } from '../../core/difficulty';
 import { buildEdgeBoard, countsMet } from '../../core/edgeboard';
 import { t } from '../../core/i18n';
-import { cyclePaint } from '../../core/pointer';
+import { trackStrokes } from '../../core/pointer';
 import type { GameModule } from '../../core/types';
 import { el } from '../../core/util';
-import { DEFAULT_VARIANT, isEnd, MIDDLE, openSides, pieceAt, SIZES, UNKNOWN, VARIANTS, WATER, type BattleshipsPuzzle } from './logic';
+import { DEFAULT_VARIANT, isEnd, MIDDLE, openSides, SIZES, UNKNOWN, VARIANTS, WATER, type BattleshipsPuzzle } from './logic';
+import { autoWater, EMPTY, finished, SEA, SHIP, shipLine, SIDES } from './play';
 import './style.css';
 
-const EMPTY = 0;
-const SEA = 1;
-const SHIP = 2;
-/** Water the app filled in round a ship, which goes away with the ship. For everything else it is water. */
-const AUTO_SEA = 3;
-const NAMES = ['empty', 'water', 'ship', 'water'];
-const isSea = (v: number) => v === SEA || v === AUTO_SEA;
+const NAMES = ['empty', 'water', 'ship'];
 
 export interface BattleshipsState {
-  /** Per cell: EMPTY, SEA (water), AUTO_SEA (water the app filled in) or SHIP. Revealed cells start filled in and stay locked. */
+  /** Per cell: EMPTY, SEA (water) or SHIP. The water the app fills in is never here (see `autoWater`). Revealed cells start filled in and stay locked. */
   cells: number[];
 }
 
 const initial = (p: BattleshipsPuzzle): number[] => p.givens.map((g) => (g === UNKNOWN ? EMPTY : g === WATER ? SEA : SHIP));
 
-/** Steps to the squares above, below, left and right, in the order `openSides` uses. */
-const SIDES = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+/** The side facing each of `SIDES`. */
 const OPPOSITE = [1, 0, 3, 2];
-
-/**
- * Lengths of the ships the player has drawn and closed off with water (or the board edge). A ship that would need a
- * revealed piece to have another shape doesn't count.
- */
-function finished(n: number, cells: number[], givens: number[]): number[] {
-  const out: number[] = [];
-  const closed = (r: number, c: number) => r < 0 || r >= n || c < 0 || c >= n || isSea(cells[r * n + c]);
-  const ship = (r: number, c: number) => r >= 0 && r < n && c >= 0 && c < n && cells[r * n + c] === SHIP;
-  const ships = cells.map((v) => v === SHIP);
-  const add = (from: number, step: number, len: number) => {
-    const run = Array.from({ length: len }, (_, k) => from + k * step);
-    if (run.every((i) => givens[i] === UNKNOWN || givens[i] === pieceAt(n, ships, i))) out.push(len);
-  };
-  for (let r = 0; r < n; r++) {
-    for (let c = 0; c < n; c++) {
-      if (!ship(r, c)) continue;
-      const [u, l, d, rt] = [ship(r - 1, c), ship(r, c - 1), ship(r + 1, c), ship(r, c + 1)];
-      if (!u && !l && !d && !rt) {
-        if (closed(r - 1, c) && closed(r + 1, c) && closed(r, c - 1) && closed(r, c + 1)) add(r * n + c, 1, 1);
-      } else if (!l && rt && !u && !d) {
-        let e = c;
-        while (ship(r, e + 1)) e++;
-        if (closed(r, c - 1) && closed(r, e + 1)) add(r * n + c, 1, e - c + 1);
-      } else if (!u && d && !l && !rt) {
-        let e = r;
-        while (ship(e + 1, c)) e++;
-        if (closed(r - 1, c) && closed(e + 1, c)) add(r * n + c, n, e - r + 1);
-      }
-    }
-  }
-  return out;
-}
 
 /** Whether the ships drawn, taking every other square for water, are those of the fleet. */
 function fleetMatches({ size: n, fleet, givens }: BattleshipsPuzzle, cells: number[]): boolean {
-  const ships = finished(n, cells.map((v) => (v === SHIP ? SHIP : SEA)), givens);
+  const ships = finished(n, cells, givens, () => true);
   return ships.length === fleet.reduce((a, b) => a + b, 0) && fleet.every((want, k) => ships.filter((len) => len === k + 1).length === want);
 }
 
@@ -93,7 +54,7 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
   variants: VARIANTS.map(({ id, label }) => ({ id, label })),
   defaultVariant: DEFAULT_VARIANT,
   variantAxes: sizeAxes(SIZES.map(({ id, label }) => ({ id, label }))),
-  settings: [{ id: 'autowater', label: 'Auto-fill water diagonal to ships', default: true }],
+  settings: [{ id: 'autowater', label: 'Auto-fill water around ships', default: true }],
   newState: (p) => ({ cells: initial(p) }),
   isSolved: (p, s) => s.cells.every((v, i) => (v === SHIP) === p.solution[i]),
   looksDone: (p, s) =>
@@ -101,7 +62,7 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
     (fleetMatches(p, s.cells) || t('The numbers fit but the fleet doesn’t: compare your ships with the list.')),
   mistakes: (p, s) =>
     s.cells.flatMap((v, i) =>
-      p.givens[i] === UNKNOWN && ((v === SHIP && !p.solution[i]) || (isSea(v) && p.solution[i])) ? [i] : [],
+      p.givens[i] === UNKNOWN && ((v === SHIP && !p.solution[i]) || (v === SEA && p.solution[i])) ? [i] : [],
     ),
   hasProgress: (p, s) => s.cells.some((v, i) => p.givens[i] === UNKNOWN && v !== EMPTY),
   isValidSave: (p, s) => Array.isArray(s?.cells) && s.cells.length === p.size * p.size,
@@ -109,6 +70,8 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
   mount(ctx) {
     const { board } = ctx;
     const { size: n, fleet, givens, rowCounts, colCounts } = ctx.puzzle;
+    // Older versions saved the app's own water as a 3.
+    ctx.state.cells = ctx.state.cells.map((v) => (v > SHIP ? EMPTY : v));
     board.setAttribute('role', 'grid');
     board.setAttribute('aria-label', t('Battleships board'));
     const eb = buildEdgeBoard(board, n, n, { top: true, left: true });
@@ -130,10 +93,15 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
         fleetShips.push({ len, nth, node });
       }
     }
-    ctx.toolbar.append(fleetBox, el('p', 'hint', t('Tap: water → ship → clear. Drag to paint.')));
+    ctx.toolbar.append(fleetBox, el('p', 'hint', t('Tap: water → ship → clear. Drag to add water or extend a ship.')));
+
+    /** The board as the stroke under way would leave it. */
+    let draft: number[] | null = null;
+    const autoFor = (cells: number[]) => (ctx.setting('autowater') ? autoWater(n, cells, givens) : new Set<number>());
 
     const render = () => {
-      const s = ctx.state.cells;
+      const s = draft ?? ctx.state.cells;
+      const auto = autoFor(s);
       const shipAt = (r: number, c: number) => r >= 0 && r < n && c >= 0 && c < n && s[r * n + c] === SHIP;
       const rows = new Array(n).fill(0);
       const cols = new Array(n).fill(0);
@@ -142,7 +110,8 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
         const r = Math.floor(i / n);
         const c = i % n;
         const v = s[i];
-        cell.classList.toggle('is-water', isSea(v));
+        cell.classList.toggle('is-water', v === SEA || auto.has(i));
+        cell.classList.toggle('auto', auto.has(i));
         cell.classList.toggle('is-ship', v === SHIP);
         cell.classList.toggle('given', givens[i] !== UNKNOWN);
         cell.classList.remove('wrong');
@@ -173,7 +142,7 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
               ((shipAt(r, c - 1) || shipAt(r, c + 1)) && (shipAt(r - 1, c) || shipAt(r + 1, c))));
         }
         cell.classList.toggle('clash', clash);
-        cell.setAttribute('aria-label', `${t('Row {r}, column {c}', { r: r + 1, c: c + 1 })}: ${t(NAMES[v])}${givens[i] !== UNKNOWN ? `, ${t('given')}` : ''}`);
+        cell.setAttribute('aria-label', `${t('Row {r}, column {c}', { r: r + 1, c: c + 1 })}: ${t(auto.has(i) ? 'water' : NAMES[v])}${givens[i] !== UNKNOWN ? `, ${t('given')}` : ''}`);
       });
       const mark = (clue: HTMLElement, have: number, want: number) => {
         clue.classList.toggle('done', have === want);
@@ -181,8 +150,12 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
       };
       eb.top.forEach((c, k) => mark(c, cols[k], colCounts[k]));
       eb.left.forEach((c, k) => mark(c, rows[k], rowCounts[k]));
+      const isWater = (i: number) => {
+        const [r, c] = [Math.floor(i / n), i % n];
+        return s[i] === SEA || auto.has(i) || rows[r] === rowCounts[r] || cols[c] === colCounts[c];
+      };
       const have = new Array(fleet.length + 1).fill(0);
-      for (const len of finished(n, s, givens)) if (len <= fleet.length) have[len]++;
+      for (const len of finished(n, s, givens, isWater)) if (len <= fleet.length) have[len]++;
       const solved = battleships.isSolved(ctx.puzzle, ctx.state);
       for (const { len, nth, node } of fleetShips) {
         node.classList.toggle('found', solved || nth < have[len]);
@@ -191,35 +164,45 @@ export const battleships: GameModule<BattleshipsPuzzle, BattleshipsState> = {
       }
     };
 
-    const diagonals = (i: number): number[] => {
-      const [r, c] = [Math.floor(i / n), i % n];
-      return [[-1, -1], [-1, 1], [1, -1], [1, 1]].flatMap(([dr, dc]) => {
-        const [rr, cc] = [r + dr, c + dc];
-        return rr >= 0 && rr < n && cc >= 0 && cc < n ? [rr * n + cc] : [];
-      });
-    };
-    const stop = cyclePaint({
-      board,
-      canEdit: () => !ctx.finished,
-      locked: (i) => givens[i] !== UNKNOWN,
-      cells: () => ctx.state.cells,
-      empty: EMPTY,
-      put: (i, v) => {
-        const cells = ctx.state.cells;
-        const had = cells[i] === SHIP;
-        // A drag that sets off from the app's water paints the player's own.
-        cells[i] = v === AUTO_SEA ? SEA : v;
-        // Ships never touch diagonally, so those squares are always water.
-        if (v === SHIP && ctx.setting('autowater')) {
-          for (const j of diagonals(i)) if (cells[j] === EMPTY) cells[j] = AUTO_SEA;
-        } else if (had) {
-          for (const j of diagonals(i)) if (cells[j] === AUTO_SEA && !diagonals(j).some((k) => cells[k] === SHIP)) cells[j] = EMPTY;
-        }
+    // Nothing changes in the state until the finger lifts: until then the board shows the stroke's draft.
+    let stroke: { start: number; before: number[]; auto: Set<number> } | null = null;
+    const stop = trackStrokes(board, {
+      start(i) {
+        if (ctx.finished) return false;
+        const before = [...ctx.state.cells];
+        stroke = { start: i, before, auto: autoFor(before) };
+        draft = [...before];
+        // A ship is only cleared when the finger lifts, or a drag from it would make it and its water blink.
+        if (givens[i] === UNKNOWN && before[i] !== SHIP) draft[i] = before[i] === SEA || stroke.auto.has(i) ? SHIP : SEA;
+        render();
+        return true;
       },
-      next: (v) => (isSea(v) ? SHIP : (v + 1) % 3),
-      checkpoint: ctx.checkpoint,
-      changed: render,
-      commit: ctx.commit,
+      enter(i) {
+        if (!stroke || !draft) return;
+        const { start, before, auto } = stroke;
+        if (before[start] === SHIP) {
+          // Drawn afresh each time, so going back shortens the ship.
+          draft = [...before];
+          for (const j of shipLine(n, start, i, (k) => before[k] === SEA || auto.has(k))) draft[j] = SHIP;
+        } else {
+          // Not a tap after all: a drag from anything else adds water. The app's own water is left to the app, so it
+          // still goes away with its ship.
+          if (draft[start] === SHIP) draft[start] = before[start];
+          if (before[i] === EMPTY && !auto.has(i)) draft[i] = SEA;
+        }
+        render();
+      },
+      end(moved, cancelled) {
+        if (!stroke || !draft) return;
+        const { start, before } = stroke;
+        const after = draft;
+        stroke = draft = null;
+        if (!moved && before[start] === SHIP && givens[start] === UNKNOWN) after[start] = EMPTY;
+        if (cancelled || after.every((v, i) => v === before[i])) return render();
+        ctx.checkpoint();
+        ctx.state.cells = after;
+        ctx.commit();
+      },
     });
 
     return {
