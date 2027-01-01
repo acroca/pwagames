@@ -14,11 +14,20 @@
 .board-norinori .rg-7 { --hue: #a8a29e; }
 .board-norinori .cell.shaded::after {
   content: '';
-  width: 54%;
-  height: 54%;
-  border-radius: 12%;
+  position: absolute;
+  inset: var(--up, 23%) var(--right, 23%) var(--down, 23%) var(--left, 23%);
+  border-radius: 5px;
   background: var(--fill);
 }
+/* The halves of a domino reach each other over the grid line between them. */
+.board-norinori .cell.join-up { --up: -1px; }
+.board-norinori .cell.join-down { --down: -1px; }
+.board-norinori .cell.join-left { --left: -1px; }
+.board-norinori .cell.join-right { --right: -1px; }
+.board-norinori .cell.join-up::after { border-top-left-radius: 0; border-top-right-radius: 0; clip-path: inset(0 -2px -2px); }
+.board-norinori .cell.join-down::after { border-bottom-left-radius: 0; border-bottom-right-radius: 0; clip-path: inset(-2px -2px 0); }
+.board-norinori .cell.join-left::after { border-top-left-radius: 0; border-bottom-left-radius: 0; clip-path: inset(-2px -2px -2px 0); }
+.board-norinori .cell.join-right::after { border-top-right-radius: 0; border-bottom-right-radius: 0; clip-path: inset(-2px 0 -2px -2px); }
 .board-norinori .cell.shaded.clash::after {
   background: var(--bad);
   /* Keeps the red clear of the warmer regions. */

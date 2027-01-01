@@ -14,8 +14,8 @@ export interface Change {
 export const CHANGES: Change[] = [
   {
     date: '2027-01-01',
-    en: 'Norinori is easier to read: every region has its own, stronger colour, shaded squares leave it in view, and the app dots the squares they rule out.',
-    es: 'Norinori se lee mejor: cada región tiene su propio color, más vivo, las casillas sombreadas lo dejan ver y la app pone puntos en las que quedan descartadas.',
+    en: 'Norinori is easier to read: every region has its own, stronger colour, shaded squares leave it in view and join up into dominoes, and the app dots the squares they rule out.',
+    es: 'Norinori se lee mejor: cada región tiene su propio color, más vivo, las casillas sombreadas lo dejan ver y se unen en dominós, y la app pone puntos en las que quedan descartadas.',
   },
   {
     date: '2026-12-30',

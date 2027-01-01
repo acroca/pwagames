@@ -519,6 +519,9 @@ test('Norinori dots what the shaded squares rule out, and takes the dots away wi
   await at(0).click();
   await expect(auto).toHaveCount(0);
   await at(1).click();
+  // The two are drawn as one piece.
+  await expect(at(0)).toHaveClass(/join-right/);
+  await expect(at(1)).toHaveClass(/join-left/);
   // Below the domino, at least, and the whole region when both halves are in it.
   await expect(at(n)).toHaveClass(/auto/);
   await expect(at(n + 1)).toHaveClass(/auto/);

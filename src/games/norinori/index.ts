@@ -54,8 +54,15 @@ export const norinori: GameModule<NorinoriPuzzle, MarkState> = {
         partners[i].length > 1 ||
         partners[i].some((j) => partners[j].length > 1) ||
         (!partners[i].length && (placed || beside[i].every(dotted)));
+      /** The other half of a finished domino: the two are drawn as one piece. */
+      const mate = (i: number) => (s[i] === SHADED && partners[i].length === 1 && partners[partners[i][0]].length === 1 ? partners[i][0] : -1);
       cells.forEach((cell, i) => {
         const v = s[i];
+        const other = mate(i);
+        cell.classList.toggle('join-up', other >= 0 && other === i - n);
+        cell.classList.toggle('join-down', other === i + n);
+        cell.classList.toggle('join-left', other >= 0 && other === i - 1);
+        cell.classList.toggle('join-right', other === i + 1);
         cell.classList.toggle('shaded', v === SHADED);
         cell.classList.toggle('dot', dotted(i));
         cell.classList.toggle('auto', auto.has(i));

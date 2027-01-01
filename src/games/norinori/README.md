@@ -16,7 +16,7 @@ Those dots are worked out when drawing and never saved. Squares that can't be sh
 left for the player to find.
 
 Every region has its own colour (`style.css` has eight, and a puzzle has at most eight regions), and a shaded
-square is drawn small enough to leave that colour in view.
+square is drawn small enough to leave that colour in view. The two halves of a domino are drawn joined, as one piece.
 
 The full rules shown to players, with examples, are in `guide.ts` (English and Spanish).
 
