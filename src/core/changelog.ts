@@ -13,6 +13,11 @@ export interface Change {
  */
 export const CHANGES: Change[] = [
   {
+    date: '2027-01-01',
+    en: 'Norinori is easier to read: every region has its own, stronger colour, shaded squares leave it in view, and the app dots the squares they rule out.',
+    es: 'Norinori se lee mejor: cada región tiene su propio color, más vivo, las casillas sombreadas lo dejan ver y la app pone puntos en las que quedan descartadas.',
+  },
+  {
     date: '2026-12-30',
     en: 'Battleships plays better: drag from a ship to extend it in a straight line, and the app’s water now also surrounds revealed pieces and always goes away with its ship.',
     es: 'Hundir la flota se juega mejor: arrastra desde un barco para alargarlo en línea recta, y el agua automática rodea también las piezas reveladas y se va siempre con su barco.',

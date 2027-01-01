@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  countSolutions, DEFAULT_VARIANT, generate, hardLookaheads, type NorinoriPuzzle, SIZES, solveLogic, twoCellRegions,
+  countSolutions, DEFAULT_VARIANT, generate, hardLookaheads, type NorinoriPuzzle, ruledOut, SIZES, solveLogic, twoCellRegions,
   validate, VARIANTS,
 } from './logic';
 
@@ -25,6 +25,36 @@ const shade = (n: number, cells: number[]): boolean[] => {
 // Two stored 5×5 puzzles: the plain deductions finish the first and stall three times on the second.
 const PLAIN = ['eeeee', 'ceedd', 'ceeee', 'ebbea', 'eeeea'];
 const STALLS = ['eeeee', 'ceedd', 'cbeed', 'cbbea', 'eeeea'];
+
+describe('ruledOut', () => {
+  const { size: n, regions } = puzzle(['aaab', 'aabb', 'ccdd', 'ccdd']);
+  const out = (...cells: number[]) => ruledOut(n, regions, shade(n, cells));
+
+  it('leaves a lone shaded square its possible partners', () => {
+    expect(out()).toEqual([]);
+    expect(out(5)).toEqual([]);
+  });
+
+  it('takes the rest of a full region and the squares around a domino', () => {
+    expect(out(0, 1)).toEqual([2, 4, 5]);
+    // A domino across a border fills neither region.
+    expect(out(5, 9)).toEqual([1, 4, 6, 8, 10, 13]);
+    // Two squares that don't touch still fill their region.
+    expect(out(0, 5)).toEqual([1, 2, 4]);
+  });
+
+  it('takes a square that touches two shaded ones', () => {
+    expect(out(5, 10)).toEqual([6, 9]);
+  });
+
+  it('never takes a square of the solution', () => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const p = generate('6', seed);
+      const dots = ruledOut(p.size, p.regions, p.solution);
+      expect(dots).toEqual(p.solution.flatMap((v, i) => (v ? [] : [i])));
+    }
+  });
+});
 
 describe('generate', () => {
   it('is deterministic for a seed', () => {

@@ -83,6 +83,19 @@ function propagators(p: Shape): Propagator[] {
 
 const startDoms = (p: Shape): Doms => new Uint32Array(p.size * p.size).fill(ANY);
 
+/**
+ * Unshaded cells that the shaded ones alone rule out: the rest of a region that has its two, the cells around a
+ * finished domino, and any cell that touches two shaded ones.
+ */
+export function ruledOut(n: number, regions: number[], shaded: boolean[]): number[] {
+  const near = gridNeighbours(n, n).map((js) => js.filter((j) => shaded[j]));
+  const per = new Map<number, number>();
+  regions.forEach((g, i) => shaded[i] && per.set(g, (per.get(g) ?? 0) + 1));
+  return regions.flatMap((g, i) =>
+    !shaded[i] && ((per.get(g) ?? 0) >= 2 || near[i].length >= 2 || near[i].some((j) => near[j].length)) ? [i] : [],
+  );
+}
+
 /** Checks that `grid` (true = shaded) is a complete, valid solution. */
 export function validate(p: Shape, grid: boolean[]): boolean {
   const n = p.size;
