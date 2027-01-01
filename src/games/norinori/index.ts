@@ -1,10 +1,10 @@
 import { cellName, gridCells } from '../../core/board';
 import { sizeAxes } from '../../core/difficulty';
 import { t } from '../../core/i18n';
-import { MARKED, RULED_OUT, markRules, mountMarks, type MarkState } from '../../core/marks';
-import { REGION_HUES, regionWalls, tintRegions } from '../../core/regions';
+import { EMPTY, MARKED, RULED_OUT, markRules, mountMarks, type MarkState } from '../../core/marks';
+import { regionWalls } from '../../core/regions';
 import type { GameModule } from '../../core/types';
-import { DEFAULT_VARIANT, SIZES, VARIANTS, type NorinoriPuzzle } from './logic';
+import { DEFAULT_VARIANT, SIZES, VARIANTS, ruledOut, type NorinoriPuzzle } from './logic';
 import './style.css';
 
 const SHADED = MARKED;
@@ -26,15 +26,15 @@ export const norinori: GameModule<NorinoriPuzzle, MarkState> = {
   variants: VARIANTS,
   defaultVariant: DEFAULT_VARIANT,
   variantAxes: sizeAxes(SIZES),
+  settings: [{ id: 'autoDot', label: 'Auto-dot squares ruled out by shaded ones', default: true }],
   ...markRules<NorinoriPuzzle>(),
   looksDone: (p, s) => twoEach(p.regions, s.cells),
 
   mount(ctx) {
     const { board } = ctx;
     const { size: n, regions } = ctx.puzzle;
-    const tint = tintRegions(n, regions);
     const cells = gridCells(board, n, t('Norinori board'));
-    cells.forEach((cell, i) => cell.style.setProperty('--tint', `color-mix(in srgb, hsl(${REGION_HUES[tint[i]]} 75% 55%) 20%, var(--surface))`));
+    cells.forEach((cell, i) => cell.classList.add(`rg-${regions[i]}`));
     board.append(regionWalls(n, regions));
     ctx.fit(n, n);
 
@@ -42,6 +42,9 @@ export const norinori: GameModule<NorinoriPuzzle, MarkState> = {
 
     const render = () => {
       const s = ctx.state.cells;
+      // Derived and never saved, so they go away with the squares they follow from. A tap still shades one.
+      const auto = new Set(ctx.setting('autoDot') ? ruledOut(n, regions, s.map((v) => v === SHADED)).filter((i) => s[i] === EMPTY) : []);
+      const dotted = (i: number) => s[i] === DOT || auto.has(i);
       const perRegion = new Map<number, number>();
       s.forEach((v, i) => v === SHADED && perRegion.set(regions[i], (perRegion.get(regions[i]) ?? 0) + 1));
       const partners = beside.map((js) => js.filter((j) => s[j] === SHADED));
@@ -50,14 +53,22 @@ export const norinori: GameModule<NorinoriPuzzle, MarkState> = {
       const misfit = (i: number): boolean =>
         partners[i].length > 1 ||
         partners[i].some((j) => partners[j].length > 1) ||
-        (!partners[i].length && (placed || beside[i].every((j) => s[j] === DOT)));
+        (!partners[i].length && (placed || beside[i].every(dotted)));
+      /** The other half of a finished domino: the two are drawn as one piece. */
+      const mate = (i: number) => (s[i] === SHADED && partners[i].length === 1 && partners[partners[i][0]].length === 1 ? partners[i][0] : -1);
       cells.forEach((cell, i) => {
         const v = s[i];
+        const other = mate(i);
+        cell.classList.toggle('join-up', other >= 0 && other === i - n);
+        cell.classList.toggle('join-down', other === i + n);
+        cell.classList.toggle('join-left', other >= 0 && other === i - 1);
+        cell.classList.toggle('join-right', other === i + 1);
         cell.classList.toggle('shaded', v === SHADED);
-        cell.classList.toggle('dot', v === DOT);
+        cell.classList.toggle('dot', dotted(i));
+        cell.classList.toggle('auto', auto.has(i));
         cell.classList.toggle('clash', v === SHADED && (misfit(i) || (perRegion.get(regions[i]) ?? 0) > 2));
         cell.classList.remove('wrong');
-        cell.setAttribute('aria-label', `${cellName(n, i)}: ${t(NAMES[v])}`);
+        cell.setAttribute('aria-label', `${cellName(n, i)}: ${t(NAMES[auto.has(i) ? DOT : v])}`);
       });
     };
 

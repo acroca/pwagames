@@ -11,6 +11,13 @@ the generator change, update it in the same pull request.
 Shade cells so every outlined region holds exactly two shaded cells, and every shaded cell belongs to exactly
 one domino. Dominoes never touch side by side.
 
+The app dots the squares that the shaded ones alone rule out (`ruledOut` in `logic.ts`; a setting, on by default).
+Those dots are worked out when drawing and never saved. Squares that can't be shaded for want of a partner are
+left for the player to find.
+
+Every region has its own colour (`style.css` has eight, and a puzzle has at most eight regions), and a shaded
+square is drawn small enough to leave that colour in view. The two halves of a domino are drawn joined, as one piece.
+
 The full rules shown to players, with examples, are in `guide.ts` (English and Spanish).
 
 ## Sizes

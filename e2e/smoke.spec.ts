@@ -511,6 +511,33 @@ test('a square that breaks a rule on its own turns red without asking', async ({
   await expect(page.locator('#status')).toHaveText('It’s complete, but something doesn’t fit. Try Check.');
 });
 
+test('Norinori dots what the shaded squares rule out, and takes the dots away with them', async ({ page }) => {
+  await open(page, 'norinori');
+  const { size: n, regions } = (await saved(page, 'norinori')).puzzle;
+  const at = (i: number) => page.locator(`.board-norinori [data-i="${i}"]`);
+  const auto = page.locator('.board-norinori .cell.auto');
+  await at(0).click();
+  await expect(auto).toHaveCount(0);
+  await at(1).click();
+  // The two are drawn as one piece.
+  await expect(at(0)).toHaveClass(/join-right/);
+  await expect(at(1)).toHaveClass(/join-left/);
+  // Below the domino, at least, and the whole region when both halves are in it.
+  await expect(at(n)).toHaveClass(/auto/);
+  await expect(at(n + 1)).toHaveClass(/auto/);
+  if (regions[0] === regions[1]) await expect(page.locator(`.board-norinori .rg-${regions[0]}:not(.auto)`)).toHaveCount(2);
+  expect((await saved(page, 'norinori')).state.cells.filter(Boolean)).toEqual([1, 1]);
+  // Tapping one shades it; going round to empty brings the automatic dot back.
+  await at(n).click();
+  await expect(at(n)).toHaveClass(/shaded/);
+  await at(n).click();
+  await at(n).click();
+  await expect(at(n)).toHaveClass(/auto/);
+  await at(1).click();
+  await at(1).click();
+  await expect(auto).toHaveCount(0);
+});
+
 test('a board that can’t be finished says why', async ({ page }) => {
   await open(page, 'queens');
   const { puzzle } = await saved(page, 'queens');
